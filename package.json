@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node strumenti/build.mjs",
-    "test": "node test/motore.test.mjs",
+    "test": "node test/comandi.test.mjs && node test/ordini.test.mjs",
     "sim": "node test/difficolta.mjs"
   },
   "devDependencies": {

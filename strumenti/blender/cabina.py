@@ -356,7 +356,56 @@ def lastra(giu):
     loft('ghiera', R, [(0, 0), (0, .5), (.05, .6), (.14, .64), (.24, .6), (.30, .45), (.30, -.2)], nero(), chiudi=False)
     loft('pozzo', R, [(.28, -.2), (.9, -.2)], buio()); z = .5 if giu else .95
     loft('tasto', rett(5.28, 3.68, .34), [(0, 0), (0, z - .2), (.03, z - .08), (.10, z - .01), (.20, z), (.45, z - .03), (.8, z - .05)], mat('tasto', (.55, .016, .008), 0, .3, .1, 45, vernice=.4, sotto=.15, sporco=.25, emis=(1, .06, .01), forza=.22 if giu else 0), ang=70)
+VERNICE = (.105, .15, .178)
+def lontana():
+    # per le lastre grandi la stessa luce, più lontana: stessa direzione, caduta più dolce
+    for n, k in (('chiave', 2.4), ('lama', 2.4), ('riempi', 2.)):
+        o = bpy.data.objects[n]; o.location *= k; o.data.size *= k * .8; o.data.energy *= k * k
+def modulo(w, h):
+    scena(); lontana()
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -.35)); bpy.context.object.data.materials.append(buio())
+    v = mat('vernice', VERNICE, 0, .44, .5, 16, usura=.34, col2=(.42, .43, .43), sporco=.42, vernice=.12)
+    loft('piastra', rett(w - .13, h - .13, .26), [(0, -.35), (0, .0), (.02, .06), (.07, .11), (.14, .13), (.22, .135)], v)
+def strisce(m, alto):
+    # bande di pericolo verniciate sopra e sotto, consumate come il resto
+    n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']; prima = b.inputs['Base Color'].links[0].from_socket
+    ge = n.new('ShaderNodeNewGeometry'); sx = n.new('ShaderNodeSeparateXYZ'); l.new(ge.outputs['Position'], sx.inputs[0])
+    def q(op, a, c):
+        k = n.new('ShaderNodeMath'); k.operation = op
+        for i, v in enumerate((a, c)):
+            if isinstance(v, (int, float)): k.inputs[i].default_value = v
+            else: l.new(v, k.inputs[i])
+        return k.outputs[0]
+    onda = q('GREATER_THAN', q('FRACT', q('MULTIPLY', q('ADD', q('ADD', sx.outputs[0], sx.outputs[1]), 100), .42), 0), .5)
+    dove = q('GREATER_THAN', q('ABSOLUTE', sx.outputs[1], 0), alto)
+    gn = n.new('ShaderNodeMix'); gn.data_type = 'RGBA'; gn.inputs[6].default_value = (.012, .012, .013, 1); gn.inputs[7].default_value = (.66, .36, .012, 1); l.new(onda, gn.inputs[0])
+    spo = n.new('ShaderNodeMix'); spo.data_type = 'RGBA'; spo.blend_type = 'MULTIPLY'; spo.inputs[0].default_value = .8; l.new(gn.outputs[2], spo.inputs[6])
+    ru = n.new('ShaderNodeTexNoise'); ru.inputs['Scale'].default_value = 1.7; ru.inputs['Detail'].default_value = 9; ra = n.new('ShaderNodeValToRGB')
+    ra.color_ramp.elements[0].position = .36; ra.color_ramp.elements[0].color = (.3, .28, .25, 1); ra.color_ramp.elements[1].position = .6
+    l.new(ge.outputs['Position'], ru.inputs['Vector']); l.new(ru.outputs['Fac'], ra.inputs[0]); l.new(ra.outputs[0], spo.inputs[7])
+    mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; l.new(dove, mx.inputs[0]); l.new(prima, mx.inputs[6]); l.new(spo.outputs[2], mx.inputs[7]); l.new(mx.outputs[2], b.inputs['Base Color'])
+def parete(rossa):
+    # lamiera della cabina a tutto schermo: pannelli rivettati, giunti, nervature
+    scena(); lontana(); W, H = 13., 28.14
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -.3)); bpy.context.object.data.materials.append(buio())
+    v = mat('parete', (.36, .012, .008) if rossa else VERNICE, 0, .42, .5, 14, usura=.3, col2=(.4, .41, .41), sporco=.55, vernice=.2)
+    if rossa: strisce(v, H / 2 - 1.05)
+    tagli = [-H / 2, -H / 2 + 1.05, H / 2 - 1.05, H / 2] if rossa else [-H / 2, -8.2, 7.4, H / 2]
+    for a, b in zip(tagli, tagli[1:]):
+        o = loft('p', rett(W - .1, b - a - .09, .16), [(0, -.3), (0, .0), (.03, .06), (.09, .09), (.2, .1)], v, (0, (a + b) / 2, 0))
+        if b - a < 2: continue
+        for y in (a + .42, b - .42):
+            for x in np.arange(-W / 2 + .5, W / 2 - .3, (W - 1) / 10): riv(x, y)
+        for x in (-W / 2 + .42, W / 2 - .42):
+            k = int((b - a - .84) / 1.22)
+            for y in np.linspace(a + .42, b - .42, k + 1)[1:-1]: riv(x, y)
+def riv(x, y):
+    loft('riv', cerchio(.13, 7), [(-.03, .08), (0, .11), (.02, .15), (.06, .18), (.10, .19)], mat('rivetto', (.2, .24, .27), .7, .4), (x, y, 0), ang=70)
 def fai_grandi():
+    if vuoi('modulo-0'): modulo(6.5, 6.); ripresa('modulo-0', 6.5, 6., 400)
+    if vuoi('modulo-1'): modulo(13., 5.2); ripresa('modulo-1', 13., 5.2, 780)
+    if vuoi('fondo'): parete(False); ripresa('fondo', 13., 28.14, 480)
+    if vuoi('allarme'): parete(True); ripresa('allarme', 13., 28.14, 480)
     if vuoi('cloche'): cloche(); ripresa('cloche', 7.4, 5., 470)
     for i in (0, 1):
         if vuoi(f'lastra-{i}'): lastra(i); ripresa(f'lastra-{i}', 6.8, 5.2, 300)

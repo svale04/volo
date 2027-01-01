@@ -30,6 +30,17 @@ if c('c-maniglia-2'): striscia([f'c-maniglia-{i}' for i in range(3)], 'maniglia'
 for n in ('c-binario', 'c-tacca', 'display', 'targhetta', 'finestra-0', 'finestra-1', 'lastra-0', 'lastra-1', 'cloche'):
     if c(n): salva(apri(n, .03), n, 88, alpha_quality=90)
 
+for n in ('modulo-0', 'modulo-1', 'fondo', 'allarme'):
+    if c(n): salva(Image.open(f'{SRC}/{n}.png').convert('RGB'), n, 80)
+
+# ---------- riflesso del parabrezza sul vetro degli schermi ----------
+L, A = 600, 400; m = Image.new('L', (L, A), 0); d = ImageDraw.Draw(m)
+for q, v in (([(-40, -30), (210, -30), (96, 190), (-90, 205)], 255), ([(232, -30), (395, -30), (300, 165), (122, 186)], 200), ([(412, -30), (470, -30), (385, 140), (322, 158)], 110)): d.polygon(q, fill=v)
+m = np.asarray(m.filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255; y, x = np.mgrid[0:A, 0:L]
+al = m * (.155 - .11 * np.clip(y / 200, 0, 1)) + .05 * np.exp(-((x - 30) ** 2 + (y - 10) ** 2) / 60000)
+im = np.zeros((A, L, 4), np.uint8); im[..., :3] = (206, 224, 236); im[..., 3] = (al * 255 + np.random.default_rng(4).random((A, L))).clip(0, 255)
+salva(Image.fromarray(im, 'RGBA'), 'riflesso', 80, alpha_quality=90)
+
 # ---------- lamiera verniciata, ripetibile (rumore in Fourier: è periodico per costruzione) ----------
 N = 512; g = np.random.default_rng(104)
 def rum(lo, hi, stira=(1, 1)):

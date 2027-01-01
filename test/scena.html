@@ -1,0 +1,27 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>Prova scena</title>
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{width:100vw;height:100vh;display:block}#i{position:fixed;left:8px;top:8px;font:13px monospace;color:#fff;text-shadow:0 1px 2px #000;white-space:pre}</style>
+<canvas id="c"></canvas><div id="i"></div><script src="../app/scena.js"></script>
+<script>
+// ?tratta=0-4 &qualita=auto|alto|medio|basso &cam=ala &danno=.6 &quota=.7 &motore=0 &fase=volo|atterraggio &avvicina=.5 &allinea=0 &rollio=0 &emergenza=ostacolo
+// &seq=decollo|atterrato|schianto|ostacolo &t=secondi simulati prima della foto &fermo=1 (un solo fotogramma) &pezzi=n &eventi=ok,pezzo &nudo=1
+const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?+q.get(k):d
+;(async()=>{try{
+  let semeC=12345;if(q.has('fermo'))Math.random=()=>{semeC=(semeC*16807)%2147483647;return semeC/2147483647}
+  const s=await VoloScena.creaScena({canvas:c,qualita:q.get('qualita')||'auto',base:'../assets/volo/',onLivello:l=>{window.livello=l},debug:{tratta:n('tratta',0),fermo:q.has('fermo'),foto:true,controlli:true}})
+  window.scena=s;const D=s.debug
+  s.facce(['🤠','😎','🤓','🥸','😱','🤡','👵','🧔','👩‍🚀','🐔'].map((e,i)=>({e,stato:q.get('persi')&&i%4==3?'t':'a'})))
+  const st={fase:q.get('fase')||'volo',quota:n('quota',.7),danno:n('danno',0),motore:n('motore',1)==1,emergenza:q.get('emergenza'),allinea:n('allinea',0),avvicina:n('avvicina',0),rollio:n('rollio',0)}
+  D.L.q=st.quota;D.L.danno=st.danno;D.L.avv=st.avvicina;D.L.allinea=st.allinea
+  if(st.fase!='atterraggio')D.S.fase='volo'
+  for(let i=0;i<n('pezzi',0);i++)D.aereo.stacca(true)
+  s.stato(st); if(q.get('seq'))D.inizia(q.get('seq'))
+  if(q.get('cam')){D.regia.fissa=q.get('cam');D.regia.taglia(q.get('cam'),true)}
+  for(const e of (q.get('eventi')||'').split(',').filter(Boolean))s.evento(e)
+  const passi=Math.round(n('t',2)*30);for(let i=0;i<passi;i++)D.passo(1/30)
+  if(q.has('camt')){D.regia.t=n('camt',0);D.passo(.001)}
+  D.L.veloT=-1;if(!q.has('velo'))D.scena.children.filter(o=>o.renderOrder==100).forEach(o=>o.visible=false)
+  D.disegna();D.disegna()
+  if(!q.has('nudo'))setInterval(()=>{i.textContent=JSON.stringify(s.statistiche())},500)
+  document.title='pronta'
+}catch(e){document.title='errore';i.textContent=e.stack;console.error(e)}})()
+</script></html>
