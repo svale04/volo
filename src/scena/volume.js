@@ -62,12 +62,13 @@ export class NubiVolume {
             float cs = dot(D, uSole), fase = mix(hg(cs, 0.72), hg(cs, -0.22), 0.55) * 1.0, faseM = mix(hg(cs, 0.35), 0.0796, 0.5);
             float passo = max(clamp((t1 - t0) / 150.0, 20.0, 80.0), t0 * 0.0095) * FITTO, t = t0 + passo * 2.1 * jit;      // lo scarto copre anche il passo lungo del vuoto: coprendone metà restavano strati paralleli
             vec3 cA = uAmb * 1.05 + uLampo * 1.1, cB = uAmb * 0.42 + uLampo * 0.5;
+            // controluce il sole attraversa le nuvole piccole: senza, il cuore restava scuro come il cielo e sembravano ciambelle
             for (int i = 0; i < PASSI; i++) {
               if (t > t1 || T < 0.02) break; vec3 p = uCam + D * t; fin2 = smoothstep(16000.0, 5000.0, t); fin3 = smoothstep(5500.0, 1500.0, t); float d = densita(p, smoothstep(26000.0, 9000.0, t));
               if (d > 0.004) {
                 float od = 0.0, s = 45.0 + 40.0 * fract(jit * 7.13); vec3 q = p; for (int j = 0; j < LUCI; j++) { q += uSole * s; od += densita(q, j < LUCI / 3 + 1 ? 1.0 : 0.0) * s; s *= LUCI > 4 ? 1.55 : 1.9; }
                 float e = od * 0.030, beer = exp(-e), polv = 1.0 - exp(-d * 9.0 - 0.35);
-                float sole = (beer * fase * 1.25 + exp(-e * 0.28) * faseM * 1.05 + exp(-e * 0.09) * 0.0796 * 0.26) * mix(polv, 1.0, 0.35) * 1.35;
+                float sole = (beer * fase * 1.25 + exp(-e * 0.28) * faseM * 1.05 + exp(-e * 0.09) * (0.0207 + 0.17 * smoothstep(0.55, 1.0, cs))) * mix(polv, 1.0, 0.35) * 1.35;
                 float h = clamp((p.y - uBase) / uSpes, 0.0, 1.0); vec3 S = uColSole * sole * uTinta + mix(cB, cA, sqrt(h)) * mix(0.95, 0.42, d);
                 float k = exp(-d * 0.030 * passo); S = conAria(S, D, t); L += T * (1.0 - k) * S; dist += T * (1.0 - k) * t; pesoD += T * (1.0 - k); T *= k; t += passo;
               } else t += passo * 2.1;
