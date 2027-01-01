@@ -20,7 +20,7 @@ const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?+q.get(k):d
   const passi=Math.round(n('t',2)*30);for(let i=0;i<passi;i++)D.passo(1/30)
   if(q.has('camt')){D.regia.t=n('camt',0);D.passo(.001)}
   D.L.veloT=-1;if(!q.has('velo'))D.scena.children.filter(o=>o.renderOrder==100).forEach(o=>o.visible=false)
-  D.disegna();D.passo(.033);D.disegna(.033)
+  D.disegna();for(let i=0;i<n('pose',1);i++){D.passo(.033);D.disegna(.033)}
   if(!q.has('nudo'))setInterval(()=>{i.textContent=JSON.stringify(s.statistiche())},500)
   document.title='pronta'
 }catch(e){document.title='errore';i.textContent=e.stack;console.error(e)}})()

@@ -11,6 +11,7 @@ import { Particelle, Tempesta, FUMO, FUOCO, VAPORE, SCINTILLA } from './effetti.
 import { Regia } from './regia.js'
 import { Pista, Ostacolo } from './pista.js'
 import { Specchio } from './specchio.js'
+import { Dopo } from './dopo.js'
 import { NubiVolume } from './volume.js'
 import { Governo, LIVELLI } from './governo.js'
 
@@ -58,7 +59,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   const pista = new Pista(U, tex, uOmbra); scena.add(pista.gruppo)
   const ostacolo = new Ostacolo(U, tex); scena.add(ostacolo.gruppo)
   const volume = new NubiVolume(U, R); scena.add(volume.quadro)
-  const regia = new Regia(cam), lente = new Lente(R)
+  const regia = new Regia(cam), lente = new Lente(R), dopo = new Dopo(R)
 
   const luce = new THREE.DirectionalLight(0xffffff, 1); scena.add(luce, luce.target)
   luce.shadow.mapSize.set(1024, 1024); const oc = luce.shadow.camera; oc.left = oc.bottom = -24; oc.right = oc.top = 24; oc.near = 10; oc.far = 130; luce.shadow.bias = -0.0006; luce.shadow.normalBias = 0.05
@@ -100,18 +101,19 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   function applicaTratta(i) {
     const T = TRATTE[i]; tr = i; Object.assign(corrente, T)
     const c = calcolaCielo(T); if (cielora) cielora.lut.dispose(); cielora = c
-    U.uLut.value = c.lut; U.uSole.value.copy(c.sole); U.uSoleH.value.set(c.sole.x, c.sole.z).normalize(); U.uColSole.value.copy(c.coloreSole); U.uAmb.value.copy(c.ambiente); U.uNeb.value.fromArray(T.neb)
+    U.uLut.value = c.lut; U.uSole.value.copy(c.sole); U.uSoleH.value.set(c.sole.x, c.sole.z).normalize(); if (T.notte) { c.coloreSole.r *= 0.66; c.coloreSole.g *= 0.86; c.coloreSole.b *= 1.28 } U.uColSole.value.copy(c.coloreSole);      // di notte la chiave è la luna
+    U.uAmb.value.copy(c.ambiente); U.uNeb.value.fromArray(T.neb)
     R.toneMappingExposure = T.esposizione
     luce.color.copy(c.coloreSole); luce.intensity = 1
     const k = colori[T.terra]; terraMedia.setRGB(k[0], k[1], k[2], THREE.LinearSRGBColorSpace)
     const lum = Math.max(c.sole.y, 0.05)
     ambMat.uniforms.uTerraCol.value.setRGB(k[0] * (c.coloreSole.r * lum / Math.PI + c.ambiente.r), k[1] * (c.coloreSole.g * lum / Math.PI + c.ambiente.g), k[2] * (c.coloreSole.b * lum / Math.PI + c.ambiente.b), THREE.LinearSRGBColorSpace)
     // schiarita discreta: l'aereo deve sempre staccare dal fondo
-    riempi.color.copy(c.ambiente); riempi.groundColor.copy(ambMat.uniforms.uTerraCol.value); riempi.intensity = Math.PI * (T.notte ? 1.3 : 0.45)
+    riempi.color.copy(c.ambiente); riempi.groundColor.copy(ambMat.uniforms.uTerraCol.value); riempi.intensity = Math.PI * (T.notte ? 0.42 : 0.45)
     cielo.material.uniforms.uCirri.value = T.cirri
     uVelo.uC.value.copy(c.ambiente).multiplyScalar(0.9).lerp(tmpC.copy(c.coloreSole).multiplyScalar(0.10), 0.5)
     terra.imposta(T); terra.cima.visible = !!T.cime; nuvole.semina(T, livello); volume.imposta(T); L.nebbia = T.nebbia || 0; tempesta.pioggia.visible = !!T.pioggia
-    aereo.u.uNotteA.value = T.notte ? 0.16 : 0; aereo.uF.uAcceso.value = 0.62 / T.esposizione
+    aereo.u.uNotteA.value = T.notte ? 0.16 : 0; aereo.uF.uAcceso.value = (T.notte ? 1.9 : 0.62) / T.esposizione; aereo.uF.uCabina.value.setRGB(1, 0.72, 0.40).multiplyScalar(T.notte ? 2.4 : 1)
     const ri = ridotte()
     if (nomiTerra.c !== T.terra + ri) { nomiTerra.c = T.terra + ri; Promise.resolve(mag.in(terra.u.uTerraC, `terra_${T.terra}.webp`, { srgb: !T.notte, ridotta: ri, aniso: ri ? 2 : 8 })).then(() => { if (vivo && tr === i) rifaiAmbiente() }).catch(() => {}); mag.in(terra.u.uTerraN, `terra_${T.terra}_n.webp`, { aniso: ri ? 1 : 4 }) }
     ambMat.uniforms.uCop.value = T.mareNubi > 1000 ? 0.15 : T.nubi.coperta; ambMat.uniforms.uNt.value = T.notte ? 1 : 0; uOmbra.uBagnato.value = T.bagnato || 0; rifaiAmbiente()
@@ -151,7 +153,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     const W = Math.max(64, Math.round(w * k)), H = Math.max(36, Math.round(h * k))
     if (W === larghezza && H === altezza) return
     larghezza = W; altezza = H; R.setPixelRatio(1); R.setSize(W, H, false)
-    cam.aspect = w / h; regia.larga = Math.max(1, 1.45 / cam.aspect); regia.cambia = true; volume.misura(W, H); if (livello !== 'basso') lente.misura(W, H, livello); specchio.misura(W, H, livello === 'alto' ? 0.5 : livello === 'medio' ? 0.3 : 0)
+    cam.aspect = w / h; regia.larga = Math.max(1, 1.45 / cam.aspect); regia.cambia = true; volume.misura(W, H); if (livello !== 'basso') { lente.misura(W, H, livello); dopo.misura(W, H, livello) } specchio.misura(W, H, livello === 'alto' ? 0.5 : livello === 'medio' ? 0.3 : 0)
   }
 
   // ---- eventi ----
@@ -309,14 +311,24 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     if (seq === 'schianto' && S.seqT < 1.6) { L.sbuffo += dt * (basso ? 30 : 70); while (L.sbuffo > 1) { L.sbuffo--; const l = Math.random() < 0.5 ? -1 : 1; parti.nasci(VAPORE, l * (2 + Math.random() * 6), -0.6, -15 + Math.random() * 28, l * (4 + Math.random() * 8), 7 + Math.random() * 9, (Math.random() - 0.5) * 8, 0.8, 5, 1.7, 0.55, 0.9, 0.93, 0.95) } }
   }
   const ESTR = [new THREE.Vector3(-17.1, 0.9, 5.2), new THREE.Vector3(17.1, 0.9, 5.2), new THREE.Vector3(0, 2.18, -3.5), new THREE.Vector3(0, -2.5, -1), new THREE.Vector3(0, 1.4, 20.6), new THREE.Vector3(-2.3, -1.25, -5.2), new THREE.Vector3(2.3, -1.25, -5.2)]
+  // fari d'atterraggio: due coni di luce nell'aria umida
+  const coni = [-2.3, 2.3].map(x => { const g = new THREE.CylinderGeometry(0.25, 6.5, 46, 28, 1, true); g.translate(0, -23, 0); g.rotateX(Math.PI / 2 * -1 + Math.PI - 0.06); const m = new THREE.Mesh(g, null); m.position.set(x, -1.25, -5.3); m.frustumCulled = false; m.renderOrder = 11; m.visible = false; aereo.gruppo.add(m); return m })
+  coni[0].material = coni[1].material = new THREE.ShaderMaterial({ uniforms: { uF: { value: 1 }, uTempo: U.uTempo, uRumori: tex.rumori }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    vertexShader: 'varying vec3 vN, vV, vL; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); vV = p.xyz; vN = normalMatrix * normal; vL = position; gl_Position = projectionMatrix * p; }',
+    fragmentShader: `uniform float uF, uTempo; uniform sampler2D uRumori; varying vec3 vN, vV, vL; void main(){ float q = length(vL) / 46.0, b = pow(abs(dot(normalize(vN), normalize(vV))), 2.2), n = texture2D(uRumori, vec2(vL.x * 0.05 + vL.y * 0.04, vL.z * 0.02 + uTempo * 0.9)).b;
+      gl_FragColor = vec4(vec3(1.0, 0.95, 0.84) * uF * b * (0.35 + 1.1 * n) * (1.0 - q) * (1.0 - q) / (1.0 + q * 9.0), 0.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` })
   function luci() {
+    const fari = livello !== 'basso' && (corrente.notte || (S.sequenza && corrente.mareNubi)) && S.sequenza !== 'schianto'; coni[0].visible = coni[1].visible = fari; coni[0].material.uniforms.uF.value = (corrente.notte ? 0.55 : 0.5) / corrente.esposizione
     const e = corrente.notte ? 0.42 : 0.9 / corrente.esposizione * 0.35, fl = aereo.u.uFless.value, t = S.t, st = ciclo(t * 0.9) < 0.05 || (ciclo(t * 0.9) > 0.12 && ciclo(t * 0.9) < 0.16) ? 1 : 0, be = ciclo(t * 0.8 + 0.4) < 0.09 ? 1 : 0
     const k = corrente.notte ? 1 : 0.55
     for (let i = 0; i < 7; i++) {
       tmp2.copy(ESTR[i]); if (i < 2) { tmp2.y += fl; if (!aereo.vero) tmp2.set(Math.sign(tmp2.x) * 16.8, 0.3, 3.5) } const q = P(tmp2)
       if (i === 0) parti.luce(0, q.x, q.y, q.z, 1.1 * k, 2.2 * e + st * 9 * e, 1, 0.10 + st * 0.8, 0.07 + st * 0.8); else if (i === 1) parti.luce(1, q.x, q.y, q.z, 1.1 * k, 2.2 * e + st * 9 * e, 0.1 + st * 0.9, 1, 0.35 + st * 0.6)
       else if (i < 4) parti.luce(i, q.x, q.y, q.z, 1.1 * k, be * 4 * e, 1, 0.09, 0.04); else if (i === 4) parti.luce(4, q.x, q.y, q.z, 1.1 * k, 1.8 * e, 1, 1, 1)
-      else parti.luce(i, q.x, q.y, q.z, 1.7 * k, S.sequenza === 'atterraggio' || S.sequenza === 'decollo' || S.sequenza === 'atterrato' ? 5 * e : 0, 1, 0.95, 0.85)
+      else parti.luce(i, q.x, q.y, q.z, 1.0 * k, S.sequenza === 'atterraggio' || S.sequenza === 'decollo' || S.sequenza === 'atterrato' || corrente.notte ? 5 * e : 0, 1, 0.95, 0.85)
     }
   }
   // l'occhio si abitua: quando il sole entra nell'inquadratura l'esposizione scende piano
@@ -337,6 +349,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     if (L.brandT < 0 && !S.sequenza) { L.brandT = 2.2 + Math.random() * 5; cam.getWorldDirection(dirC); const n = basso ? 1 : 3
       for (let i = 0; i < n; i++) parti.nasci(VAPORE, cam.position.x + dirC.x * 16 + (Math.random() - 0.5) * 16, cam.position.y + dirC.y * 16 - 3 + (Math.random() - 0.5) * 7, cam.position.z + dirC.z * 16 - 50 - i * 9, 0, 0, 88, 5, 7, 1.25, 0.13, 1, 1, 1) }
   }
+  const opz = { raggi: 0, calore: 0, gocce: 0, tinta: new THREE.Color(), motori: [new THREE.Vector3(), new THREE.Vector3()], getto: new THREE.Vector3() }
   function disegna(dt = 0.033) {
     R.info.reset()
     const k = S.sequenza ? lim(1.6 - L.alt / 60, 0, 1) : 0; uOmbra.uSagomaK.value = k; uOmbra.uSagomaR.value = 0.9 + Math.max(0, L.alt - 4) * 0.16
@@ -348,7 +361,13 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     cam.updateMatrixWorld(); const ks = S.sequenza ? lim(1.5 - L.alt / 50, 0, 1) : 0
     if (ks > 0.01 && specchio.rt) { luce.layers.enable(1); riempi.layers.enable(1); specchio.includi(aereo.gruppo); specchio.includi(parti.mesh); specchio.includi(pista.luci) }
     specchio.disegna(R, scena, cam, -L.alt, ks)
-    volume.disegna(cam); if (lente.pronta && livello !== 'basso' && !(debug && debug.senzaLente)) lente.disegna(scena, cam, U.uScorri.value.x, L.alt, U.uScorri.value.y, dt); else R.render(scena, cam)
+    volume.disegna(cam); if (lente.pronta && livello !== 'basso' && !(debug && debug.senzaLente)) {
+      lente.disegna(scena, cam, U.uScorri.value.x, L.alt, U.uScorri.value.y, dt)
+      const gira = S.motore && S.rpm > 0, o = opz; o.raggi = corrente.notte ? 0 : 0.85 * (1 - uVelo.uA.value); o.calore = gira && !corrente.notte ? (S.sequenza ? 1 : 0.7) : 0; o.gocce = corrente.pioggia ? 1 : 0
+      o.motori[0].copy(aereo.motoreSx).applyMatrix4(aereo.gruppo.matrixWorld); o.motori[1].copy(aereo.motoreDx).applyMatrix4(aereo.gruppo.matrixWorld); o.getto.set(0, 0, 1).transformDirection(aereo.gruppo.matrixWorld)
+      const m = Math.max(U.uColSole.value.r, 1e-3); o.tinta.copy(U.uColSole.value).multiplyScalar(0.62 / m)
+      dopo.disegna(lente.A, cam, U, o)
+    } else R.render(scena, cam)
   }
 
   let salta = false
@@ -391,7 +410,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
       if (!vivo) return; vivo = false; cancelAnimationFrame(raf); canvas.removeEventListener('webglcontextlost', suPerso); document.removeEventListener('visibilitychange', suVista); mag.vivo = false
       for (const o of [terra, nuvole, aereo, parti, tempesta, pista, ostacolo, volume]) o.distruggi()
       cielo.geometry.dispose(); cielo.material.dispose(); sagoma.dispose(); specchio.distruggi(); velo.material.dispose(); ambPalla.geometry.dispose(); ambMat.dispose(); luce.dispose(); if (envRT) envRT.dispose(); pm.dispose(); if (cielora) cielora.lut.dispose()
-      lente.elimina(); for (const k in tex) tex[k].value.dispose(); R.dispose()
+      lente.elimina(); dopo.distruggi(); for (const c of coni) c.geometry.dispose(); coni[0].material.dispose(); for (const k in tex) tex[k].value.dispose(); R.dispose()
     },
   }
   if (debug) api.debug = { S, L, regia, aereo, passo, disegna, R, scena, cam, inizia, applicaTratta, governo, U, terra, nuvole, volume, configura }

@@ -14,14 +14,18 @@ export class NubiVolume {
       fragmentShader: GLSL_CIELO + /* glsl */`
         precision highp sampler3D;
         uniform sampler3D uRumore; uniform sampler2D uStoria; uniform mat4 uInv, uPrima; uniform vec3 uCam, uScorriN; uniform float uBase, uSpes, uCoperta, uFot, uPeso, uTinta, uTerraY; varying vec2 vU;
-        float copre(vec2 m){ float a = texture(uRumore, vec3(m / 19000.0, 0.13)).r, b = texture(uRumore, vec3(m.yx / 7300.0, 0.61)).r; return smoothstep(0.66 - uCoperta * 0.42, 0.98 - uCoperta * 0.30, a * 0.55 + b * 0.55); }
+        float copre(vec2 m){ float a = texture(uRumore, vec3(m / 21000.0, 0.13)).r, b = texture(uRumore, vec3(m.yx / 8300.0, 0.61)).r; return smoothstep(0.62 - uCoperta * 0.50, 1.00 - uCoperta * 0.42, a * 0.6 + b * 0.5); }
+        float rim(float v, float a){ return clamp((v - a) / max(1.0 - a, 0.001), 0.0, 1.0); }
+        // forma: la copertura decide anche quanto sale la torre; il rumore scava dai bordi, mai dal cuore
         float densita(vec3 p, float fine){
-          float h = (p.y - uBase) / uSpes; if (h < 0.0 || h > 1.0) return 0.0; vec3 q = p + uScorriN;
-          float c = copre(q.xz); if (c < 0.02) return 0.0;
-          float prof = smoothstep(0.0, 0.09, h) * smoothstep(0.30 + 0.70 * c, 0.05 + 0.35 * c, h);   // base piatta, cima secondo la copertura
-          float f = texture(uRumore, q / 3100.0).r * 0.62 + texture(uRumore, q.zxy / 1150.0).r * 0.38; float d = clamp((c * prof * 1.5 - (1.0 - f) * 1.45) * 2.2, 0.0, 1.0);
-          if (fine > 0.5 && d > 0.0) { float w = texture(uRumore, q / 560.0).g; float w2 = texture(uRumore, q.yzx / 210.0).g; d = clamp(d - ((1.0 - w) * 0.62 + (1.0 - w2) * 0.30) * (1.0 - d * 0.75), 0.0, 1.0); }
-          return d * smoothstep(0.0, 0.25, h + 0.1);
+          float h = (p.y - uBase) / uSpes; if (h < 0.0 || h > 1.0) return 0.0; vec3 q = p + uScorriN; q.x += h * 260.0;
+          float c = copre(q.xz); if (c < 0.01) return 0.0;
+          float alto = 0.16 + 0.84 * c, y = h / alto; if (y > 1.0) return 0.0;
+          float prof = smoothstep(0.0, 0.10, h) * (1.0 - y * y * y) * (0.55 + 0.45 * c);
+          float f = texture(uRumore, q / 2900.0).r * 0.62 + texture(uRumore, q.zxy / 1130.0).r * 0.38, cp = clamp(c * 1.7, 0.0, 1.0) * prof;
+          float d = rim(f, 1.0 - cp * 0.92) ; if (d <= 0.0) return 0.0;
+          if (fine > 0.01) { float w = texture(uRumore, q / 610.0).g * 0.62 + texture(uRumore, q.yzx / 233.0).g * 0.38; d = rim(d, (1.0 - w) * 0.55 * fine * (1.0 - d)); }
+          return min(d * 2.6, 1.0);
         }
         float hg(float c, float g){ float a = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (a * sqrt(a)) * 0.0796; }
         void main(){
@@ -33,18 +37,18 @@ export class NubiVolume {
           if (t1 > t0) {
             float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFot, 64.0), vec2(0.06711056, 0.00583715))));
             float cs = dot(D, uSole), fase = mix(hg(cs, 0.72), hg(cs, -0.22), 0.55) * 1.0, faseM = mix(hg(cs, 0.35), 0.0796, 0.5);
-            float passo = clamp((t1 - t0) / 46.0, 42.0, 260.0), t = t0 + passo * jit;
+            float passo = clamp((t1 - t0) / 90.0, 26.0, 110.0), t = t0 + passo * jit;
             vec3 cA = uAmb * 1.05 + uLampo * 1.1, cB = uAmb * 0.42 + uLampo * 0.5;
-            for (int i = 0; i < 64; i++) {
-              if (t > t1 || T < 0.02) break; vec3 p = uCam + D * t; float d = densita(p, 1.0);
+            for (int i = 0; i < 110; i++) {
+              if (t > t1 || T < 0.02) break; vec3 p = uCam + D * t; float d = densita(p, smoothstep(15000.0, 5000.0, t));
               if (d > 0.004) {
                 float od = 0.0, s = 65.0; vec3 q = p; for (int j = 0; j < 4; j++) { q += uSole * s; od += densita(q, j < 1 ? 1.0 : 0.0) * s; s *= 1.9; }
                 float e = od * 0.030, beer = exp(-e), polv = 1.0 - exp(-d * 9.0 - 0.35);
-                float sole = (beer * fase * 1.25 + exp(-e * 0.28) * faseM * 0.95 + exp(-e * 0.07) * 0.0796 * 0.42) * mix(polv, 1.0, 0.35) * 2.35;
-                float h = clamp((p.y - uBase) / uSpes, 0.0, 1.0); vec3 S = uColSole * sole * uTinta + mix(cB, cA, sqrt(h)) * mix(1.0, 0.55, d);
+                float sole = (beer * fase * 1.25 + exp(-e * 0.28) * faseM * 1.05 + exp(-e * 0.09) * 0.0796 * 0.26) * mix(polv, 1.0, 0.35) * 2.35;
+                float h = clamp((p.y - uBase) / uSpes, 0.0, 1.0); vec3 S = uColSole * sole * uTinta + mix(cB, cA, sqrt(h)) * mix(0.95, 0.42, d);
                 float k = exp(-d * 0.030 * passo); S = conAria(S, D, t); L += T * (1.0 - k) * S; dist += T * (1.0 - k) * t; pesoD += T * (1.0 - k); T *= k; t += passo;
-              } else t += passo * 1.55;
-              passo = max(passo, t * 0.011);
+              } else t += passo * 2.1;
+              passo = max(passo, t * 0.0125);
             }
           }
           float a = (1.0 - T) * smoothstep(26000.0, 17000.0, pesoD > 0.0 ? dist / pesoD : 0.0); L *= a / max(1.0 - T, 1e-3);

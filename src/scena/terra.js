@@ -80,12 +80,12 @@ export class Terra {
             float tr = 0.8 + 0.4 * sin(uTempo * 5.0 + fine * 60.0);
             col = l * l * 1.9 * tr + l * 0.34 + vec3(0.0012, 0.0016, 0.0022) * (0.5 + fine);
             col += (uColSole * 0.02 + uLampo * 0.25) * (0.15 + 0.5 * nh.b) * (0.5 + fine) * 0.4;
-            col = mix(col, vec3(0.004, 0.005, 0.005) * (0.5 + fine), vPista * 0.9);
+            if (vPista > 0.0) { float e2 = texture2D(uRumori, vM / 23.0).b, e3 = texture2D(uRumori, vM / 2.7).b; col = mix(col, vec3(0.085, 0.10, 0.055) * (0.4 + 0.7 * e2 + 0.5 * e3) * (uColSole * max(uSole.y, 0.0) * 0.3183 + uAmb + uLampo * 0.35), vPista * 0.95); }
           } else {
             vec3 N = normalize(vec3(-(nh.r - 0.5) * 3.0 - (fine - 0.5) * 0.22, 1.0, -(nh.g - 0.5) * 3.0 - (fine - 0.5) * 0.22));
             vec3 erba = vec3(0.0);
             if (vPista > 0.0) { // prato dell'aeroporto: chiazze secche, falciature, fili
-              float e1 = texture2D(uRumori, vM / 210.0).b, e2 = texture2D(uRumori, vM / 23.0).b, e3 = mix(texture2D(uRumori, vM / 2.7).b, 0.5, smoothstep(20.0, 180.0, dist)), fal = 0.5 + 0.5 * sin(vM.x * 0.35);
+              float e1 = texture2D(uRumori, mat2(0.8, 0.6, -0.6, 0.8) * vM / 1730.0).g * 0.6 + texture2D(uRumori, mat2(0.6, -0.8, 0.8, 0.6) * vM / 317.0).b * 0.4, e2 = texture2D(uRumori, vM / 23.0).b, e3 = mix(texture2D(uRumori, vM / 2.7).b, 0.5, smoothstep(20.0, 180.0, dist)), fal = 0.5 + 0.5 * sin(vM.x * 0.35 + e1 * 3.0) * smoothstep(260.0, 60.0, dist);
               erba = mix(vec3(0.085, 0.118, 0.040), vec3(0.235, 0.205, 0.105), smoothstep(0.35, 0.72, e1 * 0.55 + e2 * 0.45)) * (0.55 + 0.9 * e3) * (0.86 + 0.14 * smoothstep(0.4, 0.6, fal)) * (0.75 + 0.5 * e2);
               erba = mix(erba, alb, smoothstep(0.0, 1.0, length((vM - uPista.xy) / vec2(1400.0, 3600.0)) - 0.35) * 0.9); }
             alb = mix(alb, erba, smoothstep(0.0, 0.25, vPista)); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), vPista * 0.9));
@@ -141,9 +141,9 @@ export class Terra {
           vec3 N = normalize(vec3((h - hx) * uRilievo * 3.4 / e, 1.0, (h - hz) * uRilievo * 3.4 / e));
           float ho = alt(vM + uSole.xz * (420.0 + dist * 0.01));          // ombra portata dalle creste
           float om = smoothstep(0.10, -0.05, ho - h - uSole.y * 0.10);
-          float nl = clamp(dot(N, uSole) * 0.62 + 0.38, 0.0, 1.0);
+          float nl = clamp(dot(N, uSole) * 0.86 + 0.14, 0.0, 1.0), basso = smoothstep(0.35, 0.08, uSole.y);      // sole basso: creste accese, conche blu-viola
           float cs = max(dot(V, uSole), 0.0), ao = smoothstep(0.30, 0.62, h);
-          vec3 col = uColSole * 0.285 * nl * mix(0.30, 1.0, om) * (0.55 + 0.45 * ao) * (1.0 + 1.1 * pow(cs, 5.0)) + uAmb * (0.50 + 0.55 * ao) + uLampo * 0.4 * ao;
+          vec3 col = uColSole * 0.285 * nl * mix(0.30, 1.0, om) * (0.55 + 0.45 * ao) * (1.0 + 1.1 * pow(cs, 5.0)) * (1.0 + 0.5 * basso) + uAmb * mix(vec3(1.0), vec3(0.82, 0.94, 1.02), basso) * (0.50 + 0.55 * ao) + uLampo * 0.4 * ao;
           float a = smoothstep(0.37, 0.50, h) * uForza * (1.0 - 0.25 * exp(-dist * 0.0004));
           a *= smoothstep(60.0, 500.0, dist);
           gl_FragColor = vec4(conAria(col, V, dist), a);

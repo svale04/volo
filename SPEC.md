@@ -50,14 +50,14 @@ tutto lo stato è JSON, salvato in `localStorage` ogni secondo: se la TV si rica
 - Quota 0-100. Ordine giusto: su. Scaduto: giù e si stacca un pezzo. Tocco a caso: giù di poco. Gli effetti sono divisi per il numero di ordini in corso.
 - Ordine: bersaglio altrui 9 volte su 10; mai due sullo stesso comando; mai già soddisfatto; massimo 3 ordini addosso a un solo pilota.
 - Emergenze: 3 s di preavviso + 6 s. Fermano i tempi degli ordini.
-- Complicazioni: 1 nessuna; 2 sugo sulle targhette (si pulisce col dito); 3 due cabine si scambiano; 4 blackout delle targhette coi fulmini; 5 tutte, a caso.
+- Complicazioni: 1 nessuna; 2 schizzi d'olio (`sugo` nel codice) sulle targhette (si pulisce col dito); 3 due cabine si scambiano; 4 blackout delle targhette coi fulmini; 5 tutte, a caso.
 - Atterraggio 12 s: la media delle inclinazioni contrasta il vento; il corridoio è più largo se si arriva alti.
 
 Stati di un giocatore: `a` a bordo, `t` torre di controllo (votato fuori), `s` saltato col paracadute.
 
 ## Comandi
 
-Cinque capitoli di 27 comandi, uno per tratta (decollo, pranzo, festa, temporale, arrivo), tutti nella stessa storia: la famiglia vola alla festa a sorpresa per il compleanno di Mineccia. `cap` è il capitolo.
+Cinque capitoli di 27 comandi, uno per tratta (decollo, salita, crociera, temporale, atterraggio), con strumenti veri di un aereo di linea, in italiano semplice. `cap` è il capitolo.
 
 Tipi: `b` bottone, `l` levetta (2 stati con nome), `c` cursore 0-4, `m` manopola (3 posizioni con nome), `h` da tenere premuto (1 s).
 In `src/comandi.js`: `{id, t, k:'Parmigiano', o:'Spegni il parmigiano'}`; per `l` e `m` c'è `s:['…','…']` e `o` contiene `{s}`; per `c` contiene `{v}`.

@@ -98,7 +98,7 @@ function suEvento(nome, d) {
   if (nome === 'emergenza') suona('allarme');
   if (nome === 'falso') { suona('pernacchia'); radio('<b>Falso allarme.</b> Qualcuno si diverte.', 'male', 3000); }
   if (nome === 'emFine') { if (d.f >= 0.95) { suona('sollievo'); ev('ok'); radio(`<b>Emergenza superata.</b> ${esc(EMERGENZA[d.em.t].ok)}.`, 'bene'); } else { suona('pezzo'); ev('pezzo'); radio(`Non collaborano: <b>${d.male.slice(0, 4).map(di).join(', ')}${d.male.length > 4 ? ' e altri' : ''}</b>`, 'male', 3600); } }
-  if (nome === 'gag') { if (d.tipo === 'buio') { ev('fulmine'); suona('tuono'); radio('<b>Blackout in cabina!</b>', 'male'); } if (d.tipo === 'sugo') { suona('splash'); radio(`<b>Sugo sul pannello</b> di ${d.chi.map(di).join(' e ')}`, 'male'); } if (d.tipo === 'scambio') { suona('cabina'); radio(`${di(d.chi[0])} e ${di(d.chi[1])} <b>si scambiano i comandi</b>`, '', 3200); } }
+  if (nome === 'gag') { if (d.tipo === 'buio') { ev('fulmine'); suona('tuono'); radio('<b>Blackout in cabina!</b>', 'male'); } if (d.tipo === 'sugo') { suona('splash'); radio(`<b>Olio sul pannello</b> di ${d.chi.map(di).join(' e ')}`, 'male'); } if (d.tipo === 'scambio') { suona('cabina'); radio(`${di(d.chi[0])} e ${di(d.chi[1])} <b>si scambiano i comandi</b>`, '', 3200); } }
   if (nome === 'salto') { suona('salto'); ev('salto'); radio(`${di(d)} si butta con <b>${Math.round(d.bk)} €</b>`, '', 3400); }
   if (nome === 'pernacchia') { suona('pernacchia'); radio(`Pernacchia di ${di(d)} dal paracadute`, '', 1500); }
   if (nome === 'esito') suona(d.p ? 'salto' : 'errore');

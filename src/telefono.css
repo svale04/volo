@@ -25,7 +25,7 @@ html, body {
 }
 body {
   position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100dvh;
-  background: var(--lamiera) url(../assets/cabina/fondo.webp) 50% 0 / cover;
+  background: var(--lamiera) url(../assets/cabina/fondo.webp) 50% 0 / 100% 100%;
   touch-action: manipulation;
 }
 
@@ -53,8 +53,8 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
   text-shadow: 0 1px 1px rgba(0, 0, 0, .45);
 }
 .ingresso h1 {
-  align-self: stretch; text-align: center; font-size: 29px; line-height: 1; padding: 13px 8px 15px; text-shadow: 0 -1px 0 #000;
-  border: 0 solid transparent; border-image: url(../assets/cabina/targhetta.webp) 31 fill / 12px / 3px stretch;
+  align-self: stretch; text-align: center; font-size: 29px; line-height: 1; padding: 19px 8px 20px; color: #2a1a05; text-shadow: 0 1px 0 rgba(255, 232, 170, .55), 0 -1px 0 rgba(40, 20, 0, .5);
+  border: 0 solid transparent; border-image: url(../assets/cabina/ottone.webp) 72 fill / 27px / 4px stretch;
 }
 .ingresso > p { text-align: center; font-size: 18px; }
 .ingresso label, .ingresso .lab { text-align: left; font-size: 17px; font-weight: 700; margin-bottom: -6px; }
@@ -130,7 +130,7 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 .spie.scariche i, .spie.scariche button:active i { background-position: 0 0; }
 
 /* lancio col paracadute */
-.lancio { flex: none; width: auto; margin: 2px 4px 3px; min-height: 64px; font-size: 18px; color: #fff; text-shadow: 0 1px 2px rgba(50, 0, 0, .9); touch-action: none; border-image: url(../assets/cabina/lastra-0.webp) 105 fill / 25px / 3px stretch; }
+.lancio { flex: none; width: auto; margin: 2px 4px 3px; min-height: 64px; font-size: 18px; color: #fff; text-shadow: 0 1px 2px rgba(50, 0, 0, .9); touch-action: none; border-image: url(../assets/cabina/lente-rossa.webp) 74 fill / 22px / 3px stretch; }
 .lancio > i { position: absolute; left: 13px; right: 13px; top: 12px; bottom: 12px; background: linear-gradient(rgba(255, 190, 60, .75), rgba(255, 226, 140, .95) 45%, rgba(240, 130, 20, .8)); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
 .lancio > span { position: relative; }
 
@@ -143,87 +143,107 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 }
 @keyframes entra { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* ================= FOGLI A TUTTO SCHERMO: un solo grande display ================= */
+/* ================= FOGLI: il cosciale del pilota, carta vera sotto la molla ================= */
 .foglio {
   position: fixed; z-index: 20; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden;
-  padding: calc(34px + var(--sa)) calc(34px + var(--sr)) calc(34px + var(--sb)) calc(34px + var(--sl));
+  padding: calc(34vw + var(--sa)) 15vw calc(15vw + var(--sb));
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  background: var(--lamiera) url(../assets/cabina/fondo.webp) 50% 0 / cover;
+  background: #2c373f; color: #26211a;
 }
 .foglio::before {
-  content: ""; position: absolute; z-index: 0; left: var(--sl); right: var(--sr); top: var(--sa); bottom: var(--sb); pointer-events: none;
-  border: 27px solid transparent; border-image: url(../assets/cabina/display.webp) 96 fill / 27px stretch;
+  content: ""; position: absolute; z-index: 0; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none;
+  border: 0 solid transparent; border-image: url(../assets/cabina/cosciale.webp) 190 96 140 fill / 28.8vw 14.6vw 21.2vw stretch;
 }
-.foglio::after {
-  content: ""; position: absolute; z-index: 2; pointer-events: none;
-  left: calc(22px + var(--sl)); right: calc(22px + var(--sr)); top: calc(20px + var(--sa)); bottom: calc(22px + var(--sb));
-  background: url(../assets/cabina/riflesso.webp) 0 0 / 100% 62% no-repeat, repeating-linear-gradient(0deg, rgba(0, 0, 0, .11) 0 1px, rgba(0, 0, 0, 0) 1px 3px);
+.foglio::after {                 /* modulo prestampato */
+  content: "VOLO SV 104   FOGLIO DI BORDO"; position: absolute; z-index: 0; pointer-events: none; white-space: pre; text-align: left;
+  left: 13vw; right: 13vw; top: calc(25.5vw + var(--sa)); height: 30px; padding-top: 4px; border-bottom: 2px solid rgba(38, 54, 74, .75);
+  font: 700 13px/1.2 "B612 Mono", monospace; color: rgba(38, 54, 74, .85);
 }
 .foglio > * { position: relative; z-index: 1; max-width: 460px; }
-.foglio h2, .foglio p { text-shadow: 0 0 16px rgba(255, 222, 160, .3); }
-.foglio h2 { font-size: 35px; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
-.foglio p { margin-top: 16px; font-size: 20px; line-height: 1.32; text-wrap: balance; }
-.foglio p b { color: var(--ambra); white-space: nowrap; }
-.foglio .piccolo { font-size: 17px; color: #b3bbb9; }
-.foglio .tasto { margin-top: 24px; min-width: 220px; }
-.foglio .tasto.forte { min-height: 62px; font-size: 20px; }
-.foglio .tasto.usa { min-height: 48px; min-width: 150px; font-size: 16px; color: #c9cecb; }
+.foglio h2 { font-size: 34px; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.foglio p { margin-top: 16px; font-size: 20px; line-height: 1.34; text-wrap: balance; }
+.foglio p b { color: #8d1c0e; white-space: nowrap; }
+.foglio .piccolo { font-size: 17px; color: #574f42; }
+.foglio .tasto { margin-top: 26px; min-width: 220px; }
+.foglio .tasto.forte { min-height: 66px; font-size: 20px; }
+.foglio .tasto.usa { min-height: 48px; min-width: 150px; font-size: 16px; color: #d9d8d0; }
 
-/* in alto, sullo stesso vetro, l'orizzonte artificiale: l'aereo pende davvero */
-.foglio:not(.emergenza):not(.scuro) h2::before {
-  content: ""; display: block; width: 210px; height: 210px; margin: 0 auto 20px;
-  background: url(../assets/cabina/orizzonte.webp) 50% 50% / contain no-repeat;
-}
-.foglio .tasto, .medaglia { z-index: 3; }
-@media (max-height: 740px) { .foglio:not(.emergenza):not(.scuro) h2::before { width: 150px; height: 150px; margin-bottom: 12px; } }
-@media (max-height: 600px) { .foglio:not(.emergenza):not(.scuro) h2::before { display: none; } }
+/* lobby: la carta d'imbarco col proprio nome */
+.imbarco { width: 100%; text-align: left; }
+.imbarco small { display: block; font-size: 14px; color: #574f42; line-height: 1.2; }
+.imbarco h2 { font-size: 36px; margin: 2px 0 16px; }
+.imbarco .dati { display: flex; justify-content: space-between; border-top: 1.5px solid rgba(38, 54, 74, .5); border-bottom: 1.5px solid rgba(38, 54, 74, .5); padding: 11px 0 9px; }
+.imbarco .dati b { display: block; font: 700 25px/1.15 "B612 Mono", monospace; color: #223a58; }
+.imbarco .barre { height: 52px; margin-top: 18px; mix-blend-mode: multiply; background: repeating-linear-gradient(90deg, #26211a 0 2px, transparent 2px 5px, #26211a 5px 9px, transparent 9px 11px, #26211a 11px 12px, transparent 12px 17px, #26211a 17px 20px, transparent 20px 22px); }
 
 /* ruolo segreto: la scritta sta sopra il dito, lo spazio è già riservato */
 .foglio .ruolo { order: 3; min-height: 84px; width: 100%; touch-action: none; }
 .segreto { order: 2; }
-.segreto b { display: block; margin-top: 18px; font-size: 26px; line-height: 1.15; color: var(--ambra); }
+.segreto b { display: block; margin-top: 18px; font-size: 26px; line-height: 1.15; color: #8d1c0e; }
 .segreto p { margin-top: 10px; font-size: 18px; }
 
-.urne { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px 12px; width: 100%; margin-top: 22px; }
-.foglio .urne .tasto { margin: 0; min-width: 0; min-height: 60px; padding: 4px 8px; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* scheda elettorale: caselle stampate e una croce a penna */
+.urne { width: 100%; margin-top: 18px; border-top: 1.5px solid rgba(38, 54, 74, .5); }
+.foglio .urne .tasto {
+  display: flex; align-items: center; width: 100%; min-width: 0; min-height: 50px; margin: 0; padding: 0 4px 0 54px; font-size: 20px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: #26211a; border: 0; border-image: none; border-bottom: 1.5px solid rgba(38, 54, 74, .5);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='6' y='6' width='28' height='28' fill='none' stroke='%23223a58' stroke-width='2.4'/%3E%3C/svg%3E") 4px 50% / 40px 40px no-repeat;
+}
+.foglio .urne .tasto.forte { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='6' y='6' width='28' height='28' fill='none' stroke='%23223a58' stroke-width='2.4'/%3E%3Cpath d='M4 8c9 7 21 18 33 27M35 3C26 13 13 26 6 37' fill='none' stroke='%231c2f9a' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.urne .tasto:active { transform: none; }
 
-.medaglia { width: 100%; margin-top: 16px; padding: 12px 14px 14px; border: 0 solid transparent; border-image: url(../assets/cabina/targhetta.webp) 31 fill / 12px / 3px stretch; }
-.medaglia small { display: block; font-size: 15px; color: #b3bbb9; }
-.medaglia b { display: block; font-size: 23px; line-height: 1.2; color: var(--ambra); }
+/* premio: targa d'ottone incisa */
+.medaglia { width: 112%; margin-top: 18px; padding: 15px 22px 17px; color: #2a1a05; text-shadow: 0 1px 0 rgba(255, 232, 170, .5); border: 0 solid transparent; border-image: url(../assets/cabina/ottone.webp) 72 fill / 27px / 4px stretch; }
+.medaglia small { display: block; font-size: 15px; }
+.medaglia b { display: block; font-size: 23px; line-height: 1.2; }
 .medaglia span { font-size: 16px; }
-.foglio.vinto h2 { color: #8dffab; font-size: 46px; }
+.foglio.vinto h2 { color: #14602c; font-size: 46px; }
 
-/* ----- emergenze ----- */
-.foglio.emergenza { background: #7d0f08 url(../assets/cabina/allarme.webp) 0 0 / 100% 100%; justify-content: flex-start; padding-top: calc(48px + var(--sa)); padding-bottom: calc(44px + var(--sb)); }
-.foglio.emergenza::before { display: none; }
-.foglio.emergenza::after { left: 0; right: 0; top: 0; bottom: 0; z-index: 0; background: #0c0000; opacity: 0; }
+/* ----- emergenze: pannello scuro, lente MASTER WARNING, luce rossa che bagna la lamiera ----- */
+.foglio.emergenza { background: #14171a url(../assets/cabina/allarme.webp) 0 0 / 100% 100%; color: #f0ebdc; justify-content: flex-start; padding: calc(46px + var(--sa)) 26px calc(42px + var(--sb)); }
+.foglio.emergenza::before { border: 0; border-image: none; background: url(../assets/cabina/allarme-luce.webp) 0 0 / 100% 100%; animation: bagliore 1.5s ease-in-out infinite; will-change: opacity; }
+.foglio.emergenza::after { display: none; }
 .foglio.emergenza.pre { justify-content: center; }
-.foglio.emergenza.pre::after { animation: allarme 1s steps(1) infinite; }
-@keyframes allarme { 0%, 100% { opacity: .72; } 50% { opacity: 0; } }
-.emergenza h3 { font-size: 23px; line-height: 1.1; color: #ffd44d; }
-.foglio.emergenza h2 { margin-top: 8px; font-size: 42px; line-height: 1.04; color: #fff; }
-.foglio.emergenza h2, .emergenza h3 { text-shadow: 0 2px 3px rgba(30, 0, 0, .75), 0 -1px 0 rgba(30, 0, 0, .5); }
+.foglio.emergenza.pre::before { animation-duration: .75s; }
+@keyframes bagliore { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+.emergenza h3 { font-size: 21px; line-height: 1.1; color: #f0ebdc; text-shadow: 0 -1px 0 rgba(0, 0, 0, .7); }
+.foglio.emergenza h2 {
+  width: 100%; margin-top: 10px; padding: 24px 22px 26px; font-size: 38px; line-height: 1.04; color: #fff; text-shadow: 0 1px 3px rgba(70, 0, 0, .9);
+  border: 0 solid transparent; border-image: url(../assets/cabina/lente-rossa.webp) 74 fill / 34px / 4px stretch;
+}
+.foglio.emergenza p { color: #f0ebdc; }
 .emergenza .conto {
-  margin-top: 26px; width: 240px; height: 220px; font: 700 168px/214px "B612 Mono", monospace; color: #ff5a3a; text-shadow: 0 0 34px rgba(255, 60, 20, .75);
+  margin-top: 22px; width: 240px; height: 220px; font: 700 168px/214px "B612 Mono", monospace; color: #ff5a3a; text-shadow: 0 0 34px rgba(255, 60, 20, .75);
   border: 0 solid transparent; border-image: url(../assets/cabina/display.webp) 96 fill / 27px / 4px stretch;
 }
-.emergenza .prog { position: relative; flex: none; width: 100%; height: 30px; margin-top: 18px; border: 6px solid transparent; border-image: url(../assets/cabina/finestra-0.webp) 34 fill / 10px / 3px stretch; }
+.emergenza .prog { position: relative; flex: none; width: 100%; height: 30px; margin-top: 12px; border: 6px solid transparent; border-image: url(../assets/cabina/finestra-0.webp) 34 fill / 10px / 3px stretch; }
 .emergenza .prog > i { transform: scaleX(0); transition: transform .1s linear; }
+/* il comando fisico dell'emergenza: palmo, freccia o pompa */
 .foglio.emergenza .dito {
-  flex: 1; width: 100%; min-height: 0; margin-top: 18px; color: #fff; font-size: 30px; line-height: 1.1; touch-action: none;
-  border-image: url(../assets/cabina/lastra-0.webp) 105 fill / 44px / 8px stretch; text-shadow: 0 1px 2px rgba(60, 0, 0, .8);
+  flex: 1; width: 100%; min-height: 0; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+  color: #f0ebdc; font-size: 24px; line-height: 1.1; touch-action: none; border-image: none; text-shadow: 0 -1px 0 rgba(0, 0, 0, .7), 0 0 8px rgba(0, 0, 0, .5);
 }
-.foglio.emergenza .dito.giu { border-image-source: url(../assets/cabina/lastra-1.webp); transform: none; }
+.foglio.emergenza .dito:active, .foglio.emergenza .dito.giu { transform: none; }
+.dito::after { content: ""; flex: none; width: min(86vw, 46vh); height: min(86vw, 46vh); background: url(../assets/cabina/h.webp) 0 0 / 300% 100%; }
+.dito.giu::after { background-position: 100% 0; }
+.dito[data-t="ostacolo"]::after { background: url(../assets/cabina/freccia.webp) 0 0 / 400% 100%; }
+.dito[data-t="ostacolo"].giu::after { background-position: 33.333% 0; }
+.dito[data-t="ostacolo"][data-d^="-"]::after { background-position: 66.667% 0; }
+.dito[data-t="ostacolo"][data-d^="-"].giu::after { background-position: 100% 0; }
+.dito[data-t="motore"]::after { background: url(../assets/cabina/pompa.webp) 0 0 / 300% 100%; transition: background-position .09s steps(2); }
+.dito[data-t="motore"].giu::after { background-position: 100% 0; }
 .foglio.emergenza .usa { margin-top: auto; color: #fff; }
 
 /* ----- atterraggio ----- */
-.foglio.scuro h2 { font-size: 30px; }
-.foglio.scuro p { margin-top: 10px; font-size: 18px; }
-.cloche { flex: none; width: 100%; max-width: 330px; margin: 30px 0 22px; will-change: transform; transition: transform .11s linear; background: url(../assets/cabina/cloche.webp) 50% 50% / contain no-repeat; }
+.foglio.scuro { background: var(--lamiera) url(../assets/cabina/fondo.webp) 50% 0 / cover; color: #f0ebdc; padding: calc(30px + var(--sa)) 24px calc(30px + var(--sb)); justify-content: space-evenly; }
+.foglio.scuro::before, .foglio.scuro::after { display: none; }
+.foglio.scuro h2 { width: 100%; padding: 32px 26px 34px; font-size: 29px; text-shadow: 0 0 16px rgba(255, 222, 160, .38); border: 0 solid transparent; border-image: url(../assets/cabina/display.webp) 96 fill / 24px / 4px stretch; }
+.foglio.scuro p { margin-top: 10px; font-size: 18px; color: #f0ebdc; text-shadow: 0 -1px 0 rgba(0, 0, 0, .6); }
+.cloche { flex: none; width: 96vw; max-width: 440px; margin: 18px -12px 12px; will-change: transform; transition: transform .11s linear; background: url(../assets/cabina/cloche.webp) 50% 50% / contain no-repeat; }
 .cloche::before { content: ""; display: block; padding-top: 67.6%; }
 .leva {
   -webkit-appearance: none; appearance: none; width: 100%; height: 92px; margin: 0; background: none; outline: none; touch-action: none; cursor: pointer;
-  border: 0 solid transparent; border-image: url(../assets/cabina/c-binario.webp) 0 148 fill / 0 46px stretch; background-clip: padding-box;
+  border: 0 solid transparent; border-image: url(../assets/cabina/c-binario.webp) 0 94 fill / 0 35px stretch; background-clip: padding-box;
 }
 .leva::-webkit-slider-runnable-track { height: 92px; background: none; }
 .leva::-webkit-slider-thumb { -webkit-appearance: none; width: 66px; height: 92px; background: url(../assets/cabina/maniglia.webp) 50% 0 / 300% 100%; border: 0; }
@@ -237,8 +257,8 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
   .ingresso > p { font-size: 16px; } .ingresso small { font-size: 13px; }
   #nome { height: 46px; } .ingresso .tasto { min-height: 48px; } .facce button { height: 40px; font-size: 24px; }
   .display { min-height: 122px; }
-  .foglio h2 { font-size: 28px; } .foglio p { font-size: 17px; margin-top: 10px; }
-  .urne { margin-top: 12px; grid-gap: 6px 10px; } .foglio .urne .tasto { min-height: 46px; }
+  .foglio h2 { font-size: 27px; } .foglio p { font-size: 17px; margin-top: 10px; }
+  .foglio .urne .tasto { min-height: 38px; font-size: 17px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .cabina { display: grid; grid-template-columns: 37% 1fr; grid-template-rows: 33px 1fr auto auto; }
@@ -250,11 +270,16 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
   .ingresso { max-width: none; height: auto; max-height: 100%; }
   .facce { grid-template-columns: repeat(10, 1fr); } .facce button { height: 36px; }
   .ingresso small { display: none; }
-  .foglio { padding-top: 26px; padding-bottom: 26px; }
-  .urne { grid-template-columns: repeat(4, 1fr); } .foglio > * { max-width: 680px; }
-  .foglio.emergenza { padding-top: 28px; padding-bottom: 28px; } .foglio.emergenza h2 { font-size: 30px; margin-top: 2px; }
-  .emergenza .conto { font-size: 84px; height: 112px; line-height: 108px; width: 150px; margin-top: 12px; } .emergenza .prog { margin-top: 8px; height: 26px; } .foglio.emergenza .dito { margin-top: 10px; }
-  .cloche { max-width: 170px; margin: 8px 0; } .leva { max-width: 420px; height: 70px; }
+  .foglio { padding: 34px 130px 26px; }
+  .foglio::before { border-image-width: 60px 60px 46px; }
+  .foglio::after { display: none; }
+  .foglio > * { max-width: 600px; } .urne { columns: 2; }
+  .imbarco .barre { display: none; }
+  .foglio.emergenza { padding: 26px 60px; } .foglio.emergenza h2 { font-size: 25px; padding: 14px 20px; margin-top: 4px; } .emergenza h3 { display: none; }
+  .emergenza .conto { font-size: 84px; height: 112px; line-height: 108px; width: 150px; margin-top: 12px; } .emergenza .prog { margin-top: 6px; height: 24px; }
+  .foglio.emergenza .dito { flex-direction: row; margin-top: 4px; }
+  .foglio.scuro { padding: 10px 60px; } .foglio.scuro h2 { padding: 12px 24px; font-size: 22px; } .foglio.scuro p { display: none; }
+  .cloche { width: 200px; margin: 4px 0; } .leva { max-width: 420px; height: 70px; }
   .foglio .tasto { margin-top: 12px; }
 }
 
@@ -276,17 +301,23 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
   background: linear-gradient(118deg, rgba(225, 238, 246, 0) 38%, rgba(225, 238, 246, .085) 45%, rgba(225, 238, 246, .05) 49%, rgba(225, 238, 246, 0) 49.6%, rgba(225, 238, 246, .06) 50.4%, rgba(225, 238, 246, 0) 57%);
 }
 .buio .pn-luce { opacity: 0; }
-.pn-vite { position: absolute; width: 17px; height: 17px; background: url(../assets/cabina/vite.webp) 0 0 / 300% 100%; }
-.pn-vite0 { left: 5px; top: 5px; } .pn-vite1 { right: 4px; top: 5px; }
-.pn-vite2 { left: 5px; bottom: 4px; } .pn-vite3 { right: 4px; bottom: 4px; }
-
-.pn-targa {
-  position: absolute; left: 50%; top: 5px; height: 30px; z-index: 2; overflow: hidden;
-  display: flex; align-items: center; justify-content: center; white-space: nowrap;
-  border: 7px solid transparent; border-image: url(../assets/cabina/targhetta.webp) 31 fill / 10px / 3px stretch;
-  color: var(--avorio); font-weight: 700; font-size: 16px; line-height: 1; letter-spacing: .03em;
+.pn-piano::after {               /* una sola softbox in alto a sinistra: la caduta della luce è di tutto il pannello */
+  content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 18% -8%, rgba(255, 246, 228, .15), rgba(255, 246, 228, 0) 52%), linear-gradient(152deg, rgba(0, 0, 0, 0) 45%, rgba(2, 5, 9, .34));
 }
-.pn-targa > span { display: block; text-shadow: 0 -1px 0 #000; }
+.pn-vite { position: absolute; width: 24px; height: 24px; background: url(../assets/cabina/vite.webp) 0 0 / 300% 100%; }
+.pn-vite0 { left: 0; top: 0; } .pn-vite1 { right: 0; top: 0; }
+.pn-vite2 { left: 0; bottom: 0; } .pn-vite3 { right: 0; bottom: 0; }
+
+/* targhetta: serigrafia bianco sporco sulla lamiera, fra due filetti */
+.pn-targa {
+  position: absolute; left: 50%; top: 5px; height: 30px; z-index: 2;
+  display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  color: #f0ebdc; font-weight: 700; font-size: 16px; line-height: 1; letter-spacing: .03em;
+}
+.pn-targa::before, .pn-targa::after { content: ""; flex: 1 1 0; height: 1.5px; margin: 0 7px; opacity: .55; background: #f0ebdc; box-shadow: 0 -1px 0 rgba(0, 0, 0, .35); }
+.pn-targa::before { margin-left: 2px; } .pn-targa::after { margin-right: 2px; }
+.pn-targa > span { display: block; text-shadow: 0 -1px 0 rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .12); }
 .pn-targa.disturbo > span { animation: pn-disturbo .34s steps(1) both; }
 @keyframes pn-disturbo {
   0% { transform: translateX(-3px) skewX(-14deg); opacity: .6; } 18% { transform: translateX(4px); opacity: 1; }
@@ -295,6 +326,9 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 }
 
 .pn-corpo { position: absolute; }
+.pn-corpo.premuto { transform: translateY(.5px); }
+.pn-vetro { position: absolute; left: 20%; top: 20%; width: 60%; height: 60%; overflow: hidden; pointer-events: none; border-radius: 3%; }
+.pn-vetro > i { position: absolute; left: -35%; top: -35%; width: 170%; height: 170%; will-change: transform; background: url(../assets/cabina/riflesso.webp) 0 0 / 100% 130%; }
 .pn-com { position: absolute; display: block; }
 .pannello button.pn-com { position: absolute; }
 .pn-sp { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; display: block; }
@@ -308,24 +342,30 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 .pn-h.fatto .pn-giro-pieno { stroke: #63f08c; }
 .pn-tieni { position: absolute; left: 0; right: 0; top: 50%; margin-top: -.6em; line-height: 1.2; font-weight: 700; font-size: 15px; letter-spacing: .1em; text-align: center; color: #ffe9dc; text-shadow: 0 1px 1px rgba(50, 0, 0, .8); pointer-events: none; }
 
+.pn-tirante .pn-tieni { display: none; }
+
 /* finestrelle dei nomi */
 .pn-nomi { position: absolute; }
 .pannello .pn-nome { position: absolute; left: 0; width: 100%; font-weight: 700; }
 .pn-nome > span {
   position: absolute; left: 0; right: 0; top: 50%; display: block; overflow: hidden; white-space: nowrap; text-align: center;
-  color: #b9bdbc; border: 0 solid transparent; border-image: url(../assets/cabina/finestra-0.webp) 34 fill / 11px / 2px stretch;
+  color: #b4b6b1; border: 0 solid transparent; border-image: url(../assets/cabina/finestra-0.webp) 34 fill / 11px / 2px stretch;
 }
-.pn-nome.attiva > span { color: #1d0f00; border-image-source: url(../assets/cabina/finestra-1.webp); }
+.pn-nome.attiva > span { color: #1a0c00; box-shadow: 0 0 13px rgba(255, 150, 20, .34); border-image-source: url(../assets/cabina/finestra-1.webp); }
+
+.pn-nome.attiva > .lg-bianca { border-image-source: url(../assets/cabina/finestra-bianca.webp); color: #101214; box-shadow: 0 0 13px rgba(255, 255, 240, .26); }
+.pn-nome.attiva > .lg-verde { border-image-source: url(../assets/cabina/finestra-verde.webp); color: #001a08; box-shadow: 0 0 13px rgba(70, 255, 130, .28); }
+.pn-nome.attiva > .lg-azzurra { border-image-source: url(../assets/cabina/finestra-azzurra.webp); color: #00121f; box-shadow: 0 0 13px rgba(90, 190, 255, .32); }
 
 /* cursore */
 .pn-c { outline: none; cursor: pointer; }
-.pn-binario { position: absolute; left: 0; right: 0; border-style: solid; border-color: transparent; border-image: url(../assets/cabina/c-binario.webp) 0 148 fill stretch; }
+.pn-binario { position: absolute; left: 0; right: 0; border-style: solid; border-color: transparent; border-image: url(../assets/cabina/c-binario.webp) 0 94 fill stretch; }
 .pn-det { position: absolute; display: block; }
-.pn-tacca { position: absolute; left: 50%; background: url(../assets/cabina/c-tacca.webp) 50% 50% / 100% 100%; }
+.pn-tacca { position: absolute; left: 50%; width: 2px; margin-left: -1px; background: #f0ebdc; opacity: .8; box-shadow: 0 -1px 0 rgba(0, 0, 0, .4); }
 .pn-det > b { position: absolute; left: 0; right: 0; text-align: center; color: var(--avorio); font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .75); }
 .pn-det > b > span { display: block; margin: 0 auto; width: calc(100% - 3px); max-width: 1.9em; border: 0 solid transparent; }
 .pn-det.attiva > b > span { color: #1d0f00; text-shadow: none; border-image: url(../assets/cabina/finestra-1.webp) 34 fill / 9px / 2px stretch; }
-.pn-maniglia { position: absolute; display: block; will-change: transform; }
+.pn-maniglia { position: absolute; display: block; transform-origin: 50% 62%; will-change: transform; }
 
 /* messa a fuoco da tastiera */
 .pn-com:focus-visible::after, .pn-nome:focus-visible::after { content: ""; position: absolute; left: 4px; right: 4px; top: 4px; bottom: 4px; border: 3px solid var(--ambra); border-radius: 8px; }

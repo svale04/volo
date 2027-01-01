@@ -180,10 +180,10 @@ def citta():
     lum += (auto * (.18 + (punti > .72) * .9))[..., None] * np.where((((b2 * 2048) < 2.2))[..., None], caldo, arancio * .8)
     # finestre e lampioni sparsi
     q = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2))); t = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2)))
-    f = (q < dens ** 1.4 * .38) | (q < .0006); lum += f[..., None] * np.where((t < .55)[..., None], caldo, np.where((t < .9)[..., None], freddo, arancio)) * (.25 + .75 * r.random((N, N, 1)) ** 2)
+    vicino_strada = liscio(9, 1, np.minimum(gu, gv)) * .8 + .2; f = (r.random((N, N)) < dens ** 1.6 * .22 * vicino_strada) | (q < .0004); lum += f[..., None] * np.where((t < .62)[..., None], caldo, np.where((t < .72)[..., None], freddo, arancio)) * (.10 + 1.6 * r.random((N, N, 1)) ** 7)
     alone = np.stack([sfoca(lum[..., i], 9) for i in range(3)], -1); al2 = np.stack([sfoca(lum[..., i], 34) for i in range(3)], -1)
     terra = np.array([.010, .013, .016], f32) * (1 + a)[..., None]
-    c = terra + lum * .85 + alone * .28 + al2 * .30
+    c = terra + lum * .85 + alone * .55 + al2 * .55
     c = np.sqrt(np.clip(c, 0, 1))  # radice: più precisione nei bui (lo shader rieleva al quadrato)
     scrivi('citta', c, h, 180, 13000, 74)
 

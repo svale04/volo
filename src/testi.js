@@ -1,17 +1,17 @@
 /* Tutti i testi del gioco, tranne i comandi */
 export const MODI = {
   insieme: { nome: 'Tutti insieme', breve: 'O si atterra o si precipita.', regola: 'Siete una squadra. O atterrate tutti, o cadete tutti.' },
-  sabotatore: { nome: "C'è un sabotatore", breve: 'Uno di voi odia i compleanni. Da 4 giocatori.', regola: 'Uno di voi non vuole che si arrivi alla festa: vince se l’aereo cade. A ogni scalo si vota chi buttare giù.' },
+  sabotatore: { nome: "C'è un sabotatore", breve: 'Uno di voi vuole cadere. Da 4 giocatori.', regola: 'Uno di voi vince se l’aereo cade. A ogni scalo si vota chi buttare giù.' },
   butta: { nome: 'Chi si butta?', breve: 'Il bottino sale finché voli. Ti lanci o resti?', regola: 'Il bottino sale finché voli. Chi si lancia incassa. Chi atterra triplica. Chi cade perde tutto.' },
 };
-export const STORIA = 'La famiglia vola da Brindisi a Milano per il compleanno di Mineccia: festa a sorpresa, quindi zitti. Il comandante Svale ha assaggiato la parmigiana di zia Anna ed è svenuto. Tocca a voi: tenete su l’aereo e buoni i parenti.';
+export const STORIA = 'Volo 104, Brindisi-Milano. Il comandante Svale ha mangiato la parmigiana di zia Anna ed è svenuto. Il copilota non esiste. Mineccia aspetta a Milano per il compleanno: fate atterrare questo aereo.';
 export const COME = 'L’ordine che leggi riguarda quasi sempre un comando che ha un altro. Urlaglielo.';
 export const TRATTA = [
-  { nome: 'Il decollo', ora: 'mattino', da: 'Brindisi', fatto: 'Si parte. I parenti vanno fatti sedere.', novita: 'Aria calma. Godetevela.' },
-  { nome: 'Il pranzo', ora: 'pomeriggio', da: 'Scalo a Bari', fatto: 'Sale zia Anna con le teglie. Ha aperto la cucina di bordo.', novita: 'Schizzi di sugo sulle targhette: si puliscono col dito.' },
-  { nome: 'La festa', ora: 'tramonto', da: 'Scalo a Napoli', fatto: 'Salgono gli invitati e il cantante. Nessuno vuole aspettare Milano.', novita: 'Si balla: due cabine possono scambiarsi i comandi.' },
-  { nome: 'Il temporale', ora: 'notte', da: 'Scalo a Roma', fatto: 'Sale il mago della festa. Dice che il temporale non è colpa sua.', novita: 'A ogni fulmine le targhette si spengono.' },
-  { nome: 'L’arrivo', ora: 'alba', da: 'Scalo a Bologna', fatto: 'Mineccia sta per tornare a casa. Siete in ritardo.', novita: 'Sugo, scambi e buio. Tutto insieme.' },
+  { nome: 'Decollo', ora: 'mattino', da: 'Brindisi', fatto: 'Autorizzati al decollo.', novita: 'Aria calma. Godetevela.' },
+  { nome: 'Salita', ora: 'pomeriggio', da: 'Scalo tecnico a Bari', fatto: 'Rifornimento fatto. Perde olio, ma poco.', novita: 'Schizzi d’olio sulle targhette: si puliscono col dito.' },
+  { nome: 'Crociera', ora: 'tramonto', da: 'Scalo tecnico a Napoli', fatto: 'I meccanici hanno rimontato i pannelli. A memoria.', novita: 'Due cabine possono scambiarsi i comandi.' },
+  { nome: 'Temporale', ora: 'notte', da: 'Scalo tecnico a Roma', fatto: 'Meteo in peggioramento su tutta la rotta.', novita: 'A ogni fulmine le targhette si spengono.' },
+  { nome: 'Atterraggio', ora: 'alba', da: 'Scalo tecnico a Bologna', fatto: 'Ultima tratta. Milano in vista.', novita: 'Olio, scambi e buio. Tutto insieme.' },
 ];
 export const EMERGENZA = {
   turbolenza: { nome: 'Turbolenza', tv: 'Fermi tutti!', tel: 'Fermo immobile', dito: 'Tieni il dito fermo qui', ok: 'Immobili come statue' },
@@ -22,16 +22,16 @@ export const EMERGENZA = {
 };
 export const GIORNALE = {
   testata: "L'Eco della Pista",
-  motto: 'Voli, compleanni e coincidenze perse',
-  atterrati: ['Arrivano alla festa con l’aereo: «Era l’unico parcheggio»', 'Atterrano urlando «Sorpresa!», Mineccia si sveglia', 'Parenti pilotano un aereo: «Più facile che mettersi d’accordo sul menù»', 'Comandante sviene, la famiglia litiga, l’aereo atterra'],
-  caduti: ['Compleanno al mare, ma nessuno l’aveva deciso', 'Ammaraggio perfetto: invitati alla festa con la ciambella', 'Il volo 104 finisce in acqua, lo zio finisce il discorso', '«Gliel’avevo detto io»: parlano tutti insieme i parenti in salvo'],
-  fuoripista: ['Mancata la pista, centrato il buffet', 'Parcheggiano un aereo in doppia fila sotto casa di Mineccia', 'Atterraggio riuscito, compleanno sbagliato'],
-  vuoto: ['Si buttano tutti: l’aereo arriva da solo e mangia la torta', 'Parenti dal cielo sul balcone, Mineccia: «Bastava il citofono»'],
-  sab: { si: ['«Non volevo fare il regalo», confessa', '«Il mio compleanno non se lo ricorda mai nessuno», confessa'], no: ['«Non volevo fare il regalo», ammette. Lo farà', 'Ora paga lui il ristorante'] },
+  motto: 'Voli, ritardi e coincidenze perse',
+  atterrati: ['Passeggeri atterrano da soli: «Il manuale era in inglese»', 'Comandante sviene, i passeggeri litigano, l’aereo atterra', 'Volo 104 arriva in orario: la compagnia apre un’inchiesta', 'Atterraggio perfetto, nessuno sa spiegare come'],
+  caduti: ['Volo 104 ammara: bagagli consegnati a riva', 'Ammaraggio riuscito, il parcheggio meno', 'Premono tutti i tasti tranne quello giusto', '«Gliel’avevo detto io»: parlano tutti insieme i passeggeri in salvo'],
+  fuoripista: ['Mancata la pista, centrato il parcheggio', 'Atterrano nel campo accanto: «Era libero»', 'Atterraggio riuscito, aeroporto sbagliato'],
+  vuoto: ['Si buttano tutti: l’aereo atterra da solo, meglio', 'Volo 104 arriva vuoto e in anticipo'],
+  sab: { si: ['«Ho solo premuto un tasto», confessa', '«Volevo il rimborso», confessa'], no: ['«Volevo il rimborso», ammette. Avrà un buono sconto', 'Viaggerà in stiva'] },
   sotto: {
-    atterrati: 'Tutti salvi e quasi puntuali. Unica vittima la parmigiana di zia Anna, che in fondo aveva cominciato lei.',
-    caduti: 'Tutti salvi sugli scivoli. Unica vittima la parmigiana di zia Anna: affondata. I pesci non ringraziano.',
-    fuoripista: 'Illesi parenti e invitati. La parmigiana di zia Anna è stata trovata a quaranta metri, ancora tiepida.',
+    atterrati: 'Tutti salvi. Mineccia ha spento le candeline in aeroporto. Unica vittima la parmigiana di zia Anna.',
+    caduti: 'Tutti salvi sugli scivoli. Unica vittima la parmigiana di zia Anna, affondata con la cappelliera.',
+    fuoripista: 'Passeggeri illesi. La parmigiana di zia Anna è stata trovata a quaranta metri, ancora tiepida.',
     vuoto: 'Cielo pieno di paracadute, nessun ferito. Per la parmigiana di zia Anna il paracadute non c’era.',
   },
   svale: ['Il comandante Svale: «La parmigiana era buona»', 'Svale si sveglia e chiede: «Siamo partiti?»', 'Svale: «Ho solo riposato gli occhi»'],

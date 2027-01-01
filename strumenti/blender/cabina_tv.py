@@ -23,15 +23,12 @@ GRADI = lambda v: -135 + 270 * v / 11
 def quadrante():
     N = 2000; im = Image.new('RGB', (N, N), (9, 10, 11)); d = ImageDraw.Draw(im); c = N / 2
     P = lambda a, r: (c + r * c * math.sin(math.radians(a)), c - r * c * math.cos(math.radians(a)))
-    av = (226, 221, 204)
+    av = (244, 239, 222)
     for a, b, col in ((0, 2.5, (176, 22, 14)), (2.5, 5, (214, 138, 14)), (5, 11, (38, 122, 60))):
         d.arc([c * .065, c * .065, N - c * .065, N - c * .065], GRADI(a) - 90, GRADI(b) - 90, col, 42)
-    for k in range(0, 111):
-        v = k / 10
-        if k % 10 == 0: r0, w = .745, 15
-        elif k % 5 == 0: r0, w = .79, 9
-        elif k % 2 == 0 : r0, w = .835, 5
-        else: continue
+    for k in range(0, 45):
+        v = k / 4
+        r0, w = (.745, 15) if k % 4 == 0 else (.79, 9) if k % 2 == 0 else (.835, 6)
         d.line([P(GRADI(v), .885), P(GRADI(v), r0)], av, w)
     f = ImageFont.truetype(font('b612-700'), 190); f2 = ImageFont.truetype(font('b612-700'), 92); f3 = ImageFont.truetype(font('b612-400'), 64)
     for v in range(12): d.text(P(GRADI(v), .605), str(v), av, f, anchor='mm')
@@ -81,7 +78,7 @@ def piastra(acc):
     scena(); piano(); w, h = 6.0, 4.0
     if acc:
         loft('piastra', rett(w, h, .2), [(0, 0), (0, .16), (.02, .21), (.06, .23), (.30, .23), (.33, .20), (.36, .08)], nero(), chiudi=False)
-        loft('v', rett(w - .7, h - .7, .1), [(0, .05), (0, .11), (.03, .12)], luminoso('su', (1, .36, .012), (1, .66, .16), 1.15, 2.5, 1.5, fondo=(.25, .09, .01), morb=.5, alone=.5, largo=.5))
+        loft('v', rett(w - .7, h - .7, .1), [(0, .05), (0, .11), (.03, .12)], luminoso('su', (1, .24, .002), (1, .48, .06), 2.4, 2.5, 1.5, fondo=(.25, .09, .01), morb=.5, alone=.5, largo=.5))
     else:
         loft('piastra', rett(w, h, .2), [(0, 0), (0, .16), (.02, .21), (.06, .23), (.3, .235)], nero())
         for x in (-1, 1):
