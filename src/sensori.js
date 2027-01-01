@@ -12,7 +12,9 @@ function suGiro(e) {
   sens.visto = Date.now();
   const ang = (screen.orientation && screen.orientation.angle) || +window.orientation || 0, r = Math.PI / 180;
   sens.giu = Math.cos(e.beta * r) * Math.cos(e.gamma * r) < -0.6;
-  sens.gamma = ang === 90 ? e.beta : ang === 270 || ang === -90 ? -e.beta : e.gamma;
+  /* quanto è girato come un volante, ricavato da dove punta la gravità: vale col telefono piatto, inclinato o dritto davanti al viso */
+  const gx = Math.cos(e.beta * r) * Math.sin(e.gamma * r), gy = Math.sin(e.beta * r), gz = Math.cos(e.beta * r) * Math.cos(e.gamma * r);
+  sens.gamma = (ang === 90 ? Math.atan2(gy, Math.hypot(gx, gz)) : ang === 270 || ang === -90 ? Math.atan2(-gy, Math.hypot(gx, gz)) : Math.atan2(gx, Math.hypot(gy, gz))) / r;
   sens.beta = e.beta;
 }
 function ascolta() { if (acceso) return; acceso = true; addEventListener('devicemotion', suMoto); addEventListener('deviceorientation', suGiro); }

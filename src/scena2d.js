@@ -36,7 +36,7 @@ export async function creaScena({ canvas, onLivello }) {
   ridimensiona(); raf = requestAnimationFrame(quadro); onLivello && onLivello('senza 3D');
   return {
     tratta(i) { tr = i; finale = ''; dipingi(); }, facce(f) { facce = f; }, stato(s) { Object.assign(st, s); if (s.fase !== 'fine') finale = ''; },
-    evento(n) { if (n === 'pezzo') { scossa = 1; pezzi.push({ x: W * 0.5, y: y * H, v: -0.2, r: 0, s: W * 0.012 }); } if (n === 'errore') scossa = Math.max(scossa, 0.4); if (n === 'fulmine') lampo = 1; if (n === 'atterrato' || n === 'schianto') finale = n; },
+    evento(n) { if (n === 'pezzo') { scossa = 1; pezzi.push({ x: W * 0.5, y: y * H, v: -0.2, r: 0, s: W * 0.012 }); } if (n === 'errore') scossa = Math.max(scossa, 0.4); if (n === 'fulmine') lampo = 1; if (n === 'atterrato' || n === 'fuoripista' || n === 'schianto') finale = n === 'schianto' ? n : 'atterrato'; },
     qualita() {}, ridimensiona, attiva(v) { if (v && !vivo) { vivo = true; raf = requestAnimationFrame(quadro); } if (!v) { vivo = false; cancelAnimationFrame(raf); } },
     statistiche: () => ({ fps: 30, livello: 'senza 3D', scala: 1 }), distruggi() { vivo = false; cancelAnimationFrame(raf); },
   };

@@ -157,3 +157,17 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 
 .radio small{display:block;font-size:.72em;opacity:.85;margin-top:.3em}
 .giornale .sera{align-self:center;margin:0 0 0 1.6rem;font-size:2rem;color:var(--nebbia)}
+/* ---------- filmati per le TV deboli ---------- */
+.film{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#10181e}
+.film .mosso,.film video,.film>i{position:absolute;left:0;top:0;width:100%;height:100%}
+.film video{object-fit:cover;opacity:0;transition:opacity .7s,transform .25s linear;will-change:transform,opacity}.film video.su{opacity:1}
+.film .lampo{background:#dfe8ff;opacity:0}.film .fumo{opacity:0;transition:opacity 1s;background:linear-gradient(0deg,rgba(20,18,18,.75),rgba(20,18,18,0) 55%)}
+.film.trema .mosso{animation:trema .32s linear infinite!important}
+@keyframes botta{0%{transform:translate3d(0,0,0)}15%{transform:translate3d(-1.1%,.9%,0)}35%{transform:translate3d(.9%,-.8%,0)}60%{transform:translate3d(-.5%,.4%,0)}100%{transform:none}}
+@keyframes trema{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(.5%,-.6%,0)}50%{transform:translate3d(-.5%,.5%,0)}75%{transform:translate3d(.3%,.7%,0)}}
+@keyframes lampo{0%{opacity:.85}30%{opacity:.1}45%{opacity:.6}100%{opacity:0}}
+
+.giornale .vince{font-size:4.4rem;line-height:1.1;font-weight:700;color:#ffc24a;text-shadow:0 .3rem 1rem #000;margin:0 0 1.2rem}
+.cartello .conta,#intro .conta,.conta{font-size:3rem;color:#fff;text-shadow:0 .2rem .8rem #000,0 0 .3rem #000}
+.assenti .grande{font-size:3.4rem;padding:1.4rem 2.4rem}
+.corridoio .noi.oltre{animation:lampeggia .5s steps(2,jump-none) infinite}

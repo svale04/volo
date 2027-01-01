@@ -46,7 +46,7 @@ function ingresso() {
   $('form').onsubmit = e => { e.preventDefault(); T.n = $('#nome').value.trim().slice(0, 12) || 'Passeggero'; LS.set('nome', T.n); LS.set('faccia', T.e); chiediSensori(); accendi(1); sveglio(); if (document.activeElement) document.activeElement.blur(); try { sessionStorage.setItem('vs.dentro', codice); } catch (x) {} entra(); };
 }
 function entra() {
-  T.dentro = true; cabina(); mostra();
+  T.dentro = true; T.entrato = Date.now(); cabina(); mostra();
   rete = reteTelefono(codice, id, { onTutti(o) { T.all = o; T.sent = Date.now(); if (o.ph === 'chiuso') { T.mio = null; } suTutti(); mostra(); }, onMio(o) { T.sent = Date.now(); suMio(o); mostra(); }, onStato(ok) { T.ok = ok; if (!ok) T.giu = T.giu || Date.now(); else T.giu = 0; mostra(); } });
   manda(); setInterval(() => { rete.battito(); mostra(); }, 5000);
 }
@@ -67,7 +67,7 @@ function cabina() {
     onValore(i, v) { T.v = T.v.slice(); T.v[i] = v; manda(); },
     onTocco(t, tipo) { suona(t, tipo); vibra(t === 'giu' ? (tipo === 'h' ? 22 : tipo === 'b' ? 14 : 5) : t === 'scatto' ? 20 : t === 'scorri' ? [8, 30, 8, 30, 8] : t === 'aggancio' ? 16 : t === 'tacca' ? 7 : t === 'tenuto' ? [30, 40, 30] : 5); },
   });
-  $('.spie').addEventListener('pointerdown', e => { const b = e.target.closest('[data-spia]'); if (!b || $('.spie').classList.contains('scariche')) return; suona('giu'); vibra(12); const i = +b.dataset.spia; T.sp = T.sp.slice(); T.sp[i]++; manda(); $('.spie').classList.add('scariche'); setTimeout(() => $('.spie').classList.remove('scariche'), 13500); });
+  $('.spie').addEventListener('pointerdown', e => { const b = e.target.closest('[data-spia]'); if (!b || $('.spie').classList.contains('scariche')) return; suona('giu'); vibra(12); const i = +b.dataset.spia; T.sp = T.sp.slice(); T.sp[i]++; manda(); $('.spie').classList.add('scariche'); clearTimeout(T.spT); T.spT = setTimeout(() => $('.spie').classList.remove('scariche'), 13500); });
   tieni($('.lancio'), 1100, () => { T.ju++; vibra([60, 40, 200]); suona('salto'); manda(); });
 }
 /* tasto da tenere premuto, con riempimento */
@@ -82,9 +82,12 @@ function tieni(b, ms, fatto) {
 let ordK = '', gagK = 0, chiaro = 0;
 function suMio(o) {
   const prima = T.mio; T.mio = o;
+  if (o.tc && (!prima || !prima.tc || prima.tc[0] !== o.tc[0])) { if (prima) tocco(o.tc[1]); }
+  if (o.sk && prima && prima.sk !== o.sk) vibra([30, 40, 30]);          /* solo il sabotatore: colpo riuscito */
   if (o.r !== T.r) {
     T.r = o.r; T.v = o.c.map(c => c[1]); pan.comandi(o.c.map(c => { const x = COMANDI[c[0]]; return { t: x.t, k: x.k, s: x.s, v: c[1] }; })); pan.etichette(null);
     if (prima && o.c.length) { vibra(30); } manda();
+    $('.spie').classList.add('scariche'); clearTimeout(T.spT); T.spT = setTimeout(() => $('.spie').classList.remove('scariche'), 7500);        /* a inizio fase le spie si caricano, per tutti */
   }
   if (o.gag && o.gag[0] !== gagK) {
     gagK = o.gag[0]; const [, tipo, ms, par] = o.gag;
@@ -94,6 +97,12 @@ function suMio(o) {
     if (tipo === 'eredita') avviso(`${esc(par)} si lancia: i suoi comandi ora sono tuoi`, ms);
   } else if (!o.gag && prima && prima.gag) { pan.gag(null); pan.etichette(null); clearTimeout(chiaro); }
   ordine();
+}
+/* chi preme sa subito se ha fatto bene */
+let toccoT = 0;
+function tocco(bene) {
+  const c = $('.cabina'); c.classList.remove('giusto', 'sbagliato'); void c.offsetWidth; c.classList.add(bene ? 'giusto' : 'sbagliato'); clearTimeout(toccoT); toccoT = setTimeout(() => c.classList.remove('giusto', 'sbagliato'), 900);
+  if (bene) { suona('fatto'); vibra(35); } else { suona('errore'); vibra([70, 40, 70]); }
 }
 let avvT = 0;
 function avviso(t, ms) { const a = $('.avviso'); a.innerHTML = t; a.hidden = false; vibra([40, 30, 40]); clearTimeout(avvT); avvT = setTimeout(() => { a.hidden = true; }, ms); }
@@ -167,6 +176,9 @@ function mostra() {
   $('.chi').innerHTML = `${T.e} <b>${esc(T.n)}</b>`; $('.testa').classList.toggle('persa', !!giu);
   $('.dove').textContent = giu ? 'Mi ricollego…' : A && A.ph !== 'lobby' && A.ph !== 'chiuso' ? (A.ph === 'atterraggio' ? 'Atterraggio' : TRATTA[A.lg].nome) : '';
   const butta = A && A.md === 'butta' && m && m.bk !== undefined; $('.bott').textContent = butta && A.ph !== 'lobby' ? m.bk.toLocaleString('it-IT') + ' €' : '';
+  if (A && A.ph !== 'chiuso' && !P(id) && A.pl.length >= 10) { foglio('pieno', '<h2>Aereo pieno</h2><p>A bordo ci sono già 10 persone.</p>'); return sotto(false); }
+  if (!A && !giu && Date.now() - T.entrato > 9000) { foglio('perso', '<h2>Non trovo il volo</h2><p>Inquadra di nuovo il QR sulla TV.</p>'); return sotto(false); }
+  if (A && A.ph !== 'chiuso' && !giu && Date.now() - T.sent > 16000) { foglio('tvmuta', '<h2>La TV non risponde</h2><p>Controlla che sia accesa e sulla pagina del gioco. Io continuo a provare.</p>'); pan.blocca(true); return sotto(false); }
   if (!A || !m) { foglio('attesa' + !!giu, `<h2>${giu ? 'Non trovo la TV' : 'Salgo a bordo…'}</h2><p>${giu ? 'Controlla che il telefono sia in rete. Io continuo a provare.' : 'Un attimo solo.'}</p>`); return sotto(false); }
   if (A.ph === 'chiuso') return foglio('chiuso', '<h2>La TV ha cambiato QR</h2><p>Inquadra quello nuovo per risalire.</p>');
   const mia = P(id); if (!mia) { foglio('pieno' + A.pl.length, A.pl.length >= 10 ? '<h2>Aereo pieno</h2><p>A bordo ci sono già 10 persone.</p>' : '<h2>Salgo a bordo…</h2><p>Un attimo solo.</p>'); return sotto(false); }
@@ -176,9 +188,10 @@ function mostra() {
 
   if (A.pz) { pan.blocca(true); sotto(false); return foglio('pausa', '<h2>Pausa</h2><p>Il volo è fermo. Si riparte dalla TV.</p>'); }
   if (em && gara && m.st !== 's' && m.st !== 'w') return emergenza();
-  if (ph === 'lobby') return foglio('lobby' + A.md, `<div class="imbarco"><small>Passeggero</small><h2>${T.e} ${esc(T.n)}</h2><div class="dati"><span><small>Volo</small><b>SV104</b></span><span><small>Posto</small><b>${A.pl.findIndex(p => p[0] === id) + 1}${'ABCDEF'[A.pl.findIndex(p => p[0] === id) % 6]}</b></span><span><small>Imbarco</small><b>ORA</b></span></div><div class="barre"></div></div><p>Guarda la TV. Si parte quando siete tutti.</p><p class="piccolo">${sens.negato ? 'Movimento non concesso: nelle emergenze userai il dito.' : 'Togli il blocco rotazione e alza il volume.'}</p>`);
+  if (ph === 'lobby') return foglio('lobby' + A.md + sens.negato, `<div class="imbarco"><small>Passeggero</small><h2>${T.e} ${esc(T.n)}</h2><div class="dati"><span><small>Volo</small><b>SV104</b></span><span><small>Posto</small><b>${A.pl.findIndex(p => p[0] === id) + 1}${'ABCDEF'[A.pl.findIndex(p => p[0] === id) % 6]}</b></span><span><small>Imbarco</small><b>ORA</b></span></div><div class="barre"></div></div><p>Guarda la TV. Si parte quando siete tutti.</p><p class="piccolo">${sens.negato ? 'Movimento non concesso: nelle emergenze userai il dito.' : 'Togli il blocco rotazione e alza il volume.'}</p>`);
   if (ph === 'intro') {
-    if (A.md === 'sabotatore') return foglio('ruolo' + A.g, `<h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p><button class="tasto forte ruolo">Tieni premuto per leggere</button><div class="segreto" hidden>${m.ro === 'sab' ? '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>' : '<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>'}</div>`, '', f => { const b = $('.ruolo', f), s = $('.segreto', f); b.addEventListener('pointerdown', () => { s.hidden = false; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.hidden = true; })); });
+    if (A.md === 'sabotatore' && m.g !== A.g) return foglio('ruoloattesa' + A.g, '<h2>Il tuo ruolo</h2><p>Un attimo solo.</p>');      /* il ruolo della partita prima non deve mai comparire */
+    if (A.md === 'sabotatore') return foglio('ruolo' + A.g + m.ro, `<h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p><button class="tasto forte ruolo">Tieni premuto per leggere</button><div class="segreto" hidden>${m.ro === 'sab' ? '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>' : '<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>'}</div>`, '', f => { const b = $('.ruolo', f), s = $('.segreto', f); b.addEventListener('pointerdown', () => { s.hidden = false; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.hidden = true; })); });
     return foglio('intro' + A.g, `<h2>${A.tr ? 'Volo di prova' : MODI[A.md].nome}</h2><p>In alto leggi un ordine per gli altri: urlalo.</p><p>Se senti il nome di un tuo tasto, usalo.</p>`);
   }
   if (ph === 'scalo') return foglio('scalo' + A.lg, `<h2>Pilota automatico</h2><p>Comandi nuovi tra poco. Riprendi fiato.</p>${butta ? `<p>Bottino: <b>${m.bk.toLocaleString('it-IT')} €</b></p>` : ''}`);
@@ -189,8 +202,10 @@ function mostra() {
   if (ph === 'esito') { const f = A.vt.f; return foglio('esito' + A.vt.k, f === id ? '<h2>Ti hanno buttato giù</h2><p>Ora sei la torre di controllo: leggi ordini da urlare, ma non hai comandi.</p>' : f ? `<h2>${di(P(f) || ['', '', 'qualcuno'])} ${A.vt.era ? 'era il sabotatore' : 'era innocente'}</h2><p>${A.vt.era ? 'Ora pensate ad atterrare.' : 'Il sabotatore è ancora a bordo.'}</p>` : '<h2>Nessuno scende</h2><p>Voti pari o troppo pochi.</p>'); }
   if (ph === 'atterraggio') {
     if (m.st === 's') return foglio('salto', salto(m), '', pernacchia);
-    const dito = !sensoriVivi() || T.ditoB;
-    return foglio('atterra' + dito + A.at, `<h2>${A.at ? 'Guarda la TV e inclina' : 'Telefono dritto davanti a te'}</h2><p>La media di tutti tiene l’aereo sulla pista.</p><div class="cloche"></div>${dito ? '<input class="leva" type="range" min="-100" max="100" value="0" aria-label="Inclinazione"><p class="piccolo">Trascina a destra o a sinistra</p>' : '<button class="tasto usa">Uso il dito</button>'}`, 'scuro', f => { const l = $('.leva', f); if (l) { l.oninput = () => { T.barra = l.value / 100; }; l.onchange = () => { l.value = 0; T.barra = 0; }; } else T.barra = null; const u = $('.usa', f); if (u) u.onclick = () => { T.ditoB = true; mostra(); }; });
+    if (m.st === 'w') return foglio('guarda', '<h2>Guarda l’atterraggio</h2><p>Il prossimo volo è anche tuo.</p>');
+    const dito = !sensoriVivi() || T.ditoB, titolo = A.at ? 'Guarda la TV e inclina' : 'Telefono dritto davanti a te', h = foglioK === 'atterra' + dito && $('.foglio h2');
+    if (h && h.textContent !== titolo) h.textContent = titolo;       /* si cambia solo la scritta: la leva sotto il dito non va toccata */
+    return foglio('atterra' + dito, `<h2>${titolo}</h2><p>La media di tutti tiene l’aereo sulla pista.</p><div class="cloche"></div>${dito ? '<input class="leva" type="range" min="-100" max="100" value="0" aria-label="Inclinazione"><p class="piccolo">Trascina a destra o a sinistra</p>' : '<button class="tasto usa">Uso il dito</button>'}`, 'scuro', f => { const l = $('.leva', f); if (l) { l.oninput = () => { T.barra = l.value / 100; }; l.onchange = () => { l.value = 0; T.barra = 0; }; } else T.barra = null; const u = $('.usa', f); if (u) u.onclick = () => { T.ditoB = true; mostra(); }; });
   }
   if (ph === 'fine') return fine(A, m);
   if (m.st === 's') return foglio('salto', salto(m), '', pernacchia);
@@ -201,7 +216,7 @@ const salto = m => `<h2>Sei col paracadute</h2><p>In tasca hai <b>${m.bk.toLocal
 const pernacchia = f => { const b = $('.pern', f); if (b) b.onclick = () => { T.ju++; suona('pernacchia'); manda(); b.disabled = true; setTimeout(() => { b.disabled = false; }, 4000); }; };
 function sotto(vola) {
   const A = T.all, m = T.mio; $('.spie').hidden = !(vola && A.md === 'sabotatore');
-  const l = $('.lancio'); l.hidden = !(vola && A.md === 'butta' && m.ju); if (!l.hidden) $('span', l).textContent = `Tieni premuto: ti lanci con ${m.bk.toLocaleString('it-IT')} €`;
+  const l = $('.lancio'); l.hidden = !(vola && A.md === 'butta' && m.ju); if (!l.hidden) $('span', l).textContent = 'Tieni premuto per lanciarti';
 }
 function emergenza() {
   const E = EMERGENZA[em.t], tel = Array.isArray(E.tel) ? E.tel[em.d > 0 ? 1 : 0] : E.tel, on = em.ph === 'on', s = sensoriVivi() && !em.dito, quando = Math.max(0, Math.ceil((em.ms - (Date.now() - em.ini)) / 1000));

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { GLSL_CIELO } from './cielo.js'
 import { unita } from './risorse.js'
 import { GLSL_OMBRA } from './pista.js'
+import { GLSL_SCALO } from './scalo.js'
 
 // griglia doppia: fitta vicino, larga lontano (con un orlo che scende per nascondere la giunta)
 function griglia(n, dentro, fuori) {
@@ -45,7 +46,7 @@ export class Terra {
     this.u = {
       uTerraC: { value: unita(70, 78, 50, 255, true) }, uTerraN: { value: unita(128, 128, 0) }, uTerraQ: { value: unita(0, 0, 0) },
       uOrig: { value: new THREE.Vector2() }, uVerso: { value: new THREE.Vector2(1, 0) }, uPartenza: { value: new THREE.Vector2(0.5, 0.5) }, uBase: { value: 0 }, uChiuso: { value: new THREE.Vector4() }, uMare: { value: new THREE.Color() },
-      uNotte: { value: 0 }, uPista: { value: new THREE.Vector4(0, 0, 0, 0) }, uSoloMare: { value: 0 },
+      uNotte: { value: 0 }, uPista: { value: new THREE.Vector4(0, 0, 0, 0) }, uSoloMare: { value: 0 }, uLuccica: { value: 0 },
       uCelle: { value: new THREE.Vector2() }, uOmbre: { value: 0.5 }, uQuotaT: { value: 1500 }, uFitto: { value: 1 },
     }
     // carta vera: 40,96 km senza ripetizioni, girata secondo la rotta; oltre il bordo si specchia, già nella foschia
@@ -65,12 +66,12 @@ export class Terra {
           vec2 r = m - uScorri; vP = vec3(r.x, y - uQuotaT - orlo * 260.0 - dot(r, r) * 7.8e-8, r.y);
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
         }`,
-      fragmentShader: GLSL_CIELO + GLSL_OMBRA + CARTA + /* glsl */`
-        uniform sampler2D uTerraC, uTerraN, uRumori, uOnde; uniform float uNotte, uTempo, uOmbre, uSoloMare, uQuotaT, uFitto; uniform vec3 uMare; uniform vec4 uPista;
+      fragmentShader: GLSL_CIELO + GLSL_OMBRA + CARTA + 'uniform sampler2D uRumori;' + GLSL_SCALO + /* glsl */`
+        uniform sampler2D uTerraC, uTerraN, uOnde; uniform float uLuccica, uNotte, uTempo, uOmbre, uSoloMare, uQuotaT, uFitto; uniform vec3 uMare; uniform vec4 uPista;
         varying vec3 vP; varying vec2 vM; varying float vPista;
         float ru(vec2 m, float l){ return texture2D(uRumori, mat2(0.8, 0.6, -0.6, 0.8) * m / l).b - 0.5; }
         void main(){
-          vec3 V = vP - cameraPosition; float dist = length(V); V /= dist; vec2 uv = carta(vM); if (uChiuso.z > 0.5 && uSoloMare < 0.5 && (uv.y < 0.003 || uv.y < 0.45 && abs(uv.x - 0.5) > 0.497)) discard;      // a nord le Alpi vere, a sud la pianura continua
+          vec3 V = vP - cameraPosition; float dist = length(V); V /= dist; vec2 uv = carta(vM), fq = max(fwidth(vM), vec2(1e-3)); if (uChiuso.z > 0.5 && uSoloMare < 0.5 && (uv.y < 0.003 || uv.y < 0.45 && abs(uv.x - 0.5) > 0.497)) discard;      // a nord le Alpi vere, a sud la pianura continua
           vec3 nh = texture2D(uTerraN, uv).rgb, alb = texture2D(uTerraC, uv).rgb; vec2 pe = pendenza((nh.rg - 0.50196) * 3.2, uv);
           float acqua = mix(smoothstep(0.10, 0.45, nh.b), 1.0, uSoloMare) * (1.0 - step(0.02, vPista)), prof = mix(smoothstep(0.5, 1.0, nh.b), 1.0, uSoloMare);
           float largo = texture2D(uRumori, vM / 37000.0).g, ombra = 1.0 - uOmbre * smoothstep(0.50, 0.66, texture2D(uRumori, vM / 21000.0 + vec2(uTempo * 0.0004, 0.0)).g);
@@ -91,13 +92,14 @@ export class Terra {
             alb *= 1.0 + a * 0.30 * v1 + b * (0.34 + 0.9 * bosco) * v1 * 0.8 + c * (0.35 + 1.1 * bosco) * v2;
             float pend = smoothstep(0.12, 0.55, length(pe)), v3 = smoothstep(4200.0, 900.0, dist) * uFitto, g1 = v3 > 0.0 ? ru(vM.yx, 27.0) : 0.0, sp = smoothstep(0.05, 0.25, abs(ru(vM + pe * 300.0, 340.0)) ) ; alb *= 1.0 + g1 * (0.55 + 0.5 * pend) * v3 - 0.22 * pend * (1.0 - sp) * v1; c += g1 * 0.8 * v3;
             vec3 N = normalize(vec3(-pe.x - (b + c) * (0.16 + 0.55 * bosco + 0.45 * pend) * v1, 1.0, -pe.y - (a + b + g1 * v3) * (0.16 + 0.55 * bosco + 0.45 * pend) * v1));
-            if (vPista > 0.0) { // prato dell'aeroporto: chiazze secche, falciature, fili
-              float e1 = texture2D(uRumori, mat2(0.8, 0.6, -0.6, 0.8) * vM / 1730.0).g * 0.6 + texture2D(uRumori, mat2(0.6, -0.8, 0.8, 0.6) * vM / 317.0).b * 0.4, e2 = texture2D(uRumori, vM / 23.0).b, e3 = mix(texture2D(uRumori, vM / 2.7).b, 0.5, smoothstep(20.0, 180.0, dist)), fal = 0.5 + 0.5 * sin(vM.x * 0.35 + e1 * 3.0) * smoothstep(260.0, 60.0, dist);
-              vec3 erba = mix(vec3(0.085, 0.118, 0.040), vec3(0.190, 0.185, 0.085), smoothstep(0.35, 0.72, e1 * 0.55 + e2 * 0.45)) * (0.55 + 0.9 * e3) * (0.86 + 0.14 * smoothstep(0.4, 0.6, fal)) * (0.75 + 0.5 * e2);
-              float e4 = texture2D(uRumori, mat2(0.6, -0.8, 0.8, 0.6) * vM / 71.0).b, e5 = texture2D(uRumori, vM / 193.0 + 0.4).b; erba = mix(erba * (0.55 + 0.9 * e5), alb * (0.55 + 0.9 * e3), 0.5) * mix(1.0, 0.50, smoothstep(0.58, 0.66, e4) * smoothstep(0.45, 0.60, e5) * smoothstep(60.0, 260.0, abs(vM.x - uPista.x))); alb = mix(alb, erba, smoothstep(0.0, 0.25, vPista) * (1.0 - 0.9 * smoothstep(0.35, 1.0, length((vM - uPista.xy) / vec2(1400.0, 3600.0))))); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), vPista * 0.9)); }
+            float duro = 0.0, oSc = 0.0, scalo = smoothstep(0.02, 0.30, vPista) * smoothstep(1.0, 0.72, length((vM - uPista.xy) / vec2(1500.0, 2900.0)));
+            if (scalo > 0.0) { // l'aeroporto è disegnato a grandezza vera, non ingrandito dalla foto
+              vec2 nS, q = vec2(vM.x - uPista.x, vM.y - uPista.y - 1100.0), oS = ombraScalo(q); vec3 su = suoloScalo(q, fq, alb, dist, nS, duro); su = mix(su, vec3(0.022, 0.032, 0.012), min(oS.y * 1.4, 0.85) * (1.0 - duro)); oSc = oS.x * 0.88 * scalo;
+              float an = pow(max(dot(V, uSole), 0.0), 3.0) * (1.0 - duro); su *= 1.0 + 1.3 * an; alb = mix(alb, su, scalo); N = normalize(mix(N, vec3(-nS.x, 1.0, -nS.y), scalo)); pe *= 1.0 - scalo; duro *= scalo; }
             // il sole basso è già filtrato dall'aria: il rilievo prende ombre piene sui versanti opposti
             float nl = max(dot(N, uSole), 0.0), proprio = smoothstep(-0.02, 0.10, dot(normalize(vec3(-pe.x, 1.0, -pe.y)), uSole)); vec2 om = ombraAereo(vP);
-            col = alb * (uColSole * nl * proprio * ombra * (1.0 - om.x) * 0.3183 + mix(uAmb, dot(uAmb, vec3(0.3, 0.5, 0.2)) * vec3(1.0, 1.0, 1.06), 0.55) * (0.62 + 0.45 * N.y) * (1.0 - om.y) + uLampo * 0.3);
+            col = alb * (uColSole * nl * proprio * ombra * (1.0 - om.x) * (1.0 - oSc) * 0.3183 + mix(uAmb, dot(uAmb, vec3(0.3, 0.5, 0.2)) * vec3(1.0, 1.0, 1.06), 0.55) * (0.62 + 0.45 * N.y) * (1.0 - om.y) * (1.0 - 0.25 * oSc) + uLampo * 0.3);
+            if (duro > 0.0) { vec3 Ra = reflect(V, vec3(0.0, 1.0, 0.0)); col += duro * (0.02 + 0.30 * pow(1.0 - max(-V.y, 0.0), 5.0)) * cieloDir(Ra) * 0.55 * (1.0 - om.y * 0.7); }
           }
           if (acqua > 0.0) {
             float lon = clamp(dist / 9000.0, 0.0, 1.0);
@@ -110,7 +112,12 @@ export class Terra {
             vec3 fondo = mix(alb * vec3(0.55, 1.05, 1.05) + uMare * 0.6, uMare * 3.1416, smoothstep(0.0, 0.85, prof)) * (0.85 + 0.3 * largo);
             vec3 m = fondo * (uColSole * max(uSole.y, 0.0) * ombra * (1.0 - 0.6 * ombraAereo(vP).x) * 0.3183 + uAmb) * (1.0 - 0.5 * ombraAereo(vP).y);
             vec3 H = normalize(uSole - V); float rug = mix(0.012, 0.085, lon) * (0.6 + 0.8 * vento), nh2 = max(dot(N, H), 0.0), D = rug / (3.1416 * pow(nh2 * nh2 * (rug - 1.0) + 1.0, 2.0));
-            vec4 sp = specchio(vP, s * 0.10, 0.004); m = mix(m, cieloDir(normalize(Rf)) * 0.92 * (1.0 - sp.a) + sp.rgb, max(F, sp.a * 0.10)) + uColSole * ombra * min(D, 30.0) * 0.085 * (0.25 + F);
+            #ifdef LEGGERO
+            float luSc = 0.7;
+            #else
+            float luSc = uLuccica > 0.0 ? 0.35 + 1.3 * pow(texture2D(uOnde, vM / 190.0 + uTempo * 0.02).b, 2.0) : 0.0;
+            #endif
+            vec4 sp = specchio(vP, s * 0.10, 0.004); m = mix(m, cieloDir(normalize(Rf)) * 0.92 * (1.0 - sp.a) + sp.rgb, max(F, sp.a * 0.10)) + uColSole * ombra * (min(D, 30.0) * 0.085 * (0.25 + F) + uLuccica * luSc * exp((nh2 * nh2 - 1.0) / (nh2 * nh2) / 0.045) * 0.16);
             float riva = smoothstep(0.30, 0.0, prof) * smoothstep(0.50, 0.75, acqua) * smoothstep(0.42, 0.68, o3.b + 0.5 + 0.12 * sin(uTempo * 0.7 + largo * 90.0)) * smoothstep(3200.0, 500.0, dist);
             m += (uColSole * 0.10 + uAmb) * 0.55 * (riva * 0.4 + smoothstep(0.34, 0.05, prof) * smoothstep(0.5, 0.8, acqua) * 0.10 + smoothstep(0.30, 0.42, o3.b + o1.x * 0.3) * 0.25 * smoothstep(2500.0, 300.0, dist)) + uLampo * 0.02;
             col = mix(col, m, acqua * (uNotte > 0.5 ? 0.75 : 1.0));
@@ -182,6 +189,7 @@ export class Terra {
     this.livello(livello)
   }
   livello(nome) {
+    const lg = nome === 'basso'; if (!!this.mat.defines.LEGGERO !== lg) { if (lg) this.mat.defines.LEGGERO = 1; else delete this.mat.defines.LEGGERO; this.mat.needsUpdate = true }
     const [n, a, b] = CELLE[nome]
     this.terra.geometry.dispose()
     this.terra.geometry = this.nubi.geometry = griglia(n, a, b)
@@ -190,7 +198,7 @@ export class Terra {
   imposta(tr) {
     const u = this.u
     const a = tr.rotta * Math.PI / 180; u.uVerso.value.set(Math.cos(a), Math.sin(a)); u.uPartenza.value.set(tr.parte[0], tr.parte[1]); u.uBase.value = tr.base; u.uChiuso.value.fromArray(tr.chiuso || [0, 0, 0, 0]); u.uOrig.value.copy(this.U.uScorri.value)
-    u.uMare.value.setRGB(tr.mare[0], tr.mare[1], tr.mare[2], THREE.LinearSRGBColorSpace); u.uNotte.value = tr.notte ? 1 : 0
+    u.uMare.value.setRGB(tr.mare[0], tr.mare[1], tr.mare[2], THREE.LinearSRGBColorSpace); u.uNotte.value = tr.notte ? 1 : 0; u.uLuccica.value = tr.luccica || 0
     u.uOmbre.value = tr.notte ? 0 : tr.nubi.coperta * 1.15
     this.nubi.visible = !!tr.mareNubi; this.uN.uForza.value = tr.densaNubi || 1; this.uN.uRilievo.value = tr.densaNubi ? 70 : 420
   }

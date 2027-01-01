@@ -31,7 +31,7 @@ export class Particelle {
           float c = cos(an), s = sin(an); vec3 R2 = R * c + S * s, S2 = S * c - R * s;
           vec2 al = vec2(1.0);
           if (aDat.y > 0.5 && aDat.y < 1.5) { S2 = vec3(0.0, 0.0, 1.0); R2 = normalize(cross(S2, C)); al = vec2(1.0, 2.9); }   // lingua di fuoco stesa nel vento
-          vec3 P = aPos.xyz + (R2 * position.x * al.x + S2 * position.y * al.y) * aPos.w; vSu = (P.y - uSuolo) / (0.3 + aPos.w * 0.35);
+          vec3 P = aPos.xyz + (R2 * position.x * al.x + S2 * position.y * al.y) * aPos.w; vSu = (P.y - uSuolo) / (0.3 + aPos.w * 0.55);
           vL = normalize(vec3(dot(uSole, R2), dot(uSole, S2), dot(uSole, C))); vUv = position.xy; vD = aDat; vC = aCol;
           vVic = aDat.y > 2.5 ? 1.0 : smoothstep(0.7, 2.2, dist / aPos.w);
           gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
@@ -56,9 +56,10 @@ export class Particelle {
             f = smoothstep(0.02, 0.85, f * 1.45 - (1.0 - n) * (0.30 + 0.85 * y)); f *= smoothstep(0.0, 0.15, eta) * (1.0 - eta * eta);
             col = (vec3(1.0, 0.16, 0.015) * f + vec3(1.0, 0.42, 0.06) * f * f * 1.8 + vec3(1.0, 0.85, 0.55) * pow(f, 4.0) * (1.6 - y)) * 3.4 * vD.w; a = f * 0.55;
           } else {
-            vec3 k = seiLuci(vec2(vUv.x * 0.5 + 0.5, 0.46 - vUv.y * 0.42), 3.0, vL);
+            vec3 k = seiLuci(vec2(vUv.x * 0.5 + 0.5, 0.46 - vUv.y * 0.42), floor(fract(vD.z * 13.7) * 4.0), vL);
             float n = texture2D(uRumori, vUv * 0.13 + vD.z * 5.0).b;
-            a = clamp(k.z * 1.25 - eta * eta * 0.5 - n * eta * 0.5, 0.0, 1.0) * smoothstep(0.0, 0.05, eta) * (1.0 - eta) * vD.w * vVic * smoothstep(0.0, 1.0, vSu);      // niente taglio netto contro il suolo
+            float tenue = step(0.5, vC.b), n2 = texture2D(uRumori, vUv * 0.31 + vD.z * 3.0 - vec2(0.0, eta * 0.1)).b;      // il vapore chiaro è velo sfilacciato, il fumo scuro è corpo pieno
+            a = mix(clamp(k.z * 1.25 - eta * eta * 0.5 - n * eta * 0.5, 0.0, 1.0), smoothstep(0.30, 1.05, (1.0 - r * 0.95) * 0.9 + (n * 0.55 + n2 * 0.45 - 0.5) * 1.5) * (0.45 + 0.55 * k.z), tenue) * smoothstep(0.0, 0.05, eta) * (1.0 - eta) * vD.w * vVic * smoothstep(0.0, 1.0, vSu);      // niente taglio netto contro il suolo
             col = vC * (uColSole * 0.3183 * (0.25 + 0.9 * k.x) + uAmb * (0.35 + 0.8 * k.y) + uLampo * 0.4);
                         col *= a;
           }
@@ -156,7 +157,7 @@ export class Tempesta {
     let s = 0
     const ramo = (r, x, y, w, giu, lar) => {
       for (let i = 0; i < this.NS; i++) {
-        const q = i / (this.NS - 1), l = lar * (1 - q * (r ? 0.95 : 0.4)), k = (r * this.NS + i) * 6
+        const q = i / (this.NS - 1), l = lar * (1 - q * (r ? 0.65 : 0.4)), k = (r * this.NS + i) * 6
         const gy = giu / this.NS * (0.6 + Math.random() * 0.8), gx = (Math.random() - 0.5 + w) * giu / this.NS * 1.5; x += gx; y -= gy
         // larghezza di traverso al tratto: nessun pezzo si assottiglia fino a sparire
         const g = Math.hypot(gx, gy) || 1, lx = l * gy / g, ly = l * gx / g

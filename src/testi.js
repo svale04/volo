@@ -36,9 +36,9 @@ export const GIORNALE = {
   svale: ['Il comandante Svale: «La parmigiana era buona»', 'Svale si sveglia e chiede: «Siamo partiti?»', 'Svale: «Ho solo riposato gli occhi»'],
 };
 export const PREMI = {
-  urlatore: { nome: "Urlatore dell'anno", d: n => `${n} ordini urlati e ascoltati` },
-  burro: { nome: 'Dito di burro', d: n => (n ? `${n} comandi toccati a caso` : 'sulla fiducia') },
-  fata: { nome: 'Mani di fata', d: n => `${n} comandi azzeccati` },
-  eroe: { nome: 'Eroe del volo 104', d: n => (n ? `${n} salvataggi all’ultimo secondo` : 'è rimasto seduto, e conta') },
+  urlatore: { nome: "Urlatore dell'anno", d: n => n === 1 ? '1 ordine urlato e ascoltato' : `${n} ordini urlati e ascoltati` },
+  burro: { nome: 'Dito di burro', d: n => (!n ? 'sulla fiducia' : n === 1 ? '1 comando toccato a caso' : `${n} comandi toccati a caso`) },
+  fata: { nome: 'Mani di fata', d: n => n === 1 ? '1 comando azzeccato' : `${n} comandi azzeccati` },
+  eroe: { nome: 'Eroe del volo 104', d: n => (!n ? 'non si è mosso dal posto, e conta' : n === 1 ? '1 salvataggio all’ultimo secondo' : `${n} salvataggi all’ultimo secondo`) },
 };
 export const MANCATO = ['Nessuno ha ascoltato', 'Troppo tardi', 'Ordine ignorato', 'Silenzio in cabina'];

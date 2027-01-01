@@ -18,7 +18,7 @@ for (const [i, t] of ['turbolenza', 'motore', 'ostacolo', 'ispettore'].entries()
   await E(t => { const S = window.__volo.S; S.em = { k: ++S.k, t, ph: 'pre', l: 3000, d: 1, fa: 0 }; }, t); await asp(450); if (i === 0) { await foto('tv-06-preavviso'); await foto('tel-07-preavviso', tel[0]); }
   await asp(2900); await foto(`tv-07-${t}`); await foto(`tel-08-${t}`, tel[0]); await E(() => { window.__volo.S.em = null; }); await asp(300);
 }
-await E(() => { const S = window.__volo.S, p = window.__volo.M.tutti()[0]; p.gag = [++S.k, 'sugo', 9000, 0]; S.quota = 22; S.danno = 0.6; }); await asp(700); await foto('tel-09-sugo', tel[0]); await foto('tv-08-danno');
+await E(() => { const S = window.__volo.S, p = window.__volo.S.P[Object.keys(window.__volo.S.P).find(k => window.__volo.S.P[k].n.startsWith('Ww'))] || window.__volo.M.tutti()[0]; p.gag = [++S.k, 'sugo', 9000, 0]; S.quota = 22; S.danno = 0.6; }); await asp(700); await foto('tel-09-sugo', tel[0]); await foto('tv-08-danno');
 await E(() => { const S = window.__volo.S, p = window.__volo.M.tutti()[1]; p.gag = [++S.k, 'buio', 4500, 0]; S.quota = 60; }); await asp(600); await foto('tel-10-buio', tel[1]);
 await E(() => { window.__volo.S.ft = 84900; window.__volo.S.emT = []; }); await asp(900); await foto('tv-09-scalo'); await foto('tel-11-scalo', tel[0]);
 await E(() => window.__volo.M.avanti()); await asp(600); await foto('tv-10-voto'); await foto('tel-12-voto', tel[0]);

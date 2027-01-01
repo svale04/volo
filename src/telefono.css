@@ -74,7 +74,7 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 .ingresso small { display: block; text-align: center; font-size: 14.5px; line-height: 1.25; }
 
 /* ================= CABINA ================= */
-.cabina { height: 100%; display: flex; flex-direction: column; }
+.cabina { position: relative; height: 100%; display: flex; flex-direction: column; }
 .testa {
   flex: none; height: 32px; margin: 1px 4px 0; padding: 0 12px 2px; display: flex;
   border: 0 solid transparent; border-image: url(../assets/cabina/finestra-0.webp) 34 fill / 9px / 2px stretch; align-items: center; justify-content: space-between;
@@ -421,3 +421,11 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
   .pn-sugo, .pn-sugo.vivo { transform: none; transition: opacity .2s; }
   .riaccende .pn-buio, .riaccende .pn-targa > span, .pn-targa.disturbo > span { animation: none; }
 }
+
+/* chi tocca vede subito se era il tasto giusto */
+.cabina::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; opacity: 0; z-index: 6; }
+.cabina.giusto::after { box-shadow: inset 0 0 0 7px #4fd07a, inset 0 0 46px rgba(79, 208, 122, .55); animation: esitotocco .85s ease-out; }
+.cabina.sbagliato::after { box-shadow: inset 0 0 0 7px #ff4a38, inset 0 0 46px rgba(255, 74, 56, .6); animation: esitotocco .85s ease-out; }
+@keyframes esitotocco { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-height: 600px) and (orientation: portrait) { .cloche { width: 64vw; margin: 6px 0; } .foglio.scuro { padding-top: 12px; padding-bottom: 12px; } .foglio.scuro h2 { padding: 20px 20px 22px; font-size: 24px; } .leva { height: 74px; } }
+@media (orientation: landscape) and (max-height: 500px) { .foglio:not(.scuro):not(.emergenza) { padding-top: 62px; } }

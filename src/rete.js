@@ -41,7 +41,7 @@ function mittente(pubblica) {
       if (testo.length > LUNGO) { console.error('messaggio troppo lungo', canale, testo.length); return false; }
       ultimo[canale] = { s, testo }; pubblica(canale, testo); return true;
     },
-    ripeti(solo) { for (const k in ultimo) pubblica(k, ultimo[k].testo, solo); },
+    ripeti(solo, canale) { for (const k in ultimo) if (!canale || k === canale) pubblica(k, ultimo[k].testo, solo); },
     scorda(canale) { delete ultimo[canale]; }, canali: () => Object.keys(ultimo),
   };
 }
@@ -60,7 +60,7 @@ export function reteTV(codice, { onTelefono, onStato }) {
     v.set(url, { ts: o.ts, testo: s }); if (recente) onTelefono(id, o);
   };
   const link = server().map(u => apri(u, base, ['p/+'], null, onMsg, (ok, c) => { if (ok) m.ripeti(c); onStato(link ? link.filter(x => x.connected).length : 0); }));
-  const batti = setInterval(() => m.ripeti(), 25000);
+  let giri = 0; const batti = setInterval(() => m.ripeti(null, ++giri % 5 ? 'h/all' : ''), 5000);     /* battito: così i telefoni sanno se la TV c'è */
   return {
     tutti: o => m.manda('h/all', o), uno: (id, o) => m.manda('h/' + id, o),
     dimentica(id) { m.scorda('h/' + id); visti.delete(id); ['h/', 'p/'].forEach(x => pub(x + id, '')); },
