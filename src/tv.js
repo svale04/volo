@@ -87,7 +87,7 @@ function suEvento(nome, d) {
   sporco = true;
   if (nome === 'fase') {
     if (scena) scena.tratta(S.fase === 'lobby' ? 0 : S.tratta);
-    if (d === 'volo') { ev('decollo'); suona('cabina'); }
+    if (d === 'volo') { if (!S.tratta) ev('decollo'); suona('cabina'); }
     if (d === 'scalo' || d === 'voto') suona('cabina');
     if (d === 'atterraggio') suona('allarme');
     setTimeout(salva, 0); return;
@@ -156,7 +156,7 @@ function hud() {
   const k = S.quota / 100, Q = $('.quota'); Q.className = 'quota ' + (k > 0.5 ? '' : k > 0.25 ? 'media' : 'bassa');
   const nT = S.allen ? 2 : 5, atterra = S.fase === 'atterraggio';
   /* in decollo e in atterraggio il numero parte da terra o ci torna, come l'aereo */
-  const terra = atterra ? 1 - Math.min(1, S.ft / (DUR.pista + DUR.atterraggio)) : Math.min(1, Math.max(0, (S.ft - 3000) / 9000)), m = Math.round(S.quota * 1.1 * terra) * 100; const giro = `rotate(${(-135 + 270 * Math.min(1, k * terra)).toFixed(1)}deg)`; $('.ago').style.transform = $('.ombra i').style.transform = giro; metti($('.num'), `${m.toLocaleString('it-IT')}<small>m</small>`);
+  const terra = atterra ? 1 - Math.min(1, S.ft / (DUR.pista + DUR.atterraggio)) : S.tratta ? 1 : Math.min(1, Math.max(0, (S.ft - 3000) / 9000)), m = Math.round(S.quota * 1.1 * terra) * 100; const giro = `rotate(${(-135 + 270 * Math.min(1, k * terra)).toFixed(1)}deg)`; $('.ago').style.transform = $('.ombra i').style.transform = giro; metti($('.num'), `${m.toLocaleString('it-IT')}<small>m</small>`);
   const fatta = atterra ? 1 : (S.tratta + Math.min(1, S.ft / M.durTratta())) / nT; $('.linea i').style.transform = `scaleX(${fatta.toFixed(4)})`; $('.linea u').style.transform = `translateX(${(fatta * 100).toFixed(2)}%)`;
   metti($('.rotta b'), atterra ? 'Atterraggio' : S.allen ? `Prova ${S.tratta + 1} di 2` : `${S.tratta + 1} di 5. ${TRATTA[S.tratta].nome}`);
   const su = M.aBordo().length; metti($('.rotta span'), S.pausa ? 'In attesa dei telefoni' : S.modo === 'insieme' ? '' : `A bordo: ${su}`);
@@ -181,10 +181,10 @@ function scalo() {
   const pros = TRATTA[S.tratta + 1];
   if (cambiaVista('scalo' + S.g + S.tratta)) {
     const st = M.tutti().slice().sort((a, z) => z.stat.fatti - a.stat.fatti)[0];
-    tv.innerHTML = `<section class="pieno-schermo cartello"><h2>${S.allen ? 'Bene. Ora più veloce' : pros.da}</h2><p class="sotto">${S.allen ? '' : pros.fatto + '<br>'}${st && st.stat.fatti ? `Il più svelto finora: ${di(st)}: ${st.stat.fatti} comandi azzeccati.` : 'Finora nessuno ha azzeccato un comando.'}</p>
-      <p class="novita"><small>Prossimo capitolo: ${pros.nome}</small>${S.allen ? 'Comandi nuovi, meno tempo.' : pros.novita}</p>${S.modo === 'butta' && !S.allen ? '<p class="novita">Da ora ci si può lanciare. Chi si lancia lascia i suoi comandi agli altri.</p>' : ''}<p class="conta"></p></section>`;
+    tv.innerHTML = `<section class="pieno-schermo cartello"><h2>${S.allen ? 'Bene. Ora più veloce' : pros.da}</h2><p class="sotto">${S.allen ? '' : pros.fatto + '<br>'}${st && st.stat.fatti ? `Il più svelto finora: ${di(st)}, ${st.stat.fatti} comandi azzeccati.` : 'Finora nessuno ha azzeccato un comando.'}</p>
+      <p class="novita"><small>Prossima fase: ${pros.nome}</small>${S.allen ? 'Comandi nuovi, meno tempo.' : pros.novita}</p>${S.modo === 'butta' && !S.allen ? '<p class="novita">Da ora ci si può lanciare. Chi si lancia lascia i suoi comandi agli altri.</p>' : ''}<p class="conta"></p></section>`;
   }
-  $('.conta').textContent = `Comandi rimescolati. Si riparte tra ${tempo(DUR.scalo - S.ft)}.`;
+  $('.conta').textContent = `Pilota automatico inserito. Comandi nuovi tra ${tempo(DUR.scalo - S.ft)}.`;
 }
 function voto() {
   const fatto = S.fase === 'esito', fuori = fatto && S.P[S.voto.fuori];

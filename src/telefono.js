@@ -107,7 +107,7 @@ function ordine() {
     /* com'è finita lo dice la TV: un ordine può anche essere annullato */
     const es = T.mio && T.mio.es;
     if (ePrima && ePrima[0] !== '-' && es && String(es[0]) === ePrima) { const bene = !!es[1]; D.className = 'display ' + (bene ? 'ok' : 'scaduto'); suona(bene ? 'fatto' : 'scaduto'); vibra(bene ? 40 : [120, 60, 120]); p.textContent = bene ? 'Fatto!' : 'Troppo tardi'; adatta(p); }
-    else if (T.mio) { D.className = 'display vuoto'; p.textContent = T.mio.st === 'w' ? 'Sali al prossimo scalo' : 'Ascolta gli altri'; adatta(p); }
+    else if (T.mio) { D.className = 'display vuoto'; p.textContent = T.mio.st === 'w' ? 'Entri alla prossima fase' : 'Ascolta gli altri'; adatta(p); }
     T.scade = 0; bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; return;
   }
   clearTimeout(esitoT); const nuovo = ePrima !== String(o.k); if (nuovo) T.ini = 0;
@@ -180,7 +180,7 @@ function mostra() {
     if (A.md === 'sabotatore') return foglio('ruolo' + A.g, `<h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p><button class="tasto forte ruolo">Tieni premuto per leggere</button><div class="segreto" hidden>${m.ro === 'sab' ? '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>' : '<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>'}</div>`, '', f => { const b = $('.ruolo', f), s = $('.segreto', f); b.addEventListener('pointerdown', () => { s.hidden = false; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.hidden = true; })); });
     return foglio('intro' + A.g, `<h2>${A.tr ? 'Volo di prova' : MODI[A.md].nome}</h2><p>Leggi l’ordine e urlalo. Se senti una tua targhetta, toccala.</p>`);
   }
-  if (ph === 'scalo') return foglio('scalo' + A.lg, `<h2>Scalo</h2><p>Comandi nuovi tra poco. Riprendi fiato.</p>${butta ? `<p>Bottino: <b>${m.bk.toLocaleString('it-IT')} €</b></p>` : ''}`);
+  if (ph === 'scalo') return foglio('scalo' + A.lg, `<h2>Pilota automatico</h2><p>Comandi nuovi tra poco. Riprendi fiato.</p>${butta ? `<p>Bottino: <b>${m.bk.toLocaleString('it-IT')} €</b></p>` : ''}`);
   if (ph === 'voto') {
     if (m.st !== 'a') return foglio('votot', '<h2>Votano quelli a bordo</h2><p>Tu puoi solo commentare dalla torre.</p>');
     return foglio('voto' + A.vt.k + (T.vo && T.vo[0] === A.vt.k ? T.vo[1] : ''), `<h2>Chi buttiamo giù?</h2><div class="urne">${A.pl.filter(p => p[3] === 'a' && p[0] !== id).map(p => `<button data-voto="${p[0]}" class="tasto ${T.vo && T.vo[0] === A.vt.k && T.vo[1] === p[0] ? 'forte' : ''}">${di(p)}</button>`).join('')}<button data-voto="-" class="tasto ${T.vo && T.vo[0] === A.vt.k && T.vo[1] === '-' ? 'forte' : ''}">Nessuno</button></div>`, '', f => { $('.urne', f).onclick = e => { const b = e.target.closest('[data-voto]'); if (!b) return; suona('scatto'); vibra(18); T.vo = [A.vt.k, b.dataset.voto]; manda(); mostra(); }; });
@@ -193,7 +193,7 @@ function mostra() {
   }
   if (ph === 'fine') return fine(A, m);
   if (m.st === 's') return foglio('salto', salto(m), '', pernacchia);
-  if (m.st === 'w') return foglio('dopo', '<h2>Il volo è già partito</h2><p>Sali a bordo al prossimo scalo.</p>');
+  if (m.st === 'w') return foglio('dopo', '<h2>Il volo è già partito</h2><p>Entri alla prossima fase.</p>');
   foglio('', '');
 }
 const salto = m => `<h2>Sei col paracadute</h2><p>In tasca hai <b>${m.bk.toLocaleString('it-IT')} €</b>. Se gli altri atterrano, loro triplicano.</p><button class="tasto forte pern">Fai una pernacchia</button>`;

@@ -1,17 +1,17 @@
 /* Tutti i testi del gioco, tranne i comandi */
 export const MODI = {
   insieme: { nome: 'Tutti insieme', breve: 'O si atterra o si precipita.', regola: 'Siete una squadra. O atterrate tutti, o cadete tutti.' },
-  sabotatore: { nome: "C'è un sabotatore", breve: 'Uno di voi vuole cadere. Da 4 giocatori.', regola: 'Uno di voi vince se l’aereo cade. A ogni scalo si vota chi buttare giù.' },
+  sabotatore: { nome: "C'è un sabotatore", breve: 'Uno di voi vuole cadere. Da 4 giocatori.', regola: 'Uno di voi vince se l’aereo cade. Tra una fase e l’altra si vota chi buttare giù.' },
   butta: { nome: 'Chi si butta?', breve: 'Il bottino sale finché voli. Ti lanci o resti?', regola: 'Il bottino sale finché voli. Chi si lancia incassa. Chi atterra triplica. Chi cade perde tutto.' },
 };
-export const STORIA = 'Volo 104, Brindisi-Milano. Il comandante Svale ha mangiato la parmigiana di zia Anna ed è svenuto. Il copilota non esiste. Mineccia aspetta a Milano per il compleanno: fate atterrare questo aereo.';
+export const STORIA = 'Volo 104, Bari-Milano. Il comandante Svale ha mangiato la parmigiana di zia Anna ed è svenuto. Il copilota non esiste. Mineccia aspetta a Milano per il compleanno: fate atterrare questo aereo.';
 export const COME = 'L’ordine che leggi riguarda quasi sempre un comando che ha un altro. Urlaglielo.';
 export const TRATTA = [
-  { nome: 'Decollo', ora: 'mattino', da: 'Brindisi', fatto: 'Autorizzati al decollo.', novita: 'Aria calma. Godetevela.' },
-  { nome: 'Salita', ora: 'pomeriggio', da: 'Scalo tecnico a Bari', fatto: 'Rifornimento fatto. Perde olio, ma poco.', novita: 'Schizzi d’olio sulle targhette: si puliscono col dito.' },
-  { nome: 'Crociera', ora: 'tramonto', da: 'Scalo tecnico a Napoli', fatto: 'I meccanici hanno rimontato i pannelli. A memoria.', novita: 'Due cabine possono scambiarsi i comandi.' },
-  { nome: 'Temporale', ora: 'notte', da: 'Scalo tecnico a Roma', fatto: 'Meteo in peggioramento su tutta la rotta.', novita: 'A ogni fulmine le targhette si spengono.' },
-  { nome: 'Atterraggio', ora: 'alba', da: 'Scalo tecnico a Bologna', fatto: 'Ultima tratta. Milano in vista.', novita: 'Olio, scambi e buio. Tutto insieme.' },
+  { nome: 'Decollo', da: 'Bari', fatto: 'Autorizzati al decollo.', novita: 'Aria calma. Godetevela.' },
+  { nome: 'Salita', da: 'Sopra il Gargano', fatto: 'Sta uscendo olio dal pannello. Poco, per ora.', novita: 'Schizzi d’olio sulle targhette: si puliscono col dito.' },
+  { nome: 'Crociera', da: 'Sopra il Gran Sasso', fatto: 'Quota di crociera. Qualcuno ha toccato i cavi.', novita: 'Due cabine possono scambiarsi i comandi.' },
+  { nome: 'Temporale', da: 'Sopra la Romagna', fatto: 'Milano non dà la pista. Si aspetta in volo, di notte, dentro un temporale.', novita: 'A ogni fulmine le targhette si spengono.' },
+  { nome: 'Atterraggio', da: 'Milano in vista', fatto: 'È l’alba. La pista è libera, il carburante quasi finito.', novita: 'Olio, scambi e buio. Tutto insieme.' },
 ];
 export const EMERGENZA = {
   turbolenza: { nome: 'Turbolenza', tv: 'Fermi tutti!', tel: 'Fermo immobile', dito: 'Tieni il dito fermo qui', ok: 'Immobili come statue' },
