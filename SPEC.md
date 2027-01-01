@@ -57,6 +57,8 @@ Stati di un giocatore: `a` a bordo, `t` torre di controllo (votato fuori), `s` s
 
 ## Comandi
 
+Cinque capitoli di 27 comandi, uno per tratta (decollo, pranzo, festa, temporale, arrivo), tutti nella stessa storia: la famiglia vola al matrimonio di Rosetta. `cap` è il capitolo.
+
 Tipi: `b` bottone, `l` levetta (2 stati con nome), `c` cursore 0-4, `m` manopola (3 posizioni con nome), `h` da tenere premuto (1 s).
 In `src/comandi.js`: `{id, t, k:'Parmigiano', o:'Spegni il parmigiano'}`; per `l` e `m` c'è `s:['…','…']` e `o` contiene `{s}`; per `c` contiene `{v}`.
 `k` è la targhetta (massimo 14 caratteri) e compare sempre, identica, nell'ordine. Nessuna `k` è contenuta in un'altra.

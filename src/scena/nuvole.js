@@ -39,7 +39,7 @@ export class Nuvole {
           vP = aPos.xyz + R * position.x * aPos.w + S * position.y * aPos.w * aDat.w;
           vL = vec3(dot(uSole, R) * aDat.y, dot(uSole, S), dot(uSole, C)); vL = normalize(vL);
           vUv = vec2(position.x * 0.5 * aDat.y + 0.5, (1.58 - position.y) * 0.5); vDat = vec4(aDat.x, aDat.z, aPos.w, aPos.x * 0.001);
-          vDat.y *= smoothstep(0.35, 1.5, dist / aPos.w);
+          vDat.y *= smoothstep(0.9, 2.3, dist / aPos.w);
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
           if (vDat.y < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`,
@@ -52,8 +52,9 @@ export class Nuvole {
           if (a < 0.004) discard;
           vec3 V = vP - cameraPosition; float dist = length(V); V /= dist;
           float cs = max(dot(V, uSole), 0.0);
-          float luce = k.x * (0.92 + 1.6 * pow(cs, 7.0) * (1.0 - k.z * 0.5));
-          vec3 col = uColSole * 0.30 * luce * uTinta + uAmb * (0.22 + 1.05 * k.y) * mix(0.6, 1.0, uTinta) + uLampo * (0.15 + k.y * 1.4);
+          float grana = texture2D(uRumori, vUv * vec2(1.1, 0.7) + vDat.w * 0.37 + k.x * 0.06).b;
+          float luce = pow(k.x, 1.35) * (0.66 + 0.62 * grana) * (0.95 + 1.7 * pow(cs, 7.0) * (1.0 - k.z * 0.5));
+          vec3 col = uColSole * 0.262 * luce * uTinta + uAmb * (0.16 + 0.95 * k.y) * (0.8 + 0.4 * grana) * mix(0.6, 1.0, uTinta) + uLampo * (0.15 + k.y * 1.4);
           gl_FragColor = vec4(conAria(col, V, dist), a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

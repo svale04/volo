@@ -86,7 +86,9 @@ export class Terra {
             vec3 N = normalize(vec3(-(nh.r - 0.5) * 3.0 - (fine - 0.5) * 0.22, 1.0, -(nh.g - 0.5) * 3.0 - (fine - 0.5) * 0.22));
             vec3 erba = vec3(0.095, 0.115, 0.048) * (0.6 + 0.8 * fine) * (0.8 + 0.5 * largo);
             alb = mix(alb, erba, vPista); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), vPista * 0.9));
-            alb *= (0.70 + 0.60 * fine) * (0.82 + 0.36 * largo);
+            float ripido = smoothstep(0.35, 0.9, length(nh.rg - 0.5) * 3.0);      // pareti: strati di roccia, non strisce
+            if (ripido > 0.01) { float st = texture2D(uRumori, vec2((vM.x + vM.y) / 700.0, (vP.y + uQuotaT) / 260.0)).b, s2 = texture2D(uRumori, vec2((vM.x - vM.y) / 2300.0, (vP.y + uQuotaT) / 900.0)).b; fine = mix(fine, st * 0.6 + s2 * 0.4, ripido * 0.85); N = normalize(N + vec3(st - 0.5, 0.0, s2 - 0.5) * ripido * 0.9); }
+            alb *= (0.62 + 0.76 * fine) * (0.82 + 0.36 * largo);
             float nl = max(dot(N, uSole), 0.0);
             col = alb * (uColSole * nl * ombra * 0.3183 + uAmb * (0.55 + 0.45 * N.y) + uLampo * 0.3);
           }

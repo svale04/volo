@@ -9,7 +9,7 @@ const FOGLI = {
   m: { n: 7, r: 1, pieno: .90 }, h: { n: 2, r: 1, pieno: .93 },
 };
 const IMMAGINI = ['b-ambra', 'b-avorio', 'b-rosso', 'b-verde', 'l', 'm', 'h', 'spia', 'vite', 'maniglia', 'sugo',
-  'c-binario', 'c-tacca', 'targhetta', 'finestra-0', 'finestra-1', 'usura', 'lamiera', 'display'];
+  'c-binario', 'c-tacca', 'targhetta', 'finestra-0', 'finestra-1', 'modulo-0', 'modulo-1', 'lamiera', 'display', 'riflesso', 'fondo', 'allarme', 'lastra-0', 'lastra-1', 'cloche'];
 const TENUTA = 1000;            // ms per i comandi da tenere premuti
 const RITARDO_GIRO = 170;       // ms: la manopola toccata più volte manda solo la posizione finale
 const DET = [0, 1, 2, 3, 4];
@@ -105,6 +105,7 @@ export function creaPannello(root, opzioni) {
   const piano = el('div', 'pn-piano', root);
   const ombra = el('div', 'pn-buio', root, { 'aria-hidden': 'true' });
   const sugo = el('canvas', 'pn-sugo', root, { 'aria-hidden': 'true' });
+  const luce = el('div', 'pn-luce', root, { 'aria-hidden': 'true' });
   let celle = [], W = 0, H = 0, bloccato = false, finito = false, sbagliate = null, macchie = null;
   const attese = { sugo: 0, buio: 0 };
 
@@ -352,7 +353,8 @@ export function creaPannello(root, opzioni) {
     celle.forEach((c, i) => {
       const p = posti[i], b = BORDO, w = p.w - b * 2, sopra = b + TARGA + 2, h = p.h - sopra - b;
       px(c.el, { left: p.x, top: p.y, width: p.w, height: p.h });
-      c.lt = Math.min(w - 34, 216); px(c.targa, { width: c.lt, marginLeft: -c.lt / 2 });
+      c.el.classList.toggle('largo', p.w > p.h * 1.6);
+      c.lt = Math.min(w - 30, 216); px(c.targa, { width: c.lt, marginLeft: -c.lt / 2 });
       px(c.corpo, { left: b, top: sopra, width: w, height: h });
       c.centro = { x: p.x + p.w / 2, y: p.y + b + TARGA / 2, w: p.w };
       const f = FOGLI[c.t];
@@ -456,7 +458,6 @@ export function creaPannello(root, opzioni) {
       const c = { i, t: d.t, k: d.k, s: d.t === 'l' || d.t === 'm' ? d.s : null, v: d.v | 0, dito: null, passo: 1, inizio: 0, lt: 120 };
       if (d.t === 'b') c.tinta = (spost + nb++) % TINTE.length;
       c.el = el('div', 'pn-cella', piano, { 'data-tipo': d.t });
-      el('span', 'pn-usura', c.el);
       for (let q = 0; q < 4; q++) { const s = el('i', 'pn-vite pn-vite' + q, c.el); s.style.backgroundPosition = ((i * 3 + q * 5) % 3) * 50 + '% 0'; }
       c.targa = el('div', 'pn-targa', c.el); el('span', '', c.targa);
       c.corpo = el('div', 'pn-corpo', c.el);
@@ -485,6 +486,20 @@ export function creaPannello(root, opzioni) {
   ['pointerdown', 'pointermove'].forEach((n) => root.addEventListener(n, passata, true));
   ['pointerup', 'pointercancel'].forEach((n) => root.addEventListener(n, mollaDito, true));
 
+  /* il riflesso scorre sul pannello quando si inclina il telefono (se i sensori sono concessi) */
+  let lx = 0, ly = 0, tx = 0, ty = 0, giroLuce = 0;
+  const scorri = () => {
+    lx += (tx - lx) * .18; ly += (ty - ly) * .18;
+    luce.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0)';
+    giroLuce = Math.abs(tx - lx) + Math.abs(ty - ly) > .6 ? requestAnimationFrame(scorri) : 0;
+  };
+  const inclina = (ev) => {
+    if (ev.gamma == null || calmo.matches) return;
+    tx = limita(ev.gamma, -40, 40) * 4; ty = limita((ev.beta || 0) - 45, -40, 40) * 2.5;
+    if (!giroLuce && Math.abs(tx - lx) + Math.abs(ty - ly) > 2) giroLuce = requestAnimationFrame(scorri);
+  };
+  window.addEventListener('deviceorientation', inclina);
+
   let oss = null;
   const rifai = () => { if (root.clientWidth !== W || root.clientHeight !== H) impagina(); };
   if (typeof ResizeObserver === 'function') { oss = new ResizeObserver(rifai); oss.observe(root); } else window.addEventListener('resize', rifai);
@@ -495,6 +510,7 @@ export function creaPannello(root, opzioni) {
     distruggi() {
       finito = true; clearTimeout(attese.sugo); clearTimeout(attese.buio);
       celle.forEach((c) => { clearInterval(c.glitch); c.sp.ferma(); if (c.pulisci) c.pulisci(); });
+      cancelAnimationFrame(giroLuce); window.removeEventListener('deviceorientation', inclina);
       if (oss) oss.disconnect(); else window.removeEventListener('resize', rifai);
       FERMI.forEach((n) => root.removeEventListener(n, ferma));
       ['pointerdown', 'pointermove'].forEach((n) => root.removeEventListener(n, passata, true));

@@ -1,7 +1,7 @@
 /* La TV: tiene il gioco, disegna le schermate, parla coi telefoni. */
 import { creaMotore, statoIniziale, TRATTE, DUR, EMERGENZE, testoOrdine } from './motore.js';
 import { COMANDI } from './comandi.js';
-import { MODI, TRATTA, EMERGENZA, GIORNALE, PREMI, MANCATO } from './testi.js';
+import { MODI, TRATTA, STORIA, EMERGENZA, GIORNALE, PREMI, MANCATO } from './testi.js';
 import { reteTV, codiceNuovo, codiceValido } from './rete.js';
 import { accendi, suona, motori, volume } from './audio.js';
 import { creaScena as scena2d } from './scena2d.js';
@@ -122,7 +122,7 @@ function lobby() {
   const chi = M.tutti(), n = chi.filter(p => p.on).length;
   if (cambiaVista('lobby')) {
     tv.innerHTML = `<section id="lobby"><div class="velo"></div><div class="sx"><h1>Volo Svale <b>104</b></h1>
-      <p class="trama">Il comandante Svale è svenuto. I vostri telefoni sono la cabina. L’ordine che leggi riguarda quasi sempre un comando che ha un altro: urlaglielo.</p>
+      <p class="trama">${STORIA}</p>
       <h2>Come volete giocare?</h2><div class="modi">${Object.keys(MODI).map(k => `<button class="modo" data-modo="${k}"><b>${MODI[k].nome}</b><span>${MODI[k].breve}</span></button>`).join('')}</div>
       <h2 id="quanti"></h2><div class="posti"></div>
       <div class="azioni"><button class="btn forte" id="via">Decollo</button><button class="btn" id="imp">Impostazioni</button><p class="nota" id="nota"></p></div></div>
@@ -159,7 +159,7 @@ function hud() {
   const nT = S.allen ? 2 : 5, atterra = S.fase === 'atterraggio';
   if (metti($('.linea'), Array.from({ length: nT }, () => '<i><u></u></i>').join(''))) { /* ricreata */ }
   document.querySelectorAll('.linea u').forEach((u, i) => { u.style.transform = `scaleX(${i < S.tratta || atterra ? 1 : i === S.tratta ? Math.min(1, S.ft / M.durTratta()).toFixed(3) : 0})`; });
-  metti($('.rotta b'), atterra ? 'Atterraggio' : S.allen ? `Prova ${S.tratta + 1} di 2` : `Tratta ${S.tratta + 1} di 5, ${TRATTA[S.tratta].nome.toLowerCase()}`);
+  metti($('.rotta b'), atterra ? 'Atterraggio' : S.allen ? `Prova ${S.tratta + 1} di 2` : `${S.tratta + 1} di 5. ${TRATTA[S.tratta].nome}`);
   const su = M.aBordo().length; metti($('.rotta span'), S.pausa ? 'In attesa dei telefoni' : S.modo === 'insieme' ? '' : `A bordo: ${su}`);
   metti($('.assenti'), M.tutti().filter(p => !p.on && p.st !== 's').map(p => `<div>${di(p)} non risponde</div>`).join(''));
   /* atterraggio */
@@ -182,8 +182,8 @@ function scalo() {
   const pros = TRATTA[S.tratta + 1];
   if (cambiaVista('scalo' + S.g + S.tratta)) {
     const st = M.tutti().slice().sort((a, z) => z.stat.fatti - a.stat.fatti)[0];
-    tv.innerHTML = `<section class="pieno-schermo cartello"><h2>${S.allen ? 'Bene. Ora più veloce' : pros.da}</h2><p class="sotto">${st && st.stat.fatti ? `Finora il più svelto è ${di(st)}: ${st.stat.fatti} comandi azzeccati.` : 'Finora nessuno ha azzeccato un comando.'}</p>
-      <p class="novita"><small>Prossima tratta: ${S.allen ? 'pomeriggio' : pros.nome.toLowerCase()}</small>${S.allen ? 'Comandi nuovi, meno tempo.' : pros.novita}</p>${S.modo === 'butta' && !S.allen ? '<p class="novita">Da ora ci si può lanciare. Chi si lancia lascia i suoi comandi agli altri.</p>' : ''}<p class="conta"></p></section>`;
+    tv.innerHTML = `<section class="pieno-schermo cartello"><h2>${S.allen ? 'Bene. Ora più veloce' : pros.da}</h2><p class="sotto">${S.allen ? '' : pros.fatto + '<br>'}${st && st.stat.fatti ? `Il più svelto finora: ${di(st)}: ${st.stat.fatti} comandi azzeccati.` : 'Finora nessuno ha azzeccato un comando.'}</p>
+      <p class="novita"><small>Prossimo capitolo: ${pros.nome}</small>${S.allen ? 'Comandi nuovi, meno tempo.' : pros.novita}</p>${S.modo === 'butta' && !S.allen ? '<p class="novita">Da ora ci si può lanciare. Chi si lancia lascia i suoi comandi agli altri.</p>' : ''}<p class="conta"></p></section>`;
   }
   $('.conta').textContent = `Comandi rimescolati. Si riparte tra ${tempo(DUR.scalo - S.ft)}.`;
 }

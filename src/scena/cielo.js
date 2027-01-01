@@ -56,7 +56,7 @@ export function calcolaCielo(tr) {
         for (let c = 0; c < 3; c++) {
           const tv = Math.exp(-(or * BR[c] + om * BM * 1.11 + oz * BO[c])), ts = leggiT(T, h, mu, c)
           // il secondo termine approssima la luce diffusa più volte
-          dati[k + c] += tr.forza * tv * (ts * (er * BR[c] * pr + em * BM * pm) + (0.030 * leggiT(T, 9000, Math.max(0.05, sy + 0.12), c)) * (er * BR[c] + em * BM) * (0.35 + 0.65 * Math.min(1, sy * 3 + 0.25)))
+          dati[k + c] += tr.forza * tv * (ts * (er * BR[c] * pr + em * BM * pm) + (0.026 * leggiT(T, 5000, Math.max(0.035, sy + 0.03), c)) * (er * BR[c] + em * BM) * (0.35 + 0.65 * Math.min(1, sy * 3 + 0.25)))
         }
       }
       if (notte) { // luce arancio delle città sotto le nuvole

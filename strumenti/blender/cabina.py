@@ -364,7 +364,7 @@ def lontana():
 def modulo(w, h):
     scena(); lontana()
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -.35)); bpy.context.object.data.materials.append(buio())
-    v = mat('vernice', VERNICE, 0, .44, .5, 16, usura=.34, col2=(.42, .43, .43), sporco=.42, vernice=.12)
+    v = mat('vernice', VERNICE, 0, .44, .5, 16, usura=.62, col2=(.46, .47, .47), sporco=.42, vernice=.12)
     loft('piastra', rett(w - .13, h - .13, .26), [(0, -.35), (0, .0), (.02, .06), (.07, .11), (.14, .13), (.22, .135)], v)
 def strisce(m, alto):
     # bande di pericolo verniciate sopra e sotto, consumate come il resto

@@ -1,15 +1,17 @@
 /* Tutti i testi del gioco, tranne i comandi */
 export const MODI = {
   insieme: { nome: 'Tutti insieme', breve: 'O si atterra o si precipita.', regola: 'Siete una squadra. O atterrate tutti, o cadete tutti.' },
-  sabotatore: { nome: "C'è un sabotatore", breve: 'Uno di voi vuole cadere. Da 4 giocatori.', regola: 'Uno di voi vince se l’aereo cade. A ogni scalo si vota chi buttare giù.' },
+  sabotatore: { nome: "C'è un sabotatore", breve: 'Uno di voi odia i matrimoni. Da 4 giocatori.', regola: 'Uno di voi non vuole che si arrivi al matrimonio: vince se l’aereo cade. A ogni scalo si vota chi buttare giù.' },
   butta: { nome: 'Chi si butta?', breve: 'Il bottino sale finché voli. Ti lanci o resti?', regola: 'Il bottino sale finché voli. Chi si lancia incassa. Chi atterra triplica. Chi cade perde tutto.' },
 };
+export const STORIA = 'La famiglia vola da Brindisi a Milano per il matrimonio della cugina Rosetta. Il comandante Svale ha assaggiato la parmigiana di zia Pina ed è svenuto. Tocca a voi: tenete su l’aereo e buoni i parenti.';
+export const COME = 'L’ordine che leggi riguarda quasi sempre un comando che ha un altro. Urlaglielo.';
 export const TRATTA = [
-  { nome: 'Mattino', da: 'Brindisi', novita: 'Aria calma. Godetevela.' },
-  { nome: 'Pomeriggio', da: 'Scalo di Matera', novita: 'Schizzi di sugo sulle targhette: si puliscono col dito.' },
-  { nome: 'Tramonto', da: 'Scalo di Ischia', novita: 'Due cabine possono scambiarsi i comandi.' },
-  { nome: 'Temporale', da: 'Scalo di Gallipoli', novita: 'A ogni fulmine le targhette si spengono.' },
-  { nome: 'Alba', da: 'Scalo di Alberobello', novita: 'Sugo, scambi e buio. Tutto insieme.' },
+  { nome: 'Il decollo', ora: 'mattino', da: 'Brindisi', fatto: 'Si parte. I parenti vanno fatti sedere.', novita: 'Aria calma. Godetevela.' },
+  { nome: 'Il pranzo', ora: 'pomeriggio', da: 'Scalo a Bari', fatto: 'Sale zia Pina con le teglie. Ha aperto la cucina di bordo.', novita: 'Schizzi di sugo sulle targhette: si puliscono col dito.' },
+  { nome: 'La festa', ora: 'tramonto', da: 'Scalo a Napoli', fatto: 'Salgono gli invitati e il cantante. Nessuno vuole aspettare Milano.', novita: 'Si balla: due cabine possono scambiarsi i comandi.' },
+  { nome: 'Il temporale', ora: 'notte', da: 'Scalo a Roma', fatto: 'Sale il prete. Giusto in tempo, perché fuori si mette male.', novita: 'A ogni fulmine le targhette si spengono.' },
+  { nome: 'L’arrivo', ora: 'alba', da: 'Scalo a Bologna', fatto: 'Manca solo la sposa, che è già in chiesa. Siete in ritardo.', novita: 'Sugo, scambi e buio. Tutto insieme.' },
 ];
 export const EMERGENZA = {
   turbolenza: { nome: 'Turbolenza', tv: 'Fermi tutti!', tel: 'Fermo immobile', dito: 'Tieni il dito fermo qui', ok: 'Bravo, una statua' },
@@ -20,19 +22,19 @@ export const EMERGENZA = {
 };
 export const GIORNALE = {
   testata: "L'Eco della Pista",
-  motto: 'Quotidiano di voli, appigli e condomini',
-  atterrati: ['Atterrano urlando: «Era tutto sotto controllo»', 'Il volo 104 tocca terra, la terra ringrazia', 'Miracolo sulla pista 3: nessuno sapeva cosa stava facendo', 'Salvi per un cornetto: la cronaca dei dieci minuti', 'Comandante sviene, i passeggeri litigano, l’aereo atterra'],
-  caduti: ['Ammaraggio perfetto, peccato fosse previsto un aeroporto', 'Tutti salvi, dispersa la parmigiana', 'Il volo 104 arriva in anticipo, ma in mare', '«Gliel’avevo detto io»: parlano tutti insieme i superstiti', 'Aereo a mollo, bagnanti chiedono silenzio'],
-  fuoripista: ['Mancata la pista, centrato il campo di carciofi', 'Parcheggiano un aereo in doppia fila', 'Atterraggio riuscito, aeroporto sbagliato', 'L’aereo si ferma nell’orto: «Cercavamo basilico»'],
-  vuoto: ['Si buttano tutti: l’aereo atterra da solo, offeso', 'Pilota automatico resta solo e si commuove', 'A bordo nessuno: il carrello delle bibite chiede l’asilo politico'],
-  sab: { si: ['Il sabotatore esulta: «Odio i finestrini»', 'Era tutto un piano, e pure fatto male'], no: ['Smascherato il sabotatore: «Volevo scendere prima»', 'Sabotatore sconfitto da gente che urla «Ragù»'] },
+  motto: 'Voli, matrimoni e coincidenze perse',
+  atterrati: ['Arrivano in chiesa con l’aereo: «Era l’unico parcheggio»', 'Atterrano urlando, la sposa dice sì lo stesso', 'Parenti pilotano un aereo: «Più facile che mettersi d’accordo sul menù»', 'Comandante sviene, la famiglia litiga, l’aereo atterra'],
+  caduti: ['Matrimonio al mare, ma nessuno l’aveva deciso', 'Ammaraggio perfetto: invitati in chiesa con la ciambella', 'Il volo 104 finisce in acqua, lo zio finisce il discorso', '«Gliel’avevo detto io»: parlano tutti insieme i parenti in salvo'],
+  fuoripista: ['Mancata la pista, centrato il buffet', 'Parcheggiano un aereo in doppia fila davanti alla chiesa', 'Atterraggio riuscito, matrimonio sbagliato'],
+  vuoto: ['Si buttano tutti: l’aereo arriva da solo e fa il testimone', 'Parenti dal cielo sul sagrato, la sposa: «Almeno sono puntuali»'],
+  sab: { si: ['«Non volevo fare il regalo», confessa', '«Rosetta doveva sposare me», confessa'], no: ['«Non volevo fare il regalo», ammette. Lo farà', 'Ora paga lui il ristorante'] },
   sotto: {
-    atterrati: 'Nessun ferito. La parmigiana, sistemata in cappelliera senza cintura, non ce l’ha fatta.',
-    caduti: 'Si salvano tutti scivolando sugli scivoli. Non la parmigiana, rimasta al suo posto fino all’ultimo.',
-    fuoripista: 'Illesi passeggeri e carciofi. La parmigiana è stata trovata a quaranta metri, ancora tiepida.',
-    vuoto: 'Cieli pieni di paracadute, nessun ferito. La parmigiana non aveva il paracadute.',
+    atterrati: 'Tutti salvi e quasi puntuali. Unica vittima la parmigiana di zia Pina, che in fondo aveva cominciato lei.',
+    caduti: 'Tutti salvi sugli scivoli. Unica vittima la parmigiana di zia Pina: affondata. I pesci non ringraziano.',
+    fuoripista: 'Illesi parenti e invitati. La parmigiana di zia Pina è stata trovata a quaranta metri, ancora tiepida.',
+    vuoto: 'Cielo pieno di paracadute, nessun ferito. Per la parmigiana di zia Pina il paracadute non c’era.',
   },
-  svale: ['Il comandante Svale: «Ho solo riposato gli occhi»', 'Svale si sveglia e chiede: «Siamo partiti?»', 'Svale: «Dormivo, ma con autorità»'],
+  svale: ['Il comandante Svale: «La parmigiana era buona»', 'Svale si sveglia e chiede: «Siamo partiti?»', 'Svale: «Ho solo riposato gli occhi»'],
 };
 export const PREMI = {
   urlatore: { nome: "Urlatore dell'anno", d: n => `${n} ordini urlati e ascoltati` },

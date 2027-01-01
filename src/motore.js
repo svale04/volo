@@ -122,7 +122,9 @@ export function creaMotore(S, emetti = () => {}) {
 
   /* ---- mazzi di comandi ---- */
   function distribuisci() {
-    const ids = mischia(COMANDI.map(c => c.id)), chi = tutti().filter(p => p.st === 'a'), per = S.allen ? 5 : TRATTE[S.tratta].comandi;
+    /* prima i comandi del capitolo in corso; con tanti giocatori si aggiungono quelli dei capitoli vicini */
+    const ids = mischia(COMANDI.map(c => c.id)).sort((a, z) => Math.abs(COMANDI[a].cap - S.tratta) - Math.abs(COMANDI[z].cap - S.tratta)),
+      chi = tutti().filter(p => p.st === 'a'), per = S.allen ? 5 : TRATTE[S.tratta].comandi;
     const tipi = { b: 0, l: 0, c: 0, m: 0, h: 0 };
     chi.forEach(p => {
       p.attesa = false; p.c = []; p.r = chiave(); p.o = null;

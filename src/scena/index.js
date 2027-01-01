@@ -21,7 +21,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!(debug && debug.foto) })
   if (!gl) throw new Error('WebGL 2 non disponibile')
   const R = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true })
-  R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false
+  R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = debug && debug.toni ? THREE[debug.toni] : THREE.AgXToneMapping; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false
   R.setClearColor(0x8899aa)
   if (!(debug && debug.controlli)) R.debug.checkShaderErrors = false
   const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.5, 140000)
@@ -64,7 +64,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     side: THREE.BackSide, uniforms: { ...U, uTerraCol: { value: new THREE.Color() } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); }',
     fragmentShader: GLSL_CIELO + /* glsl */`uniform vec3 uTerraCol; varying vec3 vD; void main(){ vec3 d = normalize(vD);
-      vec3 c = cieloDir(d); float cs = max(dot(d, uSole), 0.0); c += uColSole * pow(cs, 90.0) * 0.12;
+      vec3 c = cieloDir(d); float cs = max(dot(d, uSole), 0.0); c += uColSole * pow(cs, 60.0) * 0.02;
       c = mix(c, mix(cieloDir(vec3(d.x, 0.02, d.z)), uTerraCol, smoothstep(0.0, 0.5, -d.y)), smoothstep(0.03, -0.03, d.y)); gl_FragColor = vec4(c, 1.0); }`,
   })
   const ambPalla = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), ambMat); ambScena.add(ambPalla)
@@ -284,8 +284,8 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     const k = corrente.notte ? 1 : 0.55
     for (let i = 0; i < 7; i++) {
       tmp2.copy(ESTR[i]); if (i < 2) { tmp2.y += fl; if (!aereo.vero) tmp2.set(Math.sign(tmp2.x) * 16.8, 0.3, 3.5) } const q = P(tmp2)
-      if (i === 0) parti.luce(0, q.x, q.y, q.z, 1.5 * k, 2.2 * e + st * 9 * e, 1, 0.10 + st * 0.8, 0.07 + st * 0.8); else if (i === 1) parti.luce(1, q.x, q.y, q.z, 1.5 * k, 2.2 * e + st * 9 * e, 0.1 + st * 0.9, 1, 0.35 + st * 0.6)
-      else if (i < 4) parti.luce(i, q.x, q.y, q.z, 2.0 * k, be * 7 * e, 1, 0.09, 0.04); else if (i === 4) parti.luce(4, q.x, q.y, q.z, 1.1 * k, 1.8 * e, 1, 1, 1)
+      if (i === 0) parti.luce(0, q.x, q.y, q.z, 1.1 * k, 2.2 * e + st * 9 * e, 1, 0.10 + st * 0.8, 0.07 + st * 0.8); else if (i === 1) parti.luce(1, q.x, q.y, q.z, 1.1 * k, 2.2 * e + st * 9 * e, 0.1 + st * 0.9, 1, 0.35 + st * 0.6)
+      else if (i < 4) parti.luce(i, q.x, q.y, q.z, 1.1 * k, be * 4 * e, 1, 0.09, 0.04); else if (i === 4) parti.luce(4, q.x, q.y, q.z, 1.1 * k, 1.8 * e, 1, 1, 1)
       else parti.luce(i, q.x, q.y, q.z, 3.2 * k, S.sequenza === 'atterraggio' || S.sequenza === 'decollo' || S.sequenza === 'atterrato' ? 5 * e : 0, 1, 0.95, 0.85)
     }
   }
