@@ -153,7 +153,7 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 
 /* ---- pezzi veri, renderizzati: piastre con le viti, piastra accesa ---- */
 .modo,.passi div,.urna,.scheda,.novita,.cassetto>.scheda{background:none;border:0 solid transparent;border-image:url(../assets/cabina/tv-piastra.webp) 70 fill/4.4rem stretch;text-shadow:0 .15rem .3rem rgba(0,0,0,.7)}
-#lobby .sx{width:85rem}.modo{padding:2.7rem 1rem;min-height:0}.modo b{font-size:2.7rem;white-space:nowrap}.passi div{padding:3.6rem 3.4rem}.novita{padding:3rem 4.6rem}.urna{padding:2.6rem 3.2rem}.cassetto>.scheda{padding:4.4rem 5rem}
+#lobby .sx{width:85rem}.modo{padding:2.7rem 1rem;min-height:0}.modo b{font-size:2.35rem;white-space:nowrap}.passi div{padding:3.6rem 3.4rem}.novita{padding:3rem 4.6rem}.urna{padding:2.6rem 3.2rem}.cassetto>.scheda{padding:4.4rem 5rem}
 .modo.su,.btn.forte{background:none;border:0 solid transparent;border-image:url(../assets/cabina/tv-piastra-su.webp) 60 fill/2.6rem stretch;color:#1a0d00;text-shadow:none}
 .modo.su span{color:#3a2000}.btn.forte{padding:1.9rem 3.4rem}
 .btn,.posto,.radio p,.quota .num,.assenti div{background:linear-gradient(160deg,#2b2f32,#121416);box-shadow:inset .14rem .14rem 0 rgba(255,255,255,.14),inset -.14rem -.14rem 0 rgba(0,0,0,.6),0 .8rem 2.2rem rgba(0,0,0,.45)}
