@@ -1,13 +1,13 @@
 /* Gira le riprese per le TV deboli disegnando la scena vera alla qualità massima, un fotogramma alla volta.
-   node strumenti/filmati.mjs cartella cosa [larghezza] [qualita] [accorcia]
-   cosa: 0..4 (ogni inquadratura un file), lobby, decollo, atterraggio, atterrato, fuoripista, schianto.
+   node strumenti/filmati.mjs cartella cosa [larghezza disegnata, poi portata a 1920] [qualita] [accorcia]
+   cosa: 0..4 (ogni inquadratura un file), 0-ala (una sola), lobby, decollo, atterraggio, atterrato, fuoripista, schianto.
    I file sono a frammenti e senza fotogrammi B: la TV li accoda in un unico flusso senza stacchi (src/scenafilm.js). */
 import { banco } from '../test/banco.mjs'; import { spawn } from 'node:child_process'; import { mkdirSync, existsSync, renameSync } from 'node:fs';
-const [dir, cosa, lar = 1920, qual = 'alto', corto = 1] = process.argv.slice(2), W = +lar, H = Math.round(W * 9 / 16), FPS = 30; mkdirSync(dir, { recursive: true });
+const [dir, cosa, lar = 1600, qual = 'alto', corto = 1] = process.argv.slice(2), W = +lar, H = Math.round(W * 9 / 16), FPS = 30; mkdirSync(dir, { recursive: true });
 const INQ = [['davanti', 'ala', 'inseguimento'], ['panorama', 'fianco', 'coda'], ['davanti', 'panorama', 'motore'], ['davanti', 'ala', 'frontale'], ['davanti', 'fianco', 'panorama']];
-const volo = +cosa >= 0, tr = volo ? +cosa : cosa === 'lobby' || cosa === 'decollo' ? 0 : 4;
+const volo = /^[0-4](-|$)/.test(cosa), tr = volo ? +cosa[0] : cosa === 'lobby' || cosa === 'decollo' ? 0 : 4;
 /* nella sala d'attesa la ripresa è una sola: gli ultimi 1,5 secondi sfumano nei primi, così il giro non si vede */
-const riprese = volo ? INQ[tr].map(r => [cosa + '-' + r, 6, r]) : [[cosa, { lobby: 15.5, decollo: 7, atterraggio: 17, atterrato: 9, fuoripista: 9, schianto: 9 }[cosa], null]];
+const riprese = volo ? INQ[tr].map(r => [tr + '-' + r, 6, r]).filter(r => cosa.length === 1 || r[0] === cosa) : [[cosa, { lobby: 15.5, decollo: 7, atterraggio: 17, atterrato: 9, fuoripista: 9, schianto: 9 }[cosa], null]];
 const B = await banco({ gl: true }), c = await B.br.newContext({ viewport: { width: W, height: H } }), p = await c.newPage(); p.on('pageerror', e => console.log('errore', e.message));
 await p.route('**/vuota.html', r => r.fulfill({ contentType: 'text/html', body: `<body style="margin:0"><canvas id="c" style="width:${W}px;height:${H}px;display:block"></canvas><script src="app/scena.js"></script>` }));
 await p.goto(B.url + 'vuota.html');
@@ -22,8 +22,8 @@ await p.evaluate(async ([tr, qual, cosa]) => { const s = window.s = await window
 }, [tr, qual, cosa]);
 for (const [nome, sec, r] of riprese) {
   const f = `${dir}/${nome}.mp4`, N = Math.round(sec * FPS * corto); if (existsSync(f)) { console.log(nome, 'già girato: per rifarlo cancellare il file'); continue; }
-  const giro = cosa === 'lobby' ? ['-filter_complex', `[0:v]split[a][b];[a]trim=start_frame=45,setpts=PTS-STARTPTS[x];[b]trim=end_frame=45,setpts=PTS-STARTPTS[y];[x][y]xfade=transition=fade:duration=1.5:offset=${((N - 90) / FPS).toFixed(3)}`] : [];
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', FPS, '-i', '-', ...giro, '-c:v', 'libx264', '-profile:v', 'main', '-level', '4.0', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-preset', 'slow', '-crf', '21', '-maxrate', '7000k', '-bufsize', '9000k', '-bf', '0', '-g', '30', '-sc_threshold', '0', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-video_track_timescale', '30000', f.replace('.mp4', '.parte.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const giro = cosa === 'lobby' ? ['-filter_complex', `[0:v]split[a][b];[a]trim=start_frame=45,setpts=PTS-STARTPTS[x];[b]trim=end_frame=45,setpts=PTS-STARTPTS[y];[x][y]xfade=transition=fade:duration=1.5:offset=${((N - 90) / FPS).toFixed(3)},scale=1920:1080:flags=lanczos`] : ['-vf', 'scale=1920:1080:flags=lanczos'];
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', FPS, '-i', '-', ...giro, '-c:v', 'libx264', '-profile:v', 'main', '-level', '4.0', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-preset', 'medium', '-crf', '21', '-maxrate', '7000k', '-bufsize', '9000k', '-bf', '0', '-g', '30', '-sc_threshold', '0', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-video_track_timescale', '30000', f.replace('.mp4', '.parte.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now(); if (r) await p.evaluate(r => window.inquadra(r), r);
   for (let i = 0; i < N; i++) { const u = await p.evaluate(a => window.quadro(a), (i + 1) / N); if (!ff.stdin.write(Buffer.from(u.slice(23), 'base64'))) await new Promise(r => ff.stdin.once('drain', r)); }
   ff.stdin.end(); await new Promise((ok, no) => ff.on('close', x => x ? no(new Error('ffmpeg ' + x)) : ok())); renameSync(f.replace('.mp4', '.parte.mp4'), f);
