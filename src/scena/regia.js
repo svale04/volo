@@ -31,7 +31,7 @@ export class Regia {
   constructor(camera) {
     this.cam = camera; this.t = 0; this.i = 0; this.nome = 'davanti'; this.p = new THREE.Vector3(); this.m = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.qi = new THREE.Quaternion()
     this.sc = 0; this.spinta = 0; this.fissa = null; this.dopo = null; this.rumore = 0; this.su = new THREE.Vector3(); this.rit = new THREE.Vector3(); this.quad = 0
-    this.fx = 0.085; this.fy = 0.07; this.fov = 40; this.larga = 1
+    this.fx = 0.07; this.fy = 0.045; this.fov = 40; this.larga = 1
   }
   taglia(nome, subito) {
     if (this.fissa) nome = this.fissa

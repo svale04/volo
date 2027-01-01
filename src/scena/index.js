@@ -66,10 +66,14 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   const riempi = new THREE.HemisphereLight(0xffffff, 0x404040, 0); scena.add(riempi)
 
   // velo bianco: l'aereo dentro una nuvola. Copre anche i cambi di tratta.
-  const uVelo = { uA: { value: 0 }, uC: { value: new THREE.Color(1, 1, 1) } }
+  const uVelo = { uA: { value: 0 }, uC: { value: new THREE.Color(1, 1, 1) }, uTv: { value: 0 }, uRumori: tex.rumori, uColSole: U.uColSole, uAmb: U.uAmb }
   const velo = new THREE.Mesh(cielo.geometry, new THREE.ShaderMaterial({
     uniforms: uVelo, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vU; void main(){ vU = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: /* glsl */`uniform float uA; uniform vec3 uC; varying vec2 vU; void main(){ gl_FragColor = vec4(uC * (1.0 - 0.10 * vU.y * vU.y), uA);
+    fragmentShader: /* glsl */`uniform float uA, uTv; uniform vec3 uC, uColSole, uAmb; uniform sampler2D uRumori; varying vec2 vU; void main(){
+      // vapore che ci corre incontro: tre strati che si allargano dal punto di fuga
+      float n = 0.0, m = 0.0; for (int i = 0; i < 3; i++) { float f = fract(uTv * 1.1 + float(i) / 3.0), p = 1.0 - abs(f * 2.0 - 1.0); vec2 q = (vU * vec2(1.78, 1.0) - vec2(0.15, 0.1)) * mix(0.34, 0.05, f) + float(i) * 0.37; n += p * (texture2D(uRumori, q).g * 0.7 + texture2D(uRumori, q * 3.3).b * 0.3); m += p * texture2D(uRumori, q + vec2(0.012, 0.02)).g; }
+      n /= 1.5; m /= 1.5; vec3 c = uC * (0.72 + 0.30 * vU.y * 0.5 + 0.55 * (n - 0.45)) + uColSole * 0.16 * clamp((n * 0.7 - m * 0.55) * 2.0, -0.35, 0.8);
+      gl_FragColor = vec4(max(c, uAmb * 0.3), smoothstep(0.0, 1.0, uA * 1.9 - 0.9 * (1.0 - smoothstep(0.25, 0.75, n))));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -103,7 +107,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     const c = calcolaCielo(T); if (cielora) cielora.lut.dispose(); cielora = c
     U.uLut.value = c.lut; U.uSole.value.copy(c.sole); U.uSoleH.value.set(c.sole.x, c.sole.z).normalize(); if (T.notte) { c.coloreSole.r *= 0.66; c.coloreSole.g *= 0.86; c.coloreSole.b *= 1.28 } U.uColSole.value.copy(c.coloreSole);      // di notte la chiave è la luna
     U.uAmb.value.copy(c.ambiente); U.uNeb.value.fromArray(T.neb)
-    R.toneMappingExposure = T.esposizione
+    R.toneMappingExposure = T.esposizione; lente.tinta(T.tinta)
     luce.color.copy(c.coloreSole); luce.intensity = 1
     const k = colori[T.terra]; terraMedia.setRGB(k[0], k[1], k[2], THREE.LinearSRGBColorSpace)
     const lum = Math.max(c.sole.y, 0.05)
@@ -170,7 +174,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     } else if (nome === 'fulmine') { if (tr === 3 || corrente.pioggia) tempesta.colpo(cam.position, L.alt, regia.m); else tempesta.colpo(cam.position, L.alt, regia.m); regia.scossa(0.3) }
     else if (nome === 'salto') { ostacolo.paracadute(aereo.gruppo.position); if (!S.sequenza) regia.taglia('coda', true) }
     else if (nome === 'decollo') {
-      nuvolaDavanti(0.9, () => { inizia('decollo') })
+      L.veloT = -1; uVelo.uA.value = 0; velo.visible = false; L.veloFa = null; if (tr !== trChiesta) applicaTratta(trChiesta); inizia('decollo')      // stacco netto sulla pista
     } else if (nome === 'atterrato') { inizia('atterrato') }
     else if (nome === 'schianto') { nuvolaDavanti(1.1, () => inizia('schianto')) }
   }
@@ -193,7 +197,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     i = lim(i | 0, 0, 4); if (i === trChiesta && tr === i) { return }
     trChiesta = i
     if (!pronto) { applicaTratta(i); return }
-    nuvolaDavanti(1.8, () => { if (tr !== trChiesta) applicaTratta(trChiesta); if (S.sequenza) inizia(null) })
+    nuvolaDavanti(1.0, () => { if (tr !== trChiesta) applicaTratta(trChiesta); if (S.sequenza) inizia(null) })
   }
   function stato(s) {
     for (const k in s) if (k in S && s[k] !== undefined) S[k] = s[k]
@@ -224,7 +228,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
       L.vel = Math.min(92, L.vel + dt * 15); const volo = Math.max(0, S.seqT - 2.3); L.distPista -= L.vel * dt
       L.alt = 4.02 + volo * volo * 6.5; pitchM = volo > 0 || S.seqT > 1.9 ? 0.20 : 0; suolo = -L.alt
       if (S.seqT > 4.0) aereo.carrello(false)
-      if (S.seqT > 6.4 && L.veloT < 0) nuvolaDavanti(1.4, () => inizia(null))
+      if (S.seqT > 6.4 && L.veloT < 0) nuvolaDavanti(1.0, () => inizia(null))
       passoZ = L.vel * dt
     } else if (seq === 'atterraggio') {
       L.avv = ins(L.avv, S.avvicina, 6); L.allinea = ins(L.allinea, S.allinea, 3.5); const a = L.avv, d = 2500 * (1 - a) - 300 * a, pr = L.distPista; L.distPista = d; passoZ = Math.max(0, pr - d)
@@ -276,8 +280,9 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     luce.color.copy(U.uColSole.value); luce.color.r += la.r * 1.2; luce.color.g += la.g * 1.2; luce.color.b += la.b * 1.2
     // velo di nuvola
     if (L.veloT >= 0) {
-      L.veloT += dt; const q = L.veloT / L.veloDur, a = Math.sin(Math.min(1, q) * Math.PI)
-      uVelo.uA.value = Math.min(1, a * 1.9) * L.veloMax; if (q > 0.42 && L.veloFa) { const f = L.veloFa; L.veloFa = null; f() }
+      const dv = L.vero || dt; L.vero = 0; L.veloT += Math.min(dv, 0.28); uVelo.uTv.value += dv; const q     // tempo vero: su una TV lenta il velo non si allunga
+      = L.veloT / L.veloDur, a = Math.sin(Math.min(1, q) * Math.PI)
+      uVelo.uA.value = Math.min(1, a * 1.3) * L.veloMax; if (q > 0.42 && L.veloFa) { const f = L.veloFa; L.veloFa = null; f() }
       if (q >= 1) { L.veloT = -1; uVelo.uA.value = 0 }
       velo.visible = uVelo.uA.value > 0.003
     } else if (!seq && !em) { // ogni tanto si buca una nuvola vera
@@ -321,7 +326,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
       #include <colorspace_fragment>
     }` })
   function luci() {
-    const fari = livello !== 'basso' && (corrente.notte || (S.sequenza && corrente.mareNubi)) && S.sequenza !== 'schianto'; coni[0].visible = coni[1].visible = fari; coni[0].material.uniforms.uF.value = (corrente.notte ? 0.55 : 0.5) / corrente.esposizione
+    const fari = !!(livello !== 'basso' && (corrente.notte || (S.sequenza && corrente.mareNubi)) && S.sequenza !== 'schianto'); coni[0].visible = coni[1].visible = fari; coni[0].material.uniforms.uF.value = (corrente.notte ? 0.55 : 0.5) / corrente.esposizione
     const e = corrente.notte ? 0.42 : 0.9 / corrente.esposizione * 0.35, fl = aereo.u.uFless.value, t = S.t, st = ciclo(t * 0.9) < 0.05 || (ciclo(t * 0.9) > 0.12 && ciclo(t * 0.9) < 0.16) ? 1 : 0, be = ciclo(t * 0.8 + 0.4) < 0.09 ? 1 : 0
     const k = corrente.notte ? 1 : 0.55
     for (let i = 0; i < 7; i++) {
@@ -376,7 +381,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     if (!raf || !pronto) return
     if (governo.meta && (salta = !salta)) return
     const ms = prima ? ora - prima : 16; prima = ora
-    governo.misura(ms); passo(lim(ms / 1000, 0.001, 0.07)); disegna(lim(ms / 1000, 0.001, 0.07))
+    governo.misura(ms); L.vero = ms / 1000; passo(lim(ms / 1000, 0.001, 0.07)); disegna(lim(ms / 1000, 0.001, 0.07))
   }
   const suPerso = e => { e.preventDefault(); perso = true; cancelAnimationFrame(raf); raf = 0; onLivello('perso') }
   canvas.addEventListener('webglcontextlost', suPerso)

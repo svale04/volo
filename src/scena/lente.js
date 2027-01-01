@@ -58,7 +58,7 @@ export class Lente {
         gl_FragColor = vec4(c / 16.0 * uK, 1.0); }`, { uT: { value: null }, uP: { value: new THREE.Vector2() }, uK: { value: 1 } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true })
 
     this.stampa = mat(/* glsl */`
-      varying vec2 vU; uniform sampler2D uT, uB, uL; uniform vec2 uLungo; uniform float uAsp, uSeme, uGrana, uBagliore;
+      varying vec2 vU; uniform sampler2D uT, uB, uL; uniform vec2 uLungo; uniform vec3 uAlza, uGamma, uGuad; uniform float uSat, uAsp, uSeme, uGrana, uBagliore;
       float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       void main(){
         vec2 r = vU - 0.5; float r2 = dot(r * vec2(uAsp, 1.0), r * vec2(uAsp, 1.0));
@@ -72,10 +72,14 @@ export class Lente {
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        vec3 t = pow(max(gl_FragColor.rgb * uGuad + uAlza * (1.0 - gl_FragColor.rgb), 0.0), 1.0 / uGamma);   // correzione colore della tratta
+        gl_FragColor.rgb = clamp(mix(vec3(dot(t, vec3(0.2126, 0.7152, 0.0722))), t, uSat), 0.0, 1.0);
         float y = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)), n = h(gl_FragCoord.xy + uSeme * 61.7) + h(gl_FragCoord.xy * 1.37 + uSeme * 17.3) - 1.0;
         gl_FragColor.rgb += n * uGrana * (0.35 + 2.6 * y * (1.0 - y));       // spezza anche le bande nel cielo
-      }`, { uT: { value: null }, uB: { value: null }, uL: { value: null }, uLungo: { value: new THREE.Vector2() }, uAsp: { value: 1.78 }, uSeme: { value: 0 }, uGrana: { value: 0.013 }, uBagliore: { value: 0.085 } }, { toneMapped: true })
+      }`, { uT: { value: null }, uB: { value: null }, uL: { value: null }, uLungo: { value: new THREE.Vector2() }, uAlza: { value: new THREE.Vector3() }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGuad: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uAsp: { value: 1.78 }, uSeme: { value: 0 }, uGrana: { value: 0.013 }, uBagliore: { value: 0.085 } }, { toneMapped: true })
   }
+
+  tinta(t) { if (!t) return; const u = this.stampa.uniforms; u.uAlza.value.fromArray(t.alza); u.uGamma.value.fromArray(t.gamma); u.uGuad.value.fromArray(t.guadagna); u.uSat.value = t.satura }
 
   misura(w, h, livello) {
     if (!this.pronta) return

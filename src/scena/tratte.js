@@ -3,12 +3,12 @@
 // tinta: correzione colore finale (alza, gamma, guadagna, satura); bagnato: quanto riflette l'asfalto
 // neb: estinzione dell'aria per metro (r,g,b); nubi: quante, dimensione e densità
 export const TRATTE = [
-  { nome: 'mattino', bagnato: 0.22, tinta: { alza: [0, 0.002, 0.006], gamma: [1, 1, 1.01], guadagna: [1.02, 1.01, 1], satura: 1.06 }, sole: [27, -118], forza: 20, torbido: 0.9, esposizione: 0.33,
+  { nome: 'mattino', bagnato: 0.22, tinta: { alza: [0, 0.002, 0.006], gamma: [1, 1, 1.01], guadagna: [1.02, 1.01, 1], satura: 1.06 }, sole: [27, -118], forza: 20, torbido: 0.9, esposizione: 0.30,
     terra: 'costa', tessera: 15000, rilievo: 760, livelloMare: 0.2, mare: [0.006, 0.040, 0.062],
     neb: [1.7e-5, 2.5e-5, 3.6e-5], cirri: 0.55, nubi: { n: 1, coperta: 0.42, tinta: 1 }, mareNubi: 0 },
   { nome: 'pomeriggio', bagnato: 0.1, tinta: { alza: [0.004, 0.002, 0], gamma: [1.01, 1, 0.98], guadagna: [1.03, 1, 0.96], satura: 1.04 }, sole: [36, -66], forza: 20, torbido: 1.9, esposizione: 0.31,
     terra: 'campi', tessera: 11000, rilievo: 420, livelloMare: -1, mare: [0.02, 0.05, 0.05],
-    neb: [2.6e-5, 3.2e-5, 4.2e-5], cirri: 0.3, nubi: { n: 1, coperta: 0.55, tinta: 1 }, mareNubi: 0 },
+    neb: [2.6e-5, 3.2e-5, 4.2e-5], cirri: 0.3, nubi: { n: 1, coperta: 0.36, tinta: 1 }, mareNubi: 0 },
   { nome: 'tramonto', bagnato: 0.2, tinta: { alza: [0.002, 0, 0.012], gamma: [1, 0.99, 1.02], guadagna: [1.04, 0.99, 0.95], satura: 1.05 }, sole: [4.2, -16], forza: 20, torbido: 1.1, esposizione: 0.58, tinte: [[1.18, 0.84, 0.66], [0.88, 0.88, 1.10], [0.52, 0.84, 1.38]],
     terra: 'alpi', tessera: 19000, rilievo: 3300, livelloMare: -1, mare: [0.01, 0.03, 0.05],
     neb: [1.7e-5, 2.1e-5, 2.7e-5], cirri: 0.9, nubi: { n: 0.55, coperta: 0.4, tinta: 1 }, mareNubi: 2450, condensa: 1 },
