@@ -1,0 +1,171 @@
+// Terreno, mare, mare di nubi e pista. Il mondo scorre sotto l'aereo, che resta vicino all'origine.
+import * as THREE from 'three'
+import { GLSL_CIELO } from './cielo.js'
+import { unita } from './risorse.js'
+
+// griglia doppia: fitta vicino, larga lontano (con un orlo che scende per nascondere la giunta)
+function griglia(n, dentro, fuori) {
+  const pos = [], ind = []
+  const strato = (cella, buco, z) => {
+    const b = pos.length / 3, m = n / 2
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+      const x = i - m, y = j - m
+      const orlo = z === 0 && (i === 0 || j === 0 || i === n || j === n) ? 1 : 0
+      pos.push(x, y, z + orlo * 0.5)
+    }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = i - m, y = j - m
+      if (buco && x >= -buco && x < buco && y >= -buco && y < buco) continue
+      const a = b + j * (n + 1) + i
+      ind.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2)
+    }
+  }
+  strato(dentro, 0, 0)
+  strato(fuori, Math.floor((n / 2) * dentro / fuori) - 1, 1)
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3))
+  g.setIndex(pos.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(ind), 1) : new THREE.BufferAttribute(new Uint16Array(ind), 1))
+  return g
+}
+const CELLE = { basso: [72, 260, 1300], medio: [128, 150, 750], alto: [176, 110, 600] }
+
+const VERT_GRIGLIA = /* glsl */`
+  uniform vec2 uScorri, uCelle; uniform float uTessera, uRilievo, uQuotaT;
+  vec2 posGriglia(out float orlo){
+    float fuori = step(0.9, position.z); orlo = step(0.25, position.z) * (1.0 - fuori);
+    float cella = mix(uCelle.x, uCelle.y, fuori);
+    vec2 snap = floor(uScorri / uCelle.y) * uCelle.y;      // le celle restano ferme sul terreno
+    return position.xy * cella + snap;
+  }`
+
+export class Terra {
+  constructor(U, tex, livello) {
+    this.U = U; this.gruppo = new THREE.Group()
+    this.u = {
+      uTerraC: { value: unita(70, 78, 50, 255, true) }, uTerraN: { value: unita(128, 128, 60) },
+      uTessera: { value: 15000 }, uRilievo: { value: 1000 }, uMareQ: { value: 0.2 }, uMare: { value: new THREE.Color() },
+      uNotte: { value: 0 }, uPista: { value: new THREE.Vector4(0, 0, 0, 0) }, uSoloMare: { value: 0 },
+      uCelle: { value: new THREE.Vector2() }, uOmbre: { value: 0.5 }, uQuotaT: { value: 1500 },
+    }
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { ...U, ...this.u, uRumori: tex.rumori, uOnde: tex.onde },
+      vertexShader: /* glsl */`${VERT_GRIGLIA}
+        uniform sampler2D uTerraN; uniform float uMareQ, uSoloMare; uniform vec4 uPista; varying vec3 vP; varying vec2 vM; varying float vPista;
+        void main(){
+          float orlo; vec2 m = posGriglia(orlo); vM = m;
+          float h = textureLod(uTerraN, m / uTessera, 1.0).b;
+          // attorno alla pista il terreno si spiana
+          vec2 dp = (m - uPista.xy) / vec2(900.0, 2600.0); vPista = uPista.z * smoothstep(1.0, 0.45, length(dp));
+          h = mix(h, max(uMareQ, 0.0) + 0.012, vPista);
+          h = mix(h, 0.0, uSoloMare);
+          float y = max(h - uMareQ, uMareQ < 0.0 ? -10.0 : 0.0) * uRilievo;
+          if (uMareQ < 0.0) y = mix(h, 0.0, vPista) * uRilievo;
+          vec2 r = m - uScorri;
+          vP = vec3(r.x, y - uQuotaT - orlo * 260.0 - dot(r, r) * 7.8e-8, r.y);
+          gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+        }`,
+      fragmentShader: GLSL_CIELO + /* glsl */`
+        uniform sampler2D uTerraC, uTerraN, uRumori, uOnde; uniform vec2 uScorri; uniform float uTessera, uMareQ, uNotte, uTempo, uOmbre, uSoloMare, uQuotaT; uniform vec3 uMare; uniform vec4 uPista;
+        varying vec3 vP; varying vec2 vM; varying float vPista;
+        void main(){
+          vec3 V = vP - cameraPosition; float dist = length(V); V /= dist;
+          vec2 uv = vM / uTessera;
+          vec4 nh = texture2D(uTerraN, uv); vec3 alb = texture2D(uTerraC, uv).rgb;
+          float h = mix(nh.b, 0.0, uSoloMare); h = mix(h, 1.0, step(0.02, vPista));
+          float acqua = smoothstep(0.004, -0.004, h - uMareQ);
+          float fine = texture2D(uRumori, vM / 900.0).b, largo = texture2D(uRumori, vM / 37000.0).g;
+          float ombra = 1.0 - uOmbre * smoothstep(0.50, 0.66, texture2D(uRumori, vM / 21000.0 + vec2(uTempo * 0.0004, 0.0)).g);
+          vec3 col;
+          if (uNotte > 0.5) {
+            vec3 l = alb * alb * 1.25; l = mix(l, l * 0.04, acqua);
+            float tr = 0.8 + 0.4 * sin(uTempo * 5.0 + fine * 60.0);
+            col = l * l * 1.9 * tr + l * 0.34 + vec3(0.0012, 0.0016, 0.0022) * (0.5 + fine);
+            col += (uColSole * 0.02 + uLampo * 0.25) * (0.15 + 0.5 * nh.b) * (0.5 + fine) * 0.4;
+            col = mix(col, vec3(0.004, 0.005, 0.005) * (0.5 + fine), vPista * 0.9);
+          } else {
+            vec3 N = normalize(vec3(-(nh.r - 0.5) * 3.0 - (fine - 0.5) * 0.22, 1.0, -(nh.g - 0.5) * 3.0 - (fine - 0.5) * 0.22));
+            vec3 erba = vec3(0.095, 0.115, 0.048) * (0.6 + 0.8 * fine) * (0.8 + 0.5 * largo);
+            alb = mix(alb, erba, vPista); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), vPista * 0.9));
+            alb *= (0.70 + 0.60 * fine) * (0.82 + 0.36 * largo);
+            float nl = max(dot(N, uSole), 0.0);
+            col = alb * (uColSole * nl * ombra * 0.3183 + uAmb * (0.55 + 0.45 * N.y) + uLampo * 0.3);
+          }
+          if (acqua > 0.0) {
+            float lon = clamp(dist / 9000.0, 0.0, 1.0);
+            vec2 o1 = texture2D(uOnde, vM / 260.0 + uTempo * vec2(0.010, 0.007)).rg - 0.5, o2 = texture2D(uOnde, vM.yx / 1150.0 - uTempo * vec2(0.003, 0.004)).rg - 0.5;
+            vec3 o3 = texture2D(uOnde, vM / 61.0 + uTempo * vec2(-0.02, 0.03)).rgb - 0.5;
+            vec2 s = o1 * mix(0.26, 0.05, lon) + o2 * 0.16 + o3.rg * 0.20 * smoothstep(1400.0, 100.0, dist);
+            vec3 N = normalize(vec3(s.x, 1.0, s.y)); float nv = max(-dot(N, V), 0.02);
+            float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= mix(1.0, 0.62, lon);
+            vec3 R = reflect(V, N); R.y = abs(R.y) + 0.03;
+            float prof = clamp((uMareQ - h) * 7.0, 0.0, 1.0); prof = mix(prof, 1.0, uSoloMare);
+            vec3 fondo = mix(alb * vec3(0.35, 0.78, 0.72), uMare * 3.1416, smoothstep(0.0, 0.42, prof));
+            vec3 m = fondo * (uColSole * max(uSole.y, 0.0) * ombra * 0.3183 + uAmb);
+            vec3 H = normalize(uSole - V); float rug = mix(0.012, 0.05, lon); float nh2 = max(dot(N, H), 0.0);
+            float D = rug / (3.1416 * pow(nh2 * nh2 * (rug - 1.0) + 1.0, 2.0));
+            m = mix(m, cieloDir(normalize(R)) * 0.92, F) + uColSole * ombra * min(D, 24.0) * 0.045 * (0.25 + F);
+            float riva = smoothstep(0.10, 0.0, prof) * smoothstep(0.35, 0.65, o3.b + 0.5 + 0.1 * sin(uTempo + fine * 9.0));
+            m += (uColSole * 0.10 + uAmb) * 0.55 * (riva + smoothstep(0.30, 0.42, o3.b + o1.x * 0.3) * 0.25 * smoothstep(2500.0, 300.0, dist));
+            m += uLampo * 0.02;
+            col = mix(col, m, acqua * (uNotte > 0.5 ? 0.55 : 1.0));
+          }
+          col = conAria(col, V, dist);
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    })
+    this.terra = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.terra.frustumCulled = false; this.terra.renderOrder = 3
+    // mare di nubi: la stessa griglia, mossa da un rumore gonfio
+    this.uN = { uTessera: { value: 9000 }, uRilievo: { value: 420 }, uQuotaT: { value: 1500 }, uCelle: this.u.uCelle, uForza: { value: 1 } }
+    this.matNubi = new THREE.ShaderMaterial({
+      uniforms: { ...U, ...this.uN, uRumori: tex.rumori }, transparent: true, depthWrite: false,
+      vertexShader: /* glsl */`${VERT_GRIGLIA}
+        uniform sampler2D uRumori; varying vec3 vP; varying vec2 vM;
+        float alt(vec2 m){ float a = textureLod(uRumori, m / 23000.0, 2.0).g, b = textureLod(uRumori, m / 9000.0 + 0.3, 2.0).g; return a * 0.65 + b * 0.35; }
+        void main(){ float orlo; vec2 m = posGriglia(orlo); vM = m; vec2 r = m - uScorri;
+          vP = vec3(r.x, (alt(m) - 0.5) * uRilievo * 2.2 - uQuotaT - orlo * 200.0 - dot(r, r) * 7.8e-8, r.y);
+          gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
+      fragmentShader: GLSL_CIELO + /* glsl */`
+        uniform sampler2D uRumori; uniform float uRilievo, uForza, uTempo; varying vec3 vP; varying vec2 vM;
+        float alt(vec2 m){ return texture2D(uRumori, m / 23000.0).g * 0.58 + texture2D(uRumori, m / 9000.0 + 0.3).g * 0.30 + texture2D(uRumori, m / 2900.0).g * 0.12; }
+        void main(){
+          vec3 V = vP - cameraPosition; float dist = length(V); V /= dist;
+          float e = 130.0 + dist * 0.012, h = alt(vM), hx = alt(vM + vec2(e, 0.0)), hz = alt(vM + vec2(0.0, e));
+          vec3 N = normalize(vec3((h - hx) * uRilievo * 3.4 / e, 1.0, (h - hz) * uRilievo * 3.4 / e));
+          float ho = alt(vM + uSole.xz * (420.0 + dist * 0.01));          // ombra portata dalle creste
+          float om = smoothstep(0.10, -0.05, ho - h - uSole.y * 0.10);
+          float nl = clamp(dot(N, uSole) * 0.62 + 0.38, 0.0, 1.0);
+          float cs = max(dot(V, uSole), 0.0), ao = smoothstep(0.30, 0.62, h);
+          vec3 col = uColSole * 0.285 * nl * mix(0.30, 1.0, om) * (0.55 + 0.45 * ao) * (1.0 + 1.1 * pow(cs, 5.0)) + uAmb * (0.50 + 0.55 * ao) + uLampo * 0.4 * ao;
+          float a = smoothstep(0.37, 0.50, h) * uForza * (1.0 - 0.25 * exp(-dist * 0.0004));
+          a *= smoothstep(60.0, 500.0, dist);
+          gl_FragColor = vec4(conAria(col, V, dist), a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    })
+    this.nubi = new THREE.Mesh(this.terra.geometry, this.matNubi); this.nubi.frustumCulled = false; this.nubi.renderOrder = 6; this.nubi.visible = false
+    this.gruppo.add(this.terra, this.nubi)
+    this.livello(livello)
+  }
+  livello(nome) {
+    const [n, a, b] = CELLE[nome]
+    this.terra.geometry.dispose()
+    this.terra.geometry = this.nubi.geometry = griglia(n, a, b)
+    this.u.uCelle.value.set(a, b)
+  }
+  imposta(tr) {
+    const u = this.u
+    u.uTessera.value = tr.tessera; u.uRilievo.value = tr.rilievo; u.uMareQ.value = tr.livelloMare
+    u.uMare.value.setRGB(tr.mare[0], tr.mare[1], tr.mare[2], THREE.LinearSRGBColorSpace); u.uNotte.value = tr.notte ? 1 : 0
+    u.uOmbre.value = tr.notte ? 0 : tr.nubi.coperta * 1.15
+    this.nubi.visible = !!tr.mareNubi
+  }
+  // quota = altezza dell'aereo sul mare o sul fondovalle
+  aggiorna(quota, quotaNubi) { this.u.uQuotaT.value = quota; this.uN.uQuotaT.value = quotaNubi }
+  distruggi() {
+    this.terra.geometry.dispose(); this.mat.dispose(); this.matNubi.dispose()
+    this.u.uTerraC.value.dispose(); this.u.uTerraN.value.dispose()
+  }
+}

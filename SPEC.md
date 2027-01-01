@@ -46,7 +46,7 @@ La TV si collega a tutti i server, il telefono al primo che risponde.
 `fase`: `lobby → intro → volo → (scalo → [voto] → volo)×4 → atterraggio → fine`. Orologio interno `t` in ms, avanzato da `tick(dt)`;
 tutto lo stato è JSON, salvato in `localStorage` ogni secondo: se la TV si ricarica, riparte da lì.
 
-- 5 tratte da 75 s. Tempo per ordine 16, 14, 12, 10, 8 s. Comandi per telefono 4, 4, 5, 5, 6 (massimo 8 in "Chi si butta?").
+- 5 tratte da 85 s. Tempo per ordine 16, 14, 12, 10, 8 s. Comandi per telefono 4, 4, 5, 5, 6 (massimo 8 in "Chi si butta?").
 - Quota 0-100. Ordine giusto: su. Scaduto: giù e si stacca un pezzo. Tocco a caso: giù di poco. Gli effetti sono divisi per il numero di ordini in corso.
 - Ordine: bersaglio altrui 9 volte su 10; mai due sullo stesso comando; mai già soddisfatto; massimo 3 ordini addosso a un solo pilota.
 - Emergenze: 3 s di preavviso + 6 s. Fermano i tempi degli ordini.

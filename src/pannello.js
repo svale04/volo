@@ -1,0 +1,501 @@
+/* Pannello di cabina sul telefono: comandi fotorealistici (strisce di fotogrammi da Blender),
+   un solo schermo senza scorrere, più dita insieme. Interfaccia in SPEC.md. */
+
+const BASE = 'assets/cabina/';
+const TINTE = ['ambra', 'avorio', 'rosso', 'verde'];
+// fotogrammi per striscia, larghezza/altezza del fotogramma, quota del fotogramma occupata dall'oggetto
+const FOGLI = {
+  b: { n: 4, r: 1, pieno: .80 }, l: { n: 5, r: .75, pieno: .90 },
+  m: { n: 7, r: 1, pieno: .90 }, h: { n: 2, r: 1, pieno: .93 },
+};
+const IMMAGINI = ['b-ambra', 'b-avorio', 'b-rosso', 'b-verde', 'l', 'm', 'h', 'spia', 'vite', 'maniglia', 'sugo',
+  'c-binario', 'c-tacca', 'targhetta', 'finestra-0', 'finestra-1', 'usura', 'lamiera', 'display'];
+const TENUTA = 1000;            // ms per i comandi da tenere premuti
+const RITARDO_GIRO = 170;       // ms: la manopola toccata più volte manda solo la posizione finale
+const DET = [0, 1, 2, 3, 4];
+
+const calmo = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const limita = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/* ---------- immagini: tutte decodificate prima del primo tocco ---------- */
+let dispensa = null;
+export function precarica() {
+  if (!dispensa) {
+    const im = {};
+    const attese = IMMAGINI.map((n) => {
+      const i = new Image(); im[n] = i; i.src = BASE + n + '.webp';
+      return (i.decode ? i.decode() : Promise.resolve()).catch(() => {});
+    });
+    dispensa = { im, pronte: Promise.all(attese) };
+  }
+  return dispensa.pronte;
+}
+
+/* ---------- piccoli aiuti ---------- */
+function el(tag, classe, padre, attr) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (attr) for (const k in attr) e.setAttribute(k, attr[k]);
+  if (padre) padre.appendChild(e);
+  return e;
+}
+const px = (e, o) => { for (const k in o) e.style[k] = typeof o[k] === 'number' ? Math.round(o[k] * 2) / 2 + 'px' : o[k]; };
+
+let tela = null;
+function larghezza(testo, corpo) {
+  if (!tela) tela = document.createElement('canvas').getContext('2d');
+  tela.font = '700 ' + corpo + 'px B612, Verdana, sans-serif';
+  return tela.measureText(testo).width;
+}
+
+/* ---------- disposizione ----------
+   Prova tutte le divisioni in righe; tiene quella in cui il comando più sacrificato sta meglio. */
+const LARGO = { c: 4, m: 3, l: 2, h: 1, b: 0 };      // chi si prende volentieri una riga intera
+const TARGA = 30, BORDO = 7;
+function bonta(t, w, h) {
+  const a = h - TARGA - BORDO * 2 - 2, b = w - BORDO * 2;
+  if (a < 30) return -1;
+  if (t === 'b') return Math.min(a, b, 150) / 108;
+  if (t === 'h') return Math.min(a, b, 160) / 118;
+  if (t === 'l') return Math.min(a * .75, b - 92, 105) / 66;
+  if (t === 'm') return Math.min(a, b - 94, 140) / 92;
+  return Math.min((b - 26) / 4 / 40, a / 78, 1.5);
+}
+function disponi(tipi, W, H) {
+  const n = tipi.length, col = W > H * 1.25 ? 4 : 2;
+  const ordine = tipi.map((t, i) => i).sort((a, b) => LARGO[tipi[b]] - LARGO[tipi[a]] || a - b);
+  let meglio = null;
+  const prova = (righe) => {
+    // i comandi larghi vanno nelle righe con meno posti
+    const idx = righe.map((_, i) => i).sort((a, b) => righe[a] - righe[b] || b - a);
+    const conten = righe.map(() => []); let p = 0;
+    idx.forEach((r) => { for (let k = 0; k < righe[r]; k++) conten[r].push(ordine[p++]); });
+    const pesi = conten.map((r) => r.every((i) => tipi[i] === 'c') ? .8 : r.every((i) => tipi[i] === 'b' || tipi[i] === 'h') ? 1 : 1.04);
+    const tot = pesi.reduce((a, b) => a + b, 0);
+    let min = 9, somma = 0;
+    conten.forEach((r, k) => r.forEach((i) => {
+      const q = Math.min(1.35, bonta(tipi[i], W / r.length, H * pesi[k] / tot));
+      min = Math.min(min, q); somma += q;
+    }));
+    const voto = min + .3 * somma / n;
+    if (!meglio || voto > meglio.voto + 1e-6) meglio = { voto, conten, alt: pesi.map((x) => H * x / tot) };
+  };
+  const giro = (righe, resto) => {
+    if (!resto) { prova(righe); return; }
+    for (let k = Math.min(col, resto); k > 0; k--) giro(righe.concat(k), resto - k);
+  };
+  giro([], n);
+  const posti = []; let y = 0;
+  meglio.conten.forEach((r, k) => {
+    // nella riga si torna all'ordine originale: il pannello cambia davvero a ogni giro
+    r.sort((a, b) => a - b).forEach((i, q) => { posti[i] = { x: W / r.length * q, y, w: W / r.length, h: meglio.alt[k] }; });
+    y += meglio.alt[k];
+  });
+  return posti;
+}
+
+/* ================================================================== */
+export function creaPannello(root, opzioni) {
+  const op = opzioni || {};
+  const onValore = op.onValore || (() => {}), onTocco = op.onTocco || (() => {});
+  precarica();
+
+  root.classList.add('pannello');
+  root.textContent = '';
+  const piano = el('div', 'pn-piano', root);
+  const ombra = el('div', 'pn-buio', root, { 'aria-hidden': 'true' });
+  const sugo = el('canvas', 'pn-sugo', root, { 'aria-hidden': 'true' });
+  let celle = [], W = 0, H = 0, bloccato = false, finito = false, sbagliate = null, macchie = null;
+  const attese = { sugo: 0, buio: 0 };
+
+  /* ----- striscia di fotogrammi ----- */
+  function sprite(padre, foglio, n) {
+    const d = el('span', 'pn-sp', padre), i = el('img', 'pn-nastro', d, { alt: '', draggable: 'false' });
+    i.src = BASE + foglio + '.webp'; i.style.width = n * 100 + '%';
+    let ora = 0, giro = 0;
+    const mostra = (k) => { ora = k; i.style.transform = 'translate3d(' + (-k * 100 / n) + '%,0,0)'; };
+    return {
+      el: d, mostra, get ora() { return ora; },
+      ferma() { cancelAnimationFrame(giro); },
+      /* scorre i fotogrammi indicati; il primo è già nello stesso istante del tocco */
+      corri(lista, ms) {
+        cancelAnimationFrame(giro);
+        if (calmo.matches || lista.length < 2) { mostra(lista[lista.length - 1]); return; }
+        mostra(lista[0]);
+        const t0 = performance.now(); let k = 0;
+        const passo = (t) => {
+          const q = Math.min(lista.length - 1, Math.floor((t - t0) / ms) + 1);
+          if (q > k) { k = q; mostra(lista[k]); }
+          if (k < lista.length - 1) giro = requestAnimationFrame(passo);
+        };
+        giro = requestAnimationFrame(passo);
+      },
+    };
+  }
+  const tratto = (a, b) => { const r = []; for (let k = a; k !== b; k += Math.sign(b - a)) r.push(k); r.push(b); return r; };
+  function molla(e, passi, ms) { if (!calmo.matches && e.animate) e.animate(passi, { duration: ms, easing: 'ease-out' }); }
+
+  /* ----- puntatori: ogni comando segue il suo dito ----- */
+  function ascolta(e, c, m) {
+    e.addEventListener('pointerdown', (ev) => {
+      if (bloccato || c.dito != null || (ev.pointerType === 'mouse' && ev.button)) return;
+      ev.preventDefault(); ev.stopPropagation();
+      c.dito = ev.pointerId; c.tocchi = (c.tocchi || 0) + 1;
+      c.molla = () => { c.dito = null; c.molla = null; if (m.annulla) m.annulla(); };
+      try { e.setPointerCapture(ev.pointerId); } catch (x) { /* eventi finti dei test */ }
+      m.giu(ev);
+    });
+    e.addEventListener('pointermove', (ev) => { if (ev.pointerId === c.dito && m.muovi) m.muovi(ev); });
+    const fine = (ev) => {
+      if (ev.pointerId !== c.dito) return;
+      c.dito = null; c.molla = null;
+      if (ev.type === 'pointerup') m.su(ev); else if (m.annulla) m.annulla();
+    };
+    e.addEventListener('pointerup', fine);
+    e.addEventListener('pointercancel', fine);
+    e.addEventListener('lostpointercapture', fine);
+    // tastiera e lettori di schermo: click senza dito
+    e.addEventListener('click', (ev) => { if (!ev.detail && !bloccato && m.tasto) m.tasto(ev); });
+  }
+  const manda = (i, v) => { if (!finito) onValore(i, v); };
+
+  /* ----- i cinque tipi ----- */
+  const TIPI = {
+    b(c, corpo) {
+      const tinta = TINTE[c.tinta];
+      const bt = c.com = el('button', 'pn-com pn-b', corpo, { type: 'button', 'data-i': c.i, 'data-t': 'b' });
+      const s = c.sp = sprite(bt, 'b-' + tinta, FOGLI.b.n); let spento = 0;
+      const premi = () => { clearTimeout(spento); s.corri([1, 2], 34); onTocco('giu'); c.v++; manda(c.i, c.v); };
+      const lascia = (suono) => {
+        s.corri([1, 3], 40); if (suono) onTocco('su');
+        spento = setTimeout(() => s.mostra(0), 420);
+      };
+      ascolta(bt, c, { giu: premi, su: () => lascia(true), annulla: () => lascia(false), tasto: () => { premi(); setTimeout(() => lascia(true), 120); } });
+      c.metti = (v) => { c.v = v; };
+      c.pulisci = () => clearTimeout(spento);
+    },
+
+    h(c, corpo) {
+      const bt = c.com = el('button', 'pn-com pn-h', corpo, { type: 'button', 'data-i': c.i, 'data-t': 'h' });
+      const s = c.sp = sprite(bt, 'h', FOGLI.h.n);
+      const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'pn-giro'); bt.appendChild(svg);
+      const archi = ['pn-giro-letto', 'pn-giro-pieno'].map((k) => {
+        const a = document.createElementNS(ns, 'circle');
+        a.setAttribute('cx', 50); a.setAttribute('cy', 50); a.setAttribute('r', 44.3); a.setAttribute('class', k); svg.appendChild(a); return a;
+      });
+      el('span', 'pn-tieni', bt, { 'aria-hidden': 'true' }).textContent = 'TIENI';
+      const pieno = archi[1], LUNGO = 2 * Math.PI * 44.3; let timer = 0, fatto = false;
+      pieno.style.strokeDasharray = LUNGO; pieno.style.strokeDashoffset = LUNGO;
+      const anello = (q, ms) => { pieno.style.transition = ms ? 'stroke-dashoffset ' + ms + 'ms linear' : 'none'; pieno.style.strokeDashoffset = LUNGO * (1 - q); };
+      const giu = () => {
+        fatto = false; s.corri([1], 30); onTocco('giu'); bt.classList.remove('fatto');
+        anello(0, 0); pieno.getBoundingClientRect(); anello(1, TENUTA);
+        clearTimeout(timer);
+        timer = setTimeout(() => { fatto = true; c.v++; bt.classList.add('fatto'); onTocco('tenuto'); manda(c.i, c.v); }, TENUTA);
+      };
+      const su = (suono) => {
+        clearTimeout(timer); s.corri([0], 30);
+        molla(s.el, [{ transform: 'scale(1.025)' }, { transform: 'none' }], 120);
+        if (suono) onTocco('su');
+        if (fatto) timer = setTimeout(() => { bt.classList.remove('fatto'); anello(0, 0); }, 380); else anello(0, 160);
+      };
+      ascolta(bt, c, { giu, su: () => su(true), annulla: () => su(false), tasto: () => { giu(); setTimeout(() => su(true), TENUTA + 80); } });
+      c.metti = (v) => { c.v = v; };
+      c.pulisci = () => clearTimeout(timer);
+    },
+
+    l(c, corpo) {
+      // primo stato in alto, come la scritta
+      const bt = c.com = el('button', 'pn-com pn-l', corpo, { type: 'button', role: 'switch', 'data-i': c.i, 'data-t': 'l' });
+      const s = c.sp = sprite(bt, 'l', FOGLI.l.n); let y0 = 0, mosso = false;
+      const posa = (v) => (v ? 0 : 4);
+      const segna = () => { c.nomi.forEach((n, k) => n.classList.toggle('attiva', k === c.v)); bt.setAttribute('aria-checked', c.v ? 'true' : 'false'); nomina(c); };
+      const vai = (v) => {
+        if (v === c.v) { s.mostra(posa(v)); return; }
+        c.v = v; s.corri(tratto(s.ora, posa(v)).slice(1), 18); segna();
+        molla(s.el, [{ transform: 'none' }, { transform: 'translateY(' + (v ? 2 : -2) + 'px)', offset: .6 }, { transform: 'none' }], 130);
+        onTocco('scatto'); manda(c.i, v);
+      };
+      ascolta(bt, c, {
+        giu(ev) { y0 = ev.clientY; mosso = false; s.mostra(c.v ? 1 : 3); },
+        muovi(ev) { const d = ev.clientY - y0; if (Math.abs(d) > 14) { mosso = true; y0 = ev.clientY; vai(d > 0 ? 1 : 0); } },
+        su() { if (!mosso) vai(c.v ? 0 : 1); else s.mostra(posa(c.v)); },
+        annulla() { s.mostra(posa(c.v)); },
+        tasto() { vai(c.v ? 0 : 1); },
+      });
+      c.nomi = scritte(c, corpo, (k) => vai(k));
+      c.metti = (v) => { v = v ? 1 : 0; if (v === c.v && s.ora === posa(v)) return; c.v = v; s.corri(tratto(s.ora, posa(v)), 18); segna(); };
+      s.mostra(posa(c.v)); segna();
+    },
+
+    m(c, corpo) {
+      const bt = c.com = el('button', 'pn-com pn-m', corpo, { type: 'button', 'data-i': c.i, 'data-t': 'm' });
+      const s = c.sp = sprite(bt, 'm', FOGLI.m.n); let invio = 0, mandato = c.v, a0 = 0, f0 = 0, mosso = false;
+      const segna = (k) => { c.nomi.forEach((n, q) => { n.classList.toggle('attiva', q === k); n.setAttribute('aria-pressed', q === k ? 'true' : 'false'); }); nomina(c); };
+      const spedisci = () => { clearTimeout(invio); invio = 0; if (mandato !== c.v) { mandato = c.v; manda(c.i, c.v); } };
+      const vai = (v, piano) => {
+        const verso = Math.sign(v * 3 - s.ora) || 1;
+        if (v !== c.v) { onTocco('scatto'); molla(s.el, [{ transform: 'none' }, { transform: 'rotate(' + 3 * verso + 'deg)', offset: .7 }, { transform: 'none' }], 150); }
+        c.v = v; s.corri(tratto(s.ora, v * 3).slice(s.ora === v * 3 ? 0 : 1), 15); segna(v);
+        clearTimeout(invio); if (piano) invio = setTimeout(spedisci, RITARDO_GIRO); else spedisci();
+      };
+      const angolo = (ev) => { const r = bt.getBoundingClientRect(); return Math.atan2(ev.clientY - r.top - r.height / 2, ev.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+      let acc = 0, x0 = 0, y0 = 0, visto = 0;
+      ascolta(bt, c, {
+        giu(ev) { a0 = angolo(ev); f0 = c.v * 3; acc = 0; mosso = false; x0 = ev.clientX; y0 = ev.clientY; visto = c.v; molla(s.el, [{ transform: 'scale(.985)' }, { transform: 'none' }], 110); },
+        muovi(ev) {
+          let d = angolo(ev) - a0; a0 += d; if (d > 180) d -= 360; if (d < -180) d += 360;
+          if (!mosso && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 9) return;
+          mosso = true; acc += d;
+          const f = limita(Math.round(f0 + acc / 15), 0, 6); s.ferma(); s.mostra(f);
+          const k = Math.round(f / 3); if (k !== visto) { visto = k; onTocco('scatto'); segna(k); }
+        },
+        su() { if (!mosso) { vai((c.v + 1) % 3, true); return; } c.v = visto; s.corri(tratto(s.ora, visto * 3), 18); spedisci(); },
+        annulla() { s.corri(tratto(s.ora, c.v * 3), 18); segna(c.v); },
+        tasto() { vai((c.v + 1) % 3, true); },
+      });
+      c.nomi = scritte(c, corpo, (k) => vai(k));
+      c.metti = (v) => { if (invio) return; v = limita(v | 0, 0, 2); mandato = v; if (v === c.v && s.ora === v * 3) return; c.v = v; s.corri(tratto(s.ora, v * 3), 18); segna(v); };
+      c.pulisci = () => clearTimeout(invio);
+      s.mostra(c.v * 3); segna(c.v);
+    },
+
+    c(c, corpo) {
+      const g = c.com = el('div', 'pn-com pn-c', corpo, { role: 'slider', tabindex: '0', 'data-i': c.i, 'data-t': 'c', 'aria-valuemin': 0, 'aria-valuemax': 4 });
+      c.binario = el('span', 'pn-binario', g);
+      c.numeri = DET.map((k) => { const t = el('span', 'pn-det', g, { 'data-i': c.i, 'data-det': k }); el('i', 'pn-tacca', t); el('span', '', el('b', '', t)).textContent = k; return t; });
+      c.maniglia = el('span', 'pn-maniglia', g);
+      const s = c.sp = sprite(c.maniglia, 'maniglia', 3); s.mostra(c.i % 3);
+      let base = 0, visto = c.v, scarto = 0;
+      const sposta = (q, ms) => {
+        c.maniglia.style.transition = ms && !calmo.matches ? 'transform ' + ms + 'ms cubic-bezier(.3,1.5,.55,1)' : 'none';
+        c.maniglia.style.transform = 'translate3d(' + (q * c.passo) + 'px,0,0)';
+      };
+      const segna = (k) => { c.numeri.forEach((n, q) => n.classList.toggle('attiva', q === k)); g.setAttribute('aria-valuenow', k); };
+      const dove = (ev) => (ev.clientX - base) / c.passo;
+      const guarda = (k) => { if (k !== visto) { visto = k; onTocco('scatto'); segna(k); } };
+      const vai = (v) => { guarda(v); sposta(v, 120); if (v !== c.v) { c.v = v; manda(c.i, v); } };
+      ascolta(g, c, {
+        giu(ev) {
+          base = g.getBoundingClientRect().left + c.inizio; visto = c.v;
+          const q = dove(ev); scarto = Math.abs(q - c.v) < .5 ? c.v - q : 0;   // presa sulla maniglia: non salta
+          g.classList.add('preso'); const k = limita(Math.round(q + scarto), 0, 4);
+          onTocco('giu'); if (k !== c.v) { guarda(k); sposta(k, 90); }
+        },
+        muovi(ev) {
+          const q = limita(dove(ev) + scarto, 0, 4), k = Math.round(q), f = q - k;
+          sposta(k + Math.sign(f) * Math.pow(Math.abs(f) * 2, 2.2) / 2, 0); guarda(k);      // calamita sulle tacche
+        },
+        su() { g.classList.remove('preso'); vai(visto); onTocco('su'); },
+        annulla() { g.classList.remove('preso'); guarda(c.v); sposta(c.v, 120); },
+      });
+      g.addEventListener('keydown', (ev) => {
+        const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
+        if (d && !bloccato) { ev.preventDefault(); visto = c.v; vai(limita(c.v + d, 0, 4)); }
+      });
+      c.metti = (v) => { v = limita(v | 0, 0, 4); c.v = visto = v; segna(v); sposta(v, 120); };
+      c.ferma = () => sposta(c.v, 0);
+      segna(c.v);
+    },
+  };
+
+  /* nomi delle posizioni: finestrelle che si accendono, e si possono toccare */
+  function scritte(c, corpo, vai) {
+    const box = el('div', 'pn-nomi', corpo); c.box = box;
+    return (c.s || []).map((testo, k) => {
+      const n = el('button', 'pn-nome', box, { type: 'button' });
+      if (c.t === 'm') { n.setAttribute('data-i', c.i); n.setAttribute('data-pos', k); } else n.setAttribute('data-stato', k);
+      el('span', '', n).textContent = testo; n.setAttribute('aria-label', c.k + ': ' + testo);
+      n.addEventListener('pointerdown', (ev) => { if (bloccato || c.dito != null) return; ev.preventDefault(); ev.stopPropagation(); vai(k); });
+      n.addEventListener('click', (ev) => { if (!ev.detail && !bloccato) vai(k); });
+      return n;
+    });
+  }
+  function nomina(c) { if (c.com) c.com.setAttribute('aria-label', c.scritta + (c.s ? ': ' + c.s[c.v] : '')); }
+
+  /* ----- targhette ----- */
+  function scrivi(c, testo, scossa) {
+    if (c.scritta === testo && !scossa) return;
+    c.scritta = testo; clearInterval(c.glitch);
+    const t = c.targa.firstChild, su = testo.toUpperCase();
+    nomina(c);
+    if (!scossa || calmo.matches) { t.textContent = su; return; }
+    // passaggio disturbato ma breve: poche lettere impazzite, poi la scritta nuova resta ferma
+    const segni = 'AEIORSTNL#%/=-'; let k = 0;
+    c.targa.classList.remove('disturbo'); c.targa.getBoundingClientRect(); c.targa.classList.add('disturbo');
+    c.glitch = setInterval(() => {
+      k++;
+      if (k > 6) { clearInterval(c.glitch); t.textContent = su; c.targa.classList.remove('disturbo'); return; }
+      t.textContent = su.replace(/\S/g, (x, q) => (q < su.length * k / 7 ? x : segni[(Math.random() * segni.length) | 0]));
+    }, 48);
+  }
+  function corpoTarghe() {
+    // un solo corpo per tutto il pannello: sembra inciso dalla stessa macchina
+    let corpo = 19;
+    celle.forEach((c) => { const posto = c.lt - 20; [c.k, c.scritta].forEach((k) => { while (corpo > 15 && larghezza(k.toUpperCase(), corpo) * 1.03 > posto) corpo -= .5; }); });
+    celle.forEach((c) => {
+      const q = larghezza(c.scritta.toUpperCase(), corpo) * 1.03;
+      c.targa.style.fontSize = corpo + 'px';
+      c.targa.firstChild.style.transform = q > c.lt - 12 ? 'scaleX(' + ((c.lt - 12) / q).toFixed(3) + ')' : '';
+    });
+  }
+
+  /* ----- misure ----- */
+  function impagina() {
+    W = root.clientWidth; H = root.clientHeight;
+    if (!W || !H || !celle.length) return;
+    const posti = disponi(celle.map((c) => c.t), W, H);
+    celle.forEach((c, i) => {
+      const p = posti[i], b = BORDO, w = p.w - b * 2, sopra = b + TARGA + 2, h = p.h - sopra - b;
+      px(c.el, { left: p.x, top: p.y, width: p.w, height: p.h });
+      c.lt = Math.min(w - 34, 216); px(c.targa, { width: c.lt, marginLeft: -c.lt / 2 });
+      px(c.corpo, { left: b, top: sopra, width: w, height: h });
+      c.centro = { x: p.x + p.w / 2, y: p.y + b + TARGA / 2, w: p.w };
+      const f = FOGLI[c.t];
+      if (c.t === 'c') {
+        const hn = h > 104 ? 32 : 26, u = Math.min((h - hn) / 3.3, 30, (w - 10) / 9), hb = 2.6 * u, hm = 3.7 * u, tot = Math.min(h, hm * .94 + hn), y0 = (h - tot) / 2;
+        px(c.com, { left: 0, top: 0, width: w, height: h });
+        const yb = y0 + (hm * .94 - hb) / 2 - 1;
+        px(c.binario, { top: yb, height: hb }); c.binario.style.borderWidth = '0 ' + Math.round(1.9 * u) + 'px';
+        c.inizio = 1.72 * u; c.passo = (w - c.inizio * 2) / 4;
+        px(c.maniglia, { left: c.inizio - 1.3 * u, top: y0 - hm * .03, width: 2.6 * u, height: hm });
+        c.numeri.forEach((n, k) => {
+          px(n, { left: c.inizio + (k - .5) * c.passo, width: c.passo, top: 0, height: h });
+          px(n.firstChild, { top: yb + 1.72 * u, width: .5 * u, height: .7 * u, marginLeft: -.25 * u });
+          px(n.lastChild, { top: y0 + tot - hn, height: hn, lineHeight: hn - 2 + 'px', fontSize: hn > 26 ? 22 : 18 });
+        });
+        c.ferma();
+        return;
+      }
+      let lato, sx;       // altezza visibile dell'oggetto, centro orizzontale
+      if (c.s) {
+        // le finestrelle stanno a destra; quanto basta alla scritta più lunga
+        const corpo = w > 230 ? 18 : 14.5, testo = Math.max.apply(null, c.s.map((t) => larghezza(t, corpo)));
+        let ln = Math.min(testo + 18, w > 230 ? w * .5 : w * .58); const aria = w > 230 ? 16 : 5;
+        const quanti = c.s.length, max = c.t === 'l' ? 185 : 150;
+        lato = Math.min(h, max, (w - ln - aria) / (c.t === 'l' ? .72 : 1));
+        const lo = lato * (c.t === 'l' ? .72 : 1), tot = lo + aria + ln, x0 = Math.max(0, (w - tot) / 2);
+        sx = x0 + lo / 2;
+        const hc = Math.min(h, Math.max(lato, quanti * 44)), passo = hc / quanti, hf = Math.min(passo - 4, w > 230 ? 46 : 40);
+        px(c.box, { left: w - x0 - ln, top: (h - hc) / 2, width: ln, height: hc });
+        c.nomi.forEach((n, k) => {
+          px(n, { top: passo * k, height: passo, fontSize: corpo });
+          px(n.firstChild, { height: hf, lineHeight: hf + 'px', marginTop: -hf / 2 });
+          const q = larghezza(c.s[k], corpo); n.firstChild.style.letterSpacing = q > ln - 12 ? ((ln - 12 - q) / c.s[k].length).toFixed(2) + 'px' : '';
+        });
+      } else { lato = Math.min(h, w, c.t === 'h' ? 172 : 148); sx = w / 2; }
+      const hs = lato / f.pieno, ws = hs * f.r;
+      px(c.com, { left: sx - ws / 2, top: h / 2 - hs / 2, width: ws, height: hs });
+    });
+    corpoTarghe();
+    if (macchie) spargi(true);
+  }
+
+  /* ----- sugo: macchie vere sulle targhette, si tolgono strofinando ----- */
+  let pennello = null; const strofina = {};
+  function spargi() {
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    sugo.width = Math.round(W * d); sugo.height = Math.round(H * d);
+    pennello = sugo.getContext('2d'); pennello.scale(d, d);
+    const im = dispensa.im.sugo; if (!im.naturalWidth) return;
+    const lw = im.naturalWidth / 4, lh = im.naturalHeight;
+    celle.forEach((c, i) => {
+      const m = macchie[i % macchie.length], larg = Math.min(300, Math.max(c.lt * 1.42, 190)), alt = larg * lh / lw * 1.12;
+      pennello.save(); pennello.translate(c.centro.x + m.x, c.centro.y + 3 + m.y); pennello.rotate(m.a);
+      pennello.drawImage(im, m.k * lw, 0, lw, lh, -larg / 2, -alt / 2, larg, alt); pennello.restore();
+    });
+  }
+  function passata(ev) {
+    if (!macchie || !pennello) return;
+    const r = root.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, p = strofina[ev.pointerId];
+    if (ev.type === 'pointerdown') strofina[ev.pointerId] = { x, y };
+    if (!p && ev.type !== 'pointerdown') return;
+    const q = p || { x: x - .1, y };
+    pennello.save(); pennello.globalCompositeOperation = 'destination-out'; pennello.lineCap = 'round';
+    // tre passate concentriche: bordo sbavato, centro pulito
+    [[46, .22], [34, .45], [22, .9]].forEach((z) => { pennello.globalAlpha = z[1]; pennello.lineWidth = z[0]; pennello.beginPath(); pennello.moveTo(q.x, q.y); pennello.lineTo(x, y); pennello.stroke(); });
+    pennello.restore();
+    if (strofina[ev.pointerId]) { strofina[ev.pointerId].x = x; strofina[ev.pointerId].y = y; }
+  }
+  const mollaDito = (ev) => { delete strofina[ev.pointerId]; };
+
+  function gag(tipo, ms) {
+    if (!tipo) { togli('sugo'); togli('buio'); return; }
+    clearTimeout(attese[tipo]);
+    if (tipo === 'sugo') {
+      const caso = (a) => (Math.random() * 2 - 1) * a;
+      macchie = celle.map((c, i) => ({ k: i % 4, x: caso(7), y: caso(3), a: caso(.09) + (i % 3 === 2 ? Math.PI : 0) }));
+      if (!macchie.length) macchie = null;
+      precarica().then(() => { if (macchie && !finito) { spargi(); sugo.classList.add('vivo'); } });
+    } else if (tipo === 'buio') { root.classList.remove('riaccende'); root.classList.add('buio'); } else return;
+    attese[tipo] = setTimeout(() => togli(tipo), ms || 8000);
+  }
+  function togli(tipo) {
+    clearTimeout(attese[tipo]);
+    if (tipo === 'sugo') {
+      if (!macchie) return;
+      macchie = null; sugo.classList.remove('vivo');
+    } else if (root.classList.contains('buio')) {
+      root.classList.remove('buio'); root.classList.add('riaccende');
+      attese.buio = setTimeout(() => root.classList.remove('riaccende'), 700);
+    }
+  }
+
+  /* ----- interfaccia ----- */
+  function comandi(lista) {
+    celle.forEach((c) => { clearInterval(c.glitch); if (c.sp) c.sp.ferma(); if (c.pulisci) c.pulisci(); });
+    sbagliate = null; if (macchie) togli('sugo');
+    piano.textContent = ''; let nb = 0;
+    const spost = lista.reduce((a, c) => a + c.k.length, 0);
+    celle = lista.slice(0, 8).map((d, i) => {
+      const c = { i, t: d.t, k: d.k, s: d.t === 'l' || d.t === 'm' ? d.s : null, v: d.v | 0, dito: null, passo: 1, inizio: 0, lt: 120 };
+      if (d.t === 'b') c.tinta = (spost + nb++) % TINTE.length;
+      c.el = el('div', 'pn-cella', piano, { 'data-tipo': d.t });
+      el('span', 'pn-usura', c.el);
+      for (let q = 0; q < 4; q++) { const s = el('i', 'pn-vite pn-vite' + q, c.el); s.style.backgroundPosition = ((i * 3 + q * 5) % 3) * 50 + '% 0'; }
+      c.targa = el('div', 'pn-targa', c.el); el('span', '', c.targa);
+      c.corpo = el('div', 'pn-corpo', c.el);
+      TIPI[d.t](c, c.corpo); scrivi(c, d.k); return c;
+    });
+    impagina();
+    molla(piano, [{ opacity: .0 }, { opacity: 1 }], 140);
+  }
+  function valori(v) { celle.forEach((c, i) => { if (v && v[i] != null && c.dito == null) c.metti(v[i]); }); }
+  function etichette(k) {
+    const testo = k ? k.join('|') : null; if (testo === sbagliate) return;
+    sbagliate = testo;
+    celle.forEach((c, i) => { const n = (k && k[i]) || c.k; if (n !== c.scritta) scrivi(c, n, true); });
+    corpoTarghe();
+  }
+  function blocca(si) {
+    si = !!si; if (si === bloccato) return; bloccato = si;
+    root.classList.toggle('bloccato', si); root.setAttribute('aria-disabled', si ? 'true' : 'false');
+    if (si) celle.forEach((c) => { if (c.molla) c.molla(); });
+  }
+
+  /* niente zoom, menù, selezione o scorrimento sul pannello */
+  const ferma = (ev) => { if (ev.cancelable) ev.preventDefault(); };
+  const FERMI = ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'dblclick', 'touchstart', 'touchmove'];
+  FERMI.forEach((n) => root.addEventListener(n, ferma, { passive: false }));
+  ['pointerdown', 'pointermove'].forEach((n) => root.addEventListener(n, passata, true));
+  ['pointerup', 'pointercancel'].forEach((n) => root.addEventListener(n, mollaDito, true));
+
+  let oss = null;
+  const rifai = () => { if (root.clientWidth !== W || root.clientHeight !== H) impagina(); };
+  if (typeof ResizeObserver === 'function') { oss = new ResizeObserver(rifai); oss.observe(root); } else window.addEventListener('resize', rifai);
+  if (document.fonts && document.fonts.ready) { document.fonts.load('700 16px B612').then(() => { if (!finito) impagina(); }, () => {}); }
+
+  return {
+    comandi, valori, etichette, gag, blocca,
+    distruggi() {
+      finito = true; clearTimeout(attese.sugo); clearTimeout(attese.buio);
+      celle.forEach((c) => { clearInterval(c.glitch); c.sp.ferma(); if (c.pulisci) c.pulisci(); });
+      if (oss) oss.disconnect(); else window.removeEventListener('resize', rifai);
+      FERMI.forEach((n) => root.removeEventListener(n, ferma));
+      ['pointerdown', 'pointermove'].forEach((n) => root.removeEventListener(n, passata, true));
+      ['pointerup', 'pointercancel'].forEach((n) => root.removeEventListener(n, mollaDito, true));
+      root.textContent = ''; root.classList.remove('pannello', 'bloccato', 'buio', 'riaccende'); celle = [];
+    },
+  };
+}
