@@ -112,7 +112,7 @@ function piante() { // boschi fuori dalla recinzione e filari lungo la strada
   for (let i = 0; i < 64; i++) { giu(-246 - caso(i) * 5, 80 - i * 44 - caso(i + 9) * 16, 8 + caso(i + 3) * 6); if (i % 2) giu(446 + caso(i) * 6, 100 - i * 44 - caso(i + 5) * 16, 8 + caso(i + 7) * 7) }
   for (let i = 0; i < 46; i++) giu(-420 + i * 19 + caso(i) * 9, -2815 - caso(i + 2) * 55, 11 + caso(i + 4) * 8)
   for (let i = A.length - 1; i > 0; i--) { const j = caso(i + 700) * (i + 1) | 0; [A[i], A[j]] = [A[j], A[i]] }      // in ordine sparso: il livello basso ne disegna meno, ma ovunque
-  return new Float32Array(A.flat())
+  return new Float32Array([].concat(...A))
 }
 
 const ALBERO = /* glsl */`attribute vec4 aT; vec3 albero(vec3 p){ float a = aT.w * 6.2832, c = cos(a), s = sin(a); p.xz = mat2(c, s, -s, c) * p.xz; return p * aT.z * vec3(1.10 + 0.5 * fract(aT.w * 9.1), 0.80 + 0.35 * fract(aT.w * 5.7), 1.2) + vec3(aT.x, -0.8, aT.y); }`

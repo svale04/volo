@@ -16,7 +16,7 @@ export async function creaScena({ canvas, prima = 'lobby', base = 'assets/film/'
   const pronte = new Map();
   function prendi(n) {
     if (!cassa.has(n)) {
-      const c = window.AbortController ? new AbortController() : null, t = setTimeout(() => c && c.abort(), 45000);
+      const c = window.AbortController ? new AbortController() : null, t = setTimeout(() => c && c.abort(), 150000);
       cassa.set(n, fetch(base + n + '.mp4', c ? { signal: c.signal } : {}).then(r => { if (!r.ok) throw new Error(n + ': ' + r.status); return r.arrayBuffer(); }).then(d => { clearTimeout(t); if (cassa.has(n)) pronte.set(n, d); return d; }).catch(e => { clearTimeout(t); cassa.delete(n); throw e; }));
     }
     return cassa.get(n);

@@ -46,10 +46,16 @@ function ingresso() {
   $('form').onsubmit = e => { e.preventDefault(); T.n = $('#nome').value.trim().slice(0, 12) || 'Passeggero'; LS.set('nome', T.n); LS.set('faccia', T.e); chiediSensori(); accendi(1); sveglio(); if (document.activeElement) document.activeElement.blur(); try { sessionStorage.setItem('vs.dentro', codice); } catch (x) {} entra(); };
 }
 function entra() {
+  if (canale) canale.postMessage(1);
   T.dentro = true; T.entrato = Date.now(); cabina(); mostra();
-  rete = reteTelefono(codice, id, { onTutti(o) { T.all = o; T.sent = Date.now(); if (o.ph === 'chiuso') { T.mio = null; } suTutti(); mostra(); }, onMio(o) { T.sent = Date.now(); suMio(o); mostra(); }, onStato(ok) { T.ok = ok; if (!ok) T.giu = T.giu || Date.now(); else T.giu = 0; mostra(); } });
-  manda(); setInterval(() => { rete.battito(); mostra(); }, 5000);
+  rete = reteTelefono(codice, id, { onTutti(o) { if (o.w && o.w !== VERSIONE && o.ph === 'lobby') aggiorna(o.w); T.all = o; T.sent = Date.now(); if (o.ph === 'chiuso') { T.mio = null; } suTutti(); mostra(); }, onMio(o) { T.sent = Date.now(); suMio(o); mostra(); }, onStato(ok) { T.ok = ok; if (!ok) T.giu = T.giu || Date.now(); else T.giu = 0; mostra(); } });
+  manda(); setInterval(() => { if (rete) { rete.battito(); mostra(); } }, 5000);
 }
+/* TV e telefono devono avere gli stessi comandi: se il gioco è stato aggiornato, la pagina si ricarica una volta sola */
+function aggiorna(w) { try { if (sessionStorage.getItem('vs.vers') === w) return; sessionStorage.setItem('vs.vers', w); location.reload(); } catch (e) {} }
+/* stesso telefono, due schede: vale l'ultima in cui si è entrati */
+const canale = window.BroadcastChannel && codiceValido(codice) ? new BroadcastChannel('vs104-' + codice + id) : null;
+if (canale) canale.onmessage = () => { if (!rete) return; rete.molla(); rete = null; T.dentro = false; foglio('doppia', '<h2>Sei in un’altra scheda</h2><p>Il gioco è aperto due volte su questo telefono. Chiudi questa pagina e continua nell’altra.</p>'); };
 let lock = null;
 function sveglio() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {}); } catch (e) {} }
 let nascosto = 0;
@@ -248,5 +254,5 @@ addEventListener('resize', () => { const p = $('.display p'); if (p) adatta(p); 
 ingresso();
 /* pagina ricaricata a metà partita: si rientra subito (i sensori si riaccendono al primo tocco se serve) */
 let gia = ''; try { gia = sessionStorage.getItem('vs.dentro') || ''; } catch (e) {}
-if (gia && gia === codice && T.n) { entra(); const c = () => { document.removeEventListener('pointerup', c); chiediSensori(); }; document.addEventListener('pointerup', c); if (!(window.DeviceMotionEvent && DeviceMotionEvent.requestPermission)) chiediSensori(); }
+if (gia && gia === codice && T.n) { entra(); const c = () => { document.removeEventListener('click', c, true); chiediSensori(); }; document.addEventListener('click', c, true); if (!(window.DeviceMotionEvent && DeviceMotionEvent.requestPermission)) chiediSensori(); }
 window.__tel = T;

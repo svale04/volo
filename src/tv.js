@@ -26,32 +26,40 @@ function misura() {
 /* ---------- stato e salvataggio ---------- */
 let salvato = LS.get('stato', null), codice = LS.get('codice', '');
 if (!codiceValido(codice)) { codice = codiceNuovo(); LS.set('codice', codice); salvato = null; }
-const vecchio = salvato && salvato.v === 1 && Date.now() - salvato.quando < 3 * 3600e3;
+const vecchio = salvato && salvato.v === VERSIONE && Date.now() - salvato.quando < 3 * 3600e3;
 const S = vecchio ? salvato.S : statoIniziale(Math.random() * 4294967296);
 const ripreso = vecchio && S.fase !== 'lobby' && S.fase !== 'fine';
 const M = creaMotore(S, suEvento);
 S.diff = opz.diff; M.ferma(false); if (vecchio) S.k += 1000;     /* mai due volte la stessa chiave dopo un ricaricamento */
 let sporco = true;
-function salva() { LS.set('stato', { v: 1, quando: Date.now(), S }); }
+function salva() { LS.set('stato', { v: VERSIONE, quando: Date.now(), S }); }
 
 /* ---------- telefoni ---------- */
 const sentito = {}; Object.keys(S.P).forEach(id => { sentito[id] = Date.now(); });
 const pulito = s => String(s === undefined ? '' : s).replace(/[\u0000-\u001f\u200b\u200c\u200e\u200f\u202a-\u202e]/g, '').trim();
 function faccia(e) { e = pulito(e); return e && e.length <= 14 && !/[<>&"'\w]/.test(e) ? e : '😎'; }
-function suTelefono(id, o) {
+function suTelefono(id, o, ripetuto, conservato) {
+  if (fuori) return;
   sentito[id] = Date.now();
+  if (o === undefined && !S.P[id] && ripetuto && !ripetuto.z) o = ripetuto;      /* era rimasto a terra con l'aereo pieno: ora forse c'è posto */
   if (o === undefined) { if (S.P[id] && !S.P[id].on && !dorme[id]) M.presenza(id, true); return; }
   if (o === null) { if (S.fase === 'lobby') M.togli(id); else M.presenza(id, false); sporco = true; return; }
   if (o.z) { dorme[id] = 1; M.presenza(id, false); return; }
-  if (Date.now() - o.ts > 6 * 3600e3) return;                 /* resto di una serata vecchia */
+  if (conservato && Date.now() - o.ts > 6 * 3600e3) return;                 /* resto di una serata vecchia */
   delete dorme[id];
   const p = M.aggiungi(id, Array.from(pulito(o.n)).slice(0, 12).join('') || 'Passeggero', faccia(o.e)); if (!p) return;
   M.presenza(id, true); M.riceve(id, o); sporco = true; pubblica();
 }
 const dorme = {};
-let nServer = 0;
-const rete = window.mqtt ? reteTV(codice, { onTelefono: suTelefono, onStato(n) { nServer = n; sporco = true; } }) : null;
-function pubblica() { if (!rete) return; M.tutti().forEach(p => rete.uno(p.id, M.perUno(p))); rete.tutti(M.perTutti()); }
+let nServer = 0, fuori = false;
+const rete = window.mqtt ? reteTV(codice, { onTelefono: suTelefono, onStato(n) { if (n && !nServer) { const t = Date.now(); Object.keys(sentito).forEach(id => { sentito[id] = t; }); } nServer = n; sporco = true; } }) : null;
+function pubblica() { if (!rete) return; M.tutti().forEach(p => rete.uno(p.id, M.perUno(p))); rete.tutti(Object.assign(M.perTutti(), { w: VERSIONE })); }
+const isolata = () => !!rete && !nServer;      /* la TV ha perso la rete: il volo si ferma, non è colpa dei telefoni */
+/* due schede sulla stessa TV comanderebbero in due: vince l'ultima aperta */
+if (window.BroadcastChannel) {
+  const canale = new BroadcastChannel('vs104-tv-' + codice); canale.postMessage(1);
+  canale.onmessage = () => { if (fuori) return; fuori = true; clearInterval(battito); if (rete) rete.molla(); if (scena) scena.distruggi(); scena = null; inCarico++; motori({ acceso: false }); cambiaVista('doppia'); tv.innerHTML = '<section class="pieno-schermo cartello"><h2>Il gioco è aperto in un’altra scheda</h2><p class="sotto">Continua lì, oppure riprendi da questa.</p><div class="azioni"><button class="btn forte" id="qui">Riprendi qui</button></div></section>'; $('#qui').focus(); };
+}
 
 /* ---------- scena ---------- */
 let scena = null, livello = '', inCarico = 0, ripiego = '', riprovato = 0, fermaSu = false;      /* ripiego: solo per adesso, non si salva */
@@ -70,7 +78,7 @@ async function montaScena() {
   const onLivello = l => { if (giro !== inCarico) return; if (l === 'lento') { opz.lenta = Date.now(); salvaOpz(); montaScena(); return; } if (l === 'perso') { ripiego = 'film'; montaScena(); return; } livello = l; };
   if (qual !== 'niente' && qual !== 'film') {
     try {
-      if (!window.VoloScena) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'app/scena.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+      if (!window.VoloScena) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'app/scena.js?v=' + VERSIONE; s.onload = ok; s.onerror = no; document.head.append(s); });
       const s = await window.VoloScena.creaScena({ canvas, qualita: qual, base: 'assets/volo/', onLivello });
       return pronta(s);
     } catch (e) { console.warn('Niente 3D, uso i filmati:', e && e.message); if (giro !== inCarico) return; try { return await filmato(); } catch (x) { console.warn('Niente filmati:', x && x.message); if (giro !== inCarico) return; } }
@@ -187,7 +195,7 @@ function hud() {
   metti($('.rotta b'), atterra ? 'Atterraggio' : S.allen ? `Prova ${S.tratta + 1} di 2` : `${S.tratta + 1} di 5. ${TRATTA[S.tratta].nome}`);
   const su = M.aBordo().length; metti($('.rotta span'), S.pausa ? '' : S.modo === 'insieme' ? '' : `A bordo: ${su}`);
   metti($('.assenti'), M.tutti().filter(p => !p.on && p.st !== 's').map(p => `<div>${di(p)} non risponde</div>`).join(''));
-  metti($('.assenti'), S.pausa ? '<div class="grande">Tutto fermo: nessun telefono a bordo. Sbloccatene uno.</div>' : $('.assenti').__h || '');
+  metti($('.assenti'), isolata() ? '<div class="grande">La TV non ha rete: volo fermo, mi ricollego da sola.</div>' : S.pausa ? '<div class="grande">Tutto fermo: nessun telefono a bordo. Sbloccatene uno.</div>' : $('.assenti').__h || '');
   /* atterraggio */
   const C = $('.corridoio'); C.hidden = !atterra;
   if (atterra) {
@@ -278,7 +286,7 @@ function chiudiCassetto() { const c = $('.cassetto'); if (c) { c.remove(); M.fer
 
 /* ---------- comandi della TV: mouse, frecce, invio ---------- */
 document.addEventListener('click', e => {
-  accendi(opz.vol); const b = e.target.closest('button'); if (!b) { if (!$('.cassetto') && S.fase !== 'lobby' && S.fase !== 'fine') cassetto(); return; }
+  accendi(opz.vol); const b = e.target.closest('button'); if (fuori) { if (b) location.reload(); return; } if (!b) { if (!$('.cassetto') && (S.fase === 'intro' || S.fase === 'scalo' || S.fase === 'esito')) { if (S.ft > 1200) { M.avanti(); pubblica(); } } else if (!$('.cassetto') && S.fase !== 'lobby' && S.fase !== 'fine') cassetto(); return; }
   if (b.dataset.modo) { opz.modo = b.dataset.modo; salvaOpz(); sporco = true; }
   if (b.id === 'via') { chiediSveglia(); M.inizia(opz.modo); pubblica(); }
   if (b.id === 'imp') cassetto();
@@ -287,7 +295,7 @@ document.addEventListener('click', e => {
   if (b.id === 'cambia') { M.lobby(); pubblica(); }
 });
 addEventListener('keydown', e => {
-  const k = e.key, casss = $('.cassetto');
+  const k = e.key || '', casss = $('.cassetto'); if (fuori) return;
   if (k === 'Escape' || k === 'GoBack' || k === 'Backspace') { if (casss) chiudiCassetto(); else cassetto(); e.preventDefault(); return; }
   if (k.toLowerCase() === 'g' && !casss) { opz.qual = opz.qual === 'film' ? 'auto' : 'film'; opz.lenta = 0; ripiego = ''; salvaOpz(); montaScena(); return; }
   if (k === 'Enter' || k === ' ') { accendi(opz.vol); if (!casss && !(document.activeElement && document.activeElement.tagName === 'BUTTON') && (S.fase === 'intro' || S.fase === 'scalo' || S.fase === 'esito')) { M.avanti(); pubblica(); } return; }
@@ -304,20 +312,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ch
 addEventListener('online', () => rete && rete.sveglia());
 
 /* ---------- orologio ---------- */
-let prima = performance.now(), nSalva = 0;
+let prima = performance.now(), nSalva = 0, battito = 0;
 const vel = /^localhost|^127/.test(location.hostname) ? +q.get('vel') || 1 : 1;     /* solo prove: tempo accelerato */
 function giro() {
   const ora = performance.now(), dt = ora - prima; prima = ora;
   const adesso = Date.now();
-  M.tutti().forEach(p => { if (p.on && adesso - (sentito[p.id] || 0) > 13000) { M.presenza(p.id, false); sporco = true; } });
+  M.tutti().forEach(p => { if (p.on && !isolata() && adesso - (sentito[p.id] || 0) > 13000) { M.presenza(p.id, false); sporco = true; } });
   if (S.fase === 'lobby') M.tutti().forEach(p => { if (!p.on && adesso - (sentito[p.id] || 0) > 60000) { M.togli(p.id); if (rete) rete.dimentica(p.id); } });
-  M.tick(dt * vel); pubblica(); aggiornaScena(); disegna();
+  if (!isolata() || S.fase === 'lobby') M.tick(dt * vel); pubblica(); aggiornaScena(); disegna();
   const em = S.em && !S.em.fa ? S.em : null;
   motori({ acceso: S.fase !== 'fine', quota: S.quota / 100, danno: S.danno, spento: em && em.t === 'motore' });
   if (S.fase !== 'lobby' && ++nSalva % 10 === 0) salva();
 }
 misura(); addEventListener('resize', misura);
-giro(); setInterval(giro, 100);
+giro(); battito = setInterval(giro, 100);
 montaScena().then(misura);
 chiediSveglia();
 if (ripreso) setTimeout(() => radio('<b>La TV si è ricaricata.</b> Il volo riprende da dov’era.', 'bene', 4000), 300);

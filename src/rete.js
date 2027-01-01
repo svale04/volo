@@ -18,11 +18,12 @@ const rid = n => Math.random().toString(36).slice(2, 2 + n);
 function apri(url, base, ascolta, mio, onMsg, onStato) {
   const c = window.mqtt.connect(url, {
     clientId: 'vs104_' + rid(8) + rid(4), clean: true, keepalive: 20, reconnectPeriod: 1200, connectTimeout: 8000,
-    will: mio ? { topic: base + mio, payload: '', retain: true, qos: 1 } : undefined,
+    will: { topic: base + mio, payload: '', retain: true, qos: 1 },      /* se uno sparisce, sul server non resta niente di suo */
   });
   c.on('connect', () => { c.subscribe(ascolta.map(x => base + x), { qos: 1 }); onStato(true, c); });
   ['reconnect', 'offline', 'close', 'error'].forEach(ev => c.on(ev, () => onStato(false, c)));
-  c.on('message', (t, buf) => { const s = buf.toString(); if (s.length > LUNGO) return; let o = null; if (s) { try { o = JSON.parse(s); } catch (e) { return; } if (!o || typeof o !== 'object') return; } onMsg(url, t.slice(base.length), o, s); });
+  c.on('message', (t, buf, pk) => { const s = buf.toString(); if (s.length > LUNGO) return; let o = null; if (s) { try { o = JSON.parse(s); } catch (e) { return; } if (!o || typeof o !== 'object') return; } /* un'eccezione qui fermerebbe la lettura di tutti i messaggi dopo */
+    try { onMsg(url, t.slice(base.length), o, s, !!(pk && pk.retain)); } catch (e) { console.warn('Messaggio scartato', t, e && e.message); } });
   return c;
 }
 /* Al risveglio il collegamento può essere morto senza saperlo: si chiude e si rifà subito */
@@ -50,18 +51,21 @@ export function reteTV(codice, { onTelefono, onStato }) {
   const base = PREFISSO + codice + '/', visti = new Map();       /* pid -> Map(server -> messaggio) */
   const pub = (canale, testo, solo) => link.forEach(c => { if (c.connected && (!solo || solo === c)) c.publish(base + canale, testo, { retain: true, qos: 1 }); });
   const m = mittente(pub);
-  const onMsg = (url, t, o, s) => {
+  const testo = x => x === undefined || typeof x === 'string';
+  const onMsg = (url, t, o, s, vecchio) => {
     const id = t.slice(2); if (t.slice(0, 2) !== 'p/' || !/^[a-z0-9]{6}$/.test(id)) return;
     let v = visti.get(id); if (!v) visti.set(id, v = new Map());
     const prima = v.get(url);
     if (!o) { if (!prima) return; v.delete(url); if (!v.size) onTelefono(id, null); return; }
-    if (prima && prima.testo === s) { onTelefono(id, undefined); return; }
-    o.ts = +o.ts || 0; const recente = [...v.values()].every(x => x.ts <= o.ts);
-    v.set(url, { ts: o.ts, testo: s }); if (recente) onTelefono(id, o);
+    if (typeof o.ts !== 'number' || !testo(o.n) || !testo(o.e)) return;
+    if (prima && prima.testo === s) { onTelefono(id, undefined, o); return; }
+    const recente = [...v.values()].every(x => x.ts <= o.ts);
+    v.set(url, { ts: o.ts, testo: s }); if (recente) onTelefono(id, o, null, vecchio);
   };
-  const link = server().map(u => apri(u, base, ['p/+'], null, onMsg, (ok, c) => { if (ok) m.ripeti(c); onStato(link ? link.filter(x => x.connected).length : 0); }));
+  const link = server().map(u => apri(u, base, ['p/+'], 'h/all', onMsg, (ok, c) => { if (ok) m.ripeti(c); onStato(link ? link.filter(x => x.connected).length : 0); }));
   let giri = 0; const batti = setInterval(() => m.ripeti(null, ++giri % 5 ? 'h/all' : ''), 5000);     /* battito: così i telefoni sanno se la TV c'è */
   return {
+    molla() { clearInterval(batti); link.forEach(c => c.end()); },      /* se ne va in silenzio: un'altra scheda ha preso il comando */
     tutti: o => m.manda('h/all', o), uno: (id, o) => m.manda('h/' + id, o),
     dimentica(id) { m.scorda('h/' + id); visti.delete(id); ['h/', 'p/'].forEach(x => pub(x + id, '')); },
     collegati: () => link.filter(c => c.connected).length, sveglia: () => link.forEach(sveglia),
@@ -70,23 +74,26 @@ export function reteTV(codice, { onTelefono, onStato }) {
 }
 
 export function reteTelefono(codice, id, { onTutti, onMio, onStato }) {
-  const base = PREFISSO + codice + '/', su = server(); let c = null, i = Math.max(0, +(sessionStorage.getItem('vs.srv') || 0)) % su.length, t1 = 0, sentito = 0, w = 0, chiuso = false;
+  const base = PREFISSO + codice + '/', su = server(); let c = null, i = Math.max(0, +(sessionStorage.getItem('vs.srv') || 0)) % su.length, t1 = 0, sentito = 0, vivo = 0, w = 0, chiuso = false;
   const m = mittente((canale, testo) => { if (c && c.connected) c.publish(base + canale, testo, { retain: true, qos: 1 }); });
   function prova() {
     if (chiuso) return; if (c) { try { c.end(true); } catch (e) {} }
-    sentito = 0; const io = i % su.length;
-    const k = c = apri(su[io], base, ['h/all', 'h/' + id], 'p/' + id, (url, t, o) => {
-      if (k !== c || !o) return; sentito = Date.now(); sessionStorage.setItem('vs.srv', io);
+    sentito = 0; vivo = Date.now(); const io = i % su.length;
+    const k = c = apri(su[io], base, ['h/all', 'h/' + id], 'p/' + id, (url, t, o, s, vecchio) => {
+      if (k !== c || !o) return; if (!vecchio) { sentito = vivo = Date.now(); sessionStorage.setItem('vs.srv', io); }      /* i messaggi conservati dal server non provano che la TV ci sia */
       if (t === 'h/all') onTutti(o); else onMio(o);
     }, ok => { if (k !== c) return; clearTimeout(t1); onStato(ok);
-      if (ok) { m.ripeti(); t1 = setTimeout(() => { if (k === c && !sentito) prossimo(); }, 6000); } else t1 = setTimeout(() => { if (k === c && !c.connected) prossimo(); }, 9000); });
+      if (ok) { m.ripeti(); t1 = setTimeout(() => { if (k === c && !sentito) prossimo(); }, 6000); } });
     t1 = setTimeout(() => { if (k === c && !c.connected) prossimo(); }, 9000);
   }
   const prossimo = () => { i++; prova(); };
   prova();
+  /* la TV batte ogni 5 secondi su tutti i server: se qui tace da 12, si prova il server dopo */
+  const veglia = setInterval(() => { if (!document.hidden && Date.now() - vivo > 12000) prossimo(); }, 1000);
   return {
+    molla() { chiuso = true; clearTimeout(t1); clearInterval(veglia); try { c.end(); } catch (e) {} },
     manda: o => m.manda('p/' + id, o), battito: () => m.ripeti(), collegato: () => !!(c && c.connected),
-    sveglia() { const n = Date.now(); if (n - w < 3000) return; w = n; sveglia(c); },
-    chiudi() { chiuso = true; clearTimeout(t1); try { c.publish(base + 'p/' + id, '', { retain: true, qos: 1 }); c.end(); } catch (e) {} },
+    sveglia() { const n = Date.now(); vivo = n; if (n - w < 3000) return; w = n; sveglia(c); },
+    chiudi() { chiuso = true; clearTimeout(t1); clearInterval(veglia); try { c.publish(base + 'p/' + id, '', { retain: true, qos: 1 }); c.end(); } catch (e) {} },
   };
 }
