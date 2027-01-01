@@ -60,7 +60,7 @@ addEventListener('pagehide', () => { if (rete) rete.manda(Object.assign(messaggi
 /* ---------- cabina ---------- */
 function cabina() {
   app.innerHTML = `<main class="cabina"><header class="testa"><span class="chi"></span><span class="bott"></span><span class="dove"></span></header>
-    <div class="display" aria-live="polite"><p></p><div class="barra"><i></i></div></div>
+    <div class="display" aria-live="polite"><small class="voce"></small><p></p><div class="barra"><i></i></div></div>
     <div class="pannello"></div><div class="spie" hidden>${[0, 1, 2].map(i => `<button data-spia="${i}" aria-label="Spia ${i + 1}"><i></i></button>`).join('')}</div>
     <button class="lancio tasto" hidden><i></i><span></span></button></main><div class="foglio" hidden></div><div class="avviso" hidden></div>`;
   pan = creaPannello($('.pannello'), {
@@ -99,19 +99,20 @@ let avvT = 0;
 function avviso(t, ms) { const a = $('.avviso'); a.innerHTML = t; a.hidden = false; vibra([40, 30, 40]); clearTimeout(avvT); avvT = setTimeout(() => { a.hidden = true; }, ms); }
 
 let esitoT = 0;
+const MEGAFONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l8 5V4L7 9H3z"/><path d="M18 8a5.5 5.5 0 0 1 0 8M20.5 5a9.5 9.5 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function ordine() {
   const D = $('.display'), p = $('p', D), bar = $('.barra > i', D), o = T.mio && T.mio.o, fermo = !!(T.all && T.all.em && !T.all.em.fa), k = o ? o.k + '.' + o.n + (fermo ? 'f' : '') : '-' + (T.mio ? T.mio.st : '');
   if (k === ordK) return;
-  const ePrima = ordK.split('.')[0]; ordK = k; clearTimeout(T.urg);
+  const ePrima = ordK.split('.')[0]; ordK = k; clearTimeout(T.urg); const voce = t => { $('.voce', D).innerHTML = t; };
   if (!o) {
     /* com'è finita lo dice la TV: un ordine può anche essere annullato */
     const es = T.mio && T.mio.es;
-    if (ePrima && ePrima[0] !== '-' && es && String(es[0]) === ePrima) { const bene = !!es[1]; D.className = 'display ' + (bene ? 'ok' : 'scaduto'); suona(bene ? 'fatto' : 'scaduto'); vibra(bene ? 40 : [120, 60, 120]); p.textContent = bene ? 'Fatto!' : 'Troppo tardi'; adatta(p); }
-    else if (T.mio) { D.className = 'display vuoto'; p.textContent = T.mio.st === 'w' ? 'Entri alla prossima fase' : 'Ascolta gli altri'; adatta(p); }
+    if (ePrima && ePrima[0] !== '-' && es && String(es[0]) === ePrima) { const bene = !!es[1]; D.className = 'display ' + (bene ? 'ok' : 'scaduto'); suona(bene ? 'fatto' : 'scaduto'); vibra(bene ? 40 : [120, 60, 120]); voce('Il tuo ordine'); p.textContent = bene ? 'Fatto!' : 'Troppo tardi'; adatta(p); }
+    else if (T.mio) { D.className = 'display vuoto'; voce(T.mio.st === 'a' ? 'Nominano un tuo tasto? Usalo' : ''); p.textContent = T.mio.st === 'w' ? 'Entri alla prossima fase' : 'Ascolta gli altri'; adatta(p); }
     T.scade = 0; bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; return;
   }
   clearTimeout(esitoT); const nuovo = ePrima !== String(o.k); if (nuovo) T.ini = 0;
-  p.textContent = testoOrdine(o.x, o.v); adatta(p); D.className = 'display'; void bar.offsetWidth;
+  voce(MEGAFONO + 'Urlalo a tutti'); p.textContent = testoOrdine(o.x, o.v); adatta(p); D.className = 'display'; void bar.offsetWidth;
   if (nuovo) { suona('ordine'); D.classList.add('nuovo'); }
   const resta = o.l; T.scade = Date.now() + resta;
   bar.style.transition = 'none'; bar.style.transform = `scaleX(${Math.min(1, resta / o.d)})`;
@@ -119,7 +120,7 @@ function ordine() {
   void bar.offsetWidth; bar.style.transition = `transform ${resta}ms linear`; bar.style.transform = 'scaleX(0)';
   T.urg = setTimeout(() => D.classList.add('urgente'), Math.max(0, resta - 3000));
 }
-function adatta(p) { const box = p.parentNode; let s = 44; if (box.clientHeight > 260) s = 64; p.style.fontSize = s + 'px'; const hh = () => p.scrollHeight > box.clientHeight - 20 || p.scrollWidth > p.clientWidth + 1; while (s > 20 && hh()) { s -= 2; p.style.fontSize = s + 'px'; } }
+function adatta(p) { const box = p.parentNode; let s = 44; if (box.clientHeight > 260) s = 64; p.style.fontSize = s + 'px'; const vo = $('.voce', box), hh = () => p.scrollHeight > box.clientHeight - 14 - (vo ? vo.offsetHeight + 4 : 0) || p.scrollWidth > p.clientWidth + 1; while (s > 20 && hh()) { s -= 2; p.style.fontSize = s + 'px'; } }
 
 /* ---------- messaggio comune ---------- */
 let emK = '', em = null;
@@ -177,7 +178,7 @@ function mostra() {
   if (ph === 'lobby') return foglio('lobby' + A.md, `<div class="imbarco"><small>Passeggero</small><h2>${T.e} ${esc(T.n)}</h2><div class="dati"><span><small>Volo</small><b>SV104</b></span><span><small>Posto</small><b>${A.pl.findIndex(p => p[0] === id) + 1}${'ABCDEF'[A.pl.findIndex(p => p[0] === id) % 6]}</b></span><span><small>Imbarco</small><b>ORA</b></span></div><div class="barre"></div></div><p>Guarda la TV. Si parte quando siete tutti.</p><p class="piccolo">${sens.negato ? 'Movimento non concesso: nelle emergenze userai il dito.' : 'Togli il blocco rotazione e alza il volume.'}</p>`);
   if (ph === 'intro') {
     if (A.md === 'sabotatore') return foglio('ruolo' + A.g, `<h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p><button class="tasto forte ruolo">Tieni premuto per leggere</button><div class="segreto" hidden>${m.ro === 'sab' ? '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>' : '<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>'}</div>`, '', f => { const b = $('.ruolo', f), s = $('.segreto', f); b.addEventListener('pointerdown', () => { s.hidden = false; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.hidden = true; })); });
-    return foglio('intro' + A.g, `<h2>${A.tr ? 'Volo di prova' : MODI[A.md].nome}</h2><p>Leggi l’ordine e urlalo. Se senti una tua targhetta, toccala.</p>`);
+    return foglio('intro' + A.g, `<h2>${A.tr ? 'Volo di prova' : MODI[A.md].nome}</h2><p>In alto leggi un ordine per gli altri: urlalo.</p><p>Se senti il nome di un tuo tasto, usalo.</p>`);
   }
   if (ph === 'scalo') return foglio('scalo' + A.lg, `<h2>Pilota automatico</h2><p>Comandi nuovi tra poco. Riprendi fiato.</p>${butta ? `<p>Bottino: <b>${m.bk.toLocaleString('it-IT')} €</b></p>` : ''}`);
   if (ph === 'voto') {

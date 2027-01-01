@@ -100,6 +100,11 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
   background: url(../assets/cabina/riflesso.webp) 0 0 / 100% 100%, repeating-linear-gradient(0deg, rgba(0, 0, 0, .11) 0 1px, rgba(0, 0, 0, 0) 1px 3px);
 }
 .display > p { text-wrap: balance; position: relative; z-index: 1; width: 100%; }
+.display .voce { position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center; margin: 0 0 4px; font: 700 15px/1.25 B612, Verdana, sans-serif; letter-spacing: 0; color: #ffc24a; text-shadow: none; }
+.display .voce:empty { display: none; }
+.display .voce svg { width: 19px; height: 19px; margin-right: 7px; fill: currentColor; }
+.display.vuoto .voce { color: #b9c2c0; }
+.fitta > .display .voce { font-size: 13px; margin: 0; } .fitta > .display .voce svg { width: 15px; height: 15px; }
 .display .barra { position: absolute; z-index: 2; left: 5px; right: 5px; bottom: -8px; height: 12px; overflow: hidden; background: #171410; }
 .display .barra > i, .emergenza .prog > i {
   display: block; width: 100%; height: 100%; transform-origin: 0 50%; will-change: transform;

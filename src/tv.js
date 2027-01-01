@@ -142,8 +142,8 @@ function intro() {
   if (cambiaVista('intro' + S.g)) {
     const m = MODI[S.modo];
     tv.innerHTML = `<section class="pieno-schermo cartello"><h2>${S.allen ? 'Volo di prova' : m.nome}</h2><p class="sotto">${S.allen ? 'Due tratte corte per imparare. Qui non si cade.' : m.regola}</p>
-      <div class="passi"><div><b>Leggi e urla</b><span>Sul telefono hai un ordine. Il comando è quasi sempre di un altro: diglielo forte.</span></div>
-      <div><b>Ascolta e tocca</b><span>Se nominano una tua targhetta, toccala. A caso costa quota.</span></div>
+      <div class="passi"><div><b>Leggi e urla</b><span>In alto sul telefono c’è un ordine. Quasi sempre il tasto ce l’ha un altro: urlalo a tutti.</span></div>
+      <div><b>Ascolta e tocca</b><span>Se senti il nome di un tuo tasto, usalo. Toccare a caso fa perdere quota.</span></div>
       <div><b>Emergenza: si ferma tutto</b><span>Quando lo schermo diventa rosso, fate tutti quello che dice.</span></div></div>
       ${S.modo === 'sabotatore' ? '<p class="novita"><small>Guarda il tuo telefono, da solo</small>Lì c’è scritto chi sei. Le 3 spie si accendono a tutti, ma funzionano solo al sabotatore.</p>' : ''}
       <p class="conta"></p></section>`;
