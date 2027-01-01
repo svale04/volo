@@ -167,7 +167,7 @@ setInterval(() => {
 
 /* ---------- cosa si vede ---------- */
 const P = pid => (T.all.pl || []).find(p => p[0] === pid);
-const di = p => `${p[2]} ${esc(p[1])}`;
+const di = p => `${esc(p[2])} ${esc(p[1])}`;
 let foglioK = '';
 function foglio(k, html, classe, dopo) { const f = $('.foglio'); if (k === foglioK) return false; foglioK = k; f.hidden = !k; f.className = 'foglio ' + (classe || ''); f.innerHTML = html || ''; if (dopo) dopo(f); return true; }
 function mostra() {
@@ -183,15 +183,15 @@ function mostra() {
   if (A.ph === 'chiuso') return foglio('chiuso', '<h2>La TV ha cambiato QR</h2><p>Inquadra quello nuovo per risalire.</p>');
   const mia = P(id); if (!mia) { foglio('pieno' + A.pl.length, A.pl.length >= 10 ? '<h2>Aereo pieno</h2><p>A bordo ci sono già 10 persone.</p>' : '<h2>Salgo a bordo…</h2><p>Un attimo solo.</p>'); return sotto(false); }
   const ph = A.ph, torre = m.st === 't', gara = ph === 'volo';
-  pan.blocca(!gara || !!(em && !em.fa)); sotto(gara && m.st === 'a');
+  pan.blocca(!gara || !!giu || !!(em && !em.fa)); if (!!giu !== !!T.avGiu) { T.avGiu = !!giu; const a = $('.avviso'); clearTimeout(avvT); a.textContent = 'Mi ricollego alla TV…'; a.hidden = !giu; } sotto(gara && m.st === 'a');
   $('.cabina').classList.toggle('torre', torre);
 
   if (A.pz) { pan.blocca(true); sotto(false); return foglio('pausa', '<h2>Pausa</h2><p>Il volo è fermo. Si riparte dalla TV.</p>'); }
   if (em && gara && m.st !== 's' && m.st !== 'w') return emergenza();
-  if (ph === 'lobby') return foglio('lobby' + A.md + sens.negato, `<div class="imbarco"><small>Passeggero</small><h2>${T.e} ${esc(T.n)}</h2><div class="dati"><span><small>Volo</small><b>SV104</b></span><span><small>Posto</small><b>${A.pl.findIndex(p => p[0] === id) + 1}${'ABCDEF'[A.pl.findIndex(p => p[0] === id) % 6]}</b></span><span><small>Imbarco</small><b>ORA</b></span></div><div class="barre"></div></div><p>Guarda la TV. Si parte quando siete tutti.</p><p class="piccolo">${sens.negato ? 'Movimento non concesso: nelle emergenze userai il dito.' : 'Togli il blocco rotazione e alza il volume.'}</p>`);
+  if (ph === 'lobby') return foglio('lobby' + A.md + sens.negato, `<div class="imbarco"><small>Passeggero</small><h2>${T.e} ${esc(T.n)}</h2><div class="dati"><span><small>Volo</small><b>SV104</b></span><span><small>Posto</small><b>${(i => i % 5 + 1 + (i < 5 ? 'A' : 'B'))(A.pl.findIndex(p => p[0] === id))}</b></span><span><small>Imbarco</small><b>ORA</b></span></div><div class="barre"></div></div><p>Guarda la TV. Si parte quando siete tutti.</p><p class="piccolo">${sens.negato ? 'Movimento non concesso: nelle emergenze userai il dito.' : 'Togli il blocco rotazione e alza il volume.'}</p>`);
   if (ph === 'intro') {
     if (A.md === 'sabotatore' && m.g !== A.g) return foglio('ruoloattesa' + A.g, '<h2>Il tuo ruolo</h2><p>Un attimo solo.</p>');      /* il ruolo della partita prima non deve mai comparire */
-    if (A.md === 'sabotatore') return foglio('ruolo' + A.g + m.ro, `<h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p><button class="tasto forte ruolo">Tieni premuto per leggere</button><div class="segreto" hidden>${m.ro === 'sab' ? '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>' : '<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>'}</div>`, '', f => { const b = $('.ruolo', f), s = $('.segreto', f); b.addEventListener('pointerdown', () => { s.hidden = false; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.hidden = true; })); });
+    if (A.md === 'sabotatore') return foglio('ruolo' + A.g + m.ro, `<div class="doppio"><div class="palese"><h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p></div><div class="segreto">${m.ro === 'sab' ? '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>' : '<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>'}</div></div><button class="tasto forte ruolo">Tieni premuto per leggere</button>`, '', f => { const b = $('.ruolo', f), s = $('.doppio', f); b.addEventListener('pointerdown', () => { s.classList.add('aperto'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.classList.remove('aperto'); })); });
     return foglio('intro' + A.g, `<h2>${A.tr ? 'Volo di prova' : MODI[A.md].nome}</h2><p>In alto leggi un ordine per gli altri: urlalo.</p><p>Se senti il nome di un tuo tasto, usalo.</p>`);
   }
   if (ph === 'scalo') return foglio('scalo' + A.lg, `<h2>Pilota automatico</h2><p>Comandi nuovi tra poco. Riprendi fiato.</p>${butta ? `<p>Bottino: <b>${m.bk.toLocaleString('it-IT')} €</b></p>` : ''}`);
@@ -216,7 +216,7 @@ const salto = m => `<h2>Sei col paracadute</h2><p>In tasca hai <b>${m.bk.toLocal
 const pernacchia = f => { const b = $('.pern', f); if (b) b.onclick = () => { T.ju++; suona('pernacchia'); manda(); b.disabled = true; setTimeout(() => { b.disabled = false; }, 4000); }; };
 function sotto(vola) {
   const A = T.all, m = T.mio; $('.spie').hidden = !(vola && A.md === 'sabotatore');
-  const l = $('.lancio'); l.hidden = !(vola && A.md === 'butta' && m.ju); if (!l.hidden) $('span', l).textContent = 'Tieni premuto per lanciarti';
+  const l = $('.lancio'); l.hidden = !(vola && A.md === 'butta' && m.ju); if (!l.hidden) $('span', l).textContent = `Tieni e ti lanci: ${(m.bk || 0).toLocaleString('it-IT')} €`;
 }
 function emergenza() {
   const E = EMERGENZA[em.t], tel = Array.isArray(E.tel) ? E.tel[em.d > 0 ? 1 : 0] : E.tel, on = em.ph === 'on', s = sensoriVivi() && !em.dito, quando = Math.max(0, Math.ceil((em.ms - (Date.now() - em.ini)) / 1000));

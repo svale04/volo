@@ -191,9 +191,10 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 .imbarco .dati b { display: block; font: 700 25px/1.15 "B612 Mono", monospace; color: #223a58; }
 .imbarco .barre { height: 52px; margin-top: 18px; mix-blend-mode: multiply; background: repeating-linear-gradient(90deg, #26211a 0 2px, transparent 2px 5px, #26211a 5px 9px, transparent 9px 11px, #26211a 11px 12px, transparent 12px 17px, #26211a 17px 20px, transparent 20px 22px); }
 
-/* ruolo segreto: la scritta sta sopra il dito, lo spazio è già riservato */
-.foglio .ruolo { order: 3; min-height: 84px; width: 100%; touch-action: none; }
-.segreto { order: 2; }
+/* ruolo segreto: la scritta prende il posto delle istruzioni, così il tasto non si muove da sotto il dito */
+.foglio .ruolo { min-height: 84px; width: 100%; touch-action: none; }
+.doppio { display: grid; width: 100%; } .doppio > div { grid-area: 1 / 1; } .segreto { visibility: hidden; } .doppio.aperto .segreto { visibility: visible; } .doppio.aperto .palese { visibility: hidden; }
+.foglio .doppio p { margin-top: 10px; }
 .segreto b { display: block; margin-top: 18px; font-size: 26px; line-height: 1.15; color: #8d1c0e; }
 .segreto p { margin-top: 10px; font-size: 18px; }
 
@@ -440,3 +441,4 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 @media (max-width: 340px) { .foglio:not(.scuro):not(.emergenza) p { font-size: 15px; } .foglio:not(.scuro) h2 { font-size: 23px; } .foglio .ruolo { min-height: 60px; } .foglio::after { font-size: 9px; letter-spacing: 0; } }
 @media (max-width: 340px) { .display .voce { font-size: 13px; } }
 @media (orientation: landscape) and (max-height: 500px) { .display .voce { font-size: 12.5px; white-space: nowrap; } .display .voce svg { width: 15px; height: 15px; } .lancio { font-size: 17px; } }
+@media (max-height: 600px) { .segreto b { margin-top: 0; font-size: 21px; } .segreto p, .foglio .doppio p { font-size: 15px; line-height: 1.3; } .foglio .ruolo { min-height: 56px; margin-top: 12px; } }

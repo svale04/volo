@@ -54,20 +54,20 @@ const rete = window.mqtt ? reteTV(codice, { onTelefono: suTelefono, onStato(n) {
 function pubblica() { if (!rete) return; M.tutti().forEach(p => rete.uno(p.id, M.perUno(p))); rete.tutti(M.perTutti()); }
 
 /* ---------- scena ---------- */
-let scena = null, livello = '', inCarico = 0;
+let scena = null, livello = '', inCarico = 0, ripiego = '', riprovato = 0, fermaSu = false;      /* ripiego: solo per adesso, non si salva */
 async function montaScena() {
   /* una TV che non regge il 3D se lo ricorda per la serata; scegliere la grafica a mano la fa riprovare */
-  const qual = opz.qual === 'auto' && Date.now() - (opz.lenta || 0) < 6 * 3600e3 ? 'film' : opz.qual;
+  const qual = ripiego || opz.qual === 'auto' && Date.now() - (opz.lenta || 0) < 6 * 3600e3 ? (ripiego || 'film') : opz.qual;
   const giro = ++inCarico;
   const filmato = async () => {       /* la scena di prima resta finché il filmato non è pronto */
-    const s = await sceneFilm({ canvas: $('#cielo'), onLivello: l => { if (giro !== inCarico) return; if (l === 'guasto') { opz.qual = 'niente'; montaScena(); return; } livello = l; }, prima: S.fase === 'lobby' || S.fase === 'intro' ? 'lobby' : S.fase === 'volo' || S.fase === 'scalo' ? String(S.tratta) : 'atterraggio' });
+    const s = await sceneFilm({ canvas: $('#cielo'), valido: () => giro === inCarico, onLivello: l => { if (giro !== inCarico) return; if (l === 'guasto') { if (Date.now() - riprovato > 300000) { riprovato = Date.now(); ripiego = 'film'; } else ripiego = 'niente'; montaScena(); return; } livello = l; }, prima: S.fase === 'lobby' || S.fase === 'intro' ? 'lobby' : S.fase === 'volo' || S.fase === 'scalo' ? String(S.tratta) : 'atterraggio' });
     if (giro !== inCarico) { s.distruggi(); return; } if (scena) scena.distruggi(); scena = s; s.tratta(S.fase === 'lobby' ? 0 : S.tratta); facceSu = ''; aggiornaScena(); window.__scena = s;
   };
   if (qual === 'film') { try { return await filmato(); } catch (e) { console.warn('Niente filmati:', e && e.message); if (giro !== inCarico) return; } }
   if (scena) { scena.distruggi(); scena = null; }
   const vecchioC = $('#cielo'), canvas = document.createElement('canvas'); canvas.id = 'cielo'; vecchioC.replaceWith(canvas);
   const pronta = s => { if (giro !== inCarico) { s.distruggi(); return; } scena = s; s.tratta(S.fase === 'lobby' ? 0 : S.tratta); facceSu = ''; aggiornaScena(); window.__scena = s; };
-  const onLivello = l => { if (giro !== inCarico) return; if (l === 'lento') { opz.lenta = Date.now(); salvaOpz(); montaScena(); return; } if (l === 'perso') { opz.qual = 'film'; montaScena(); return; } livello = l; };
+  const onLivello = l => { if (giro !== inCarico) return; if (l === 'lento') { opz.lenta = Date.now(); salvaOpz(); montaScena(); return; } if (l === 'perso') { ripiego = 'film'; montaScena(); return; } livello = l; };
   if (qual !== 'niente' && qual !== 'film') {
     try {
       if (!window.VoloScena) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'app/scena.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
@@ -80,10 +80,10 @@ async function montaScena() {
 }
 let facceSu = '';
 function aggiornaScena() {
-  if (!scena) return;
+  if (!scena) return; if (fermaSu !== !!S.ferma) { fermaSu = !!S.ferma; scena.attiva(!fermaSu); }
   const f = M.tutti().map(p => ({ e: p.e, stato: p.attesa ? 's' : p.st })), j = JSON.stringify(f); if (j !== facceSu) { facceSu = j; scena.facce(f); }
   const a = S.atr, em = S.em && !S.em.fa ? S.em : null;
-  scena.stato({ fase: S.fase, quota: S.fase === 'lobby' || S.fase === 'intro' ? 0.75 : S.quota / 100, danno: S.danno, motore: S.danno > 0.45 || !!(em && em.t === 'motore'), emergenza: em && em.ph === 'on' ? em.t : null,
+  scena.stato({ fase: S.fase, ultima: S.tratta >= (S.allen ? 1 : 4), quota: S.fase === 'lobby' || S.fase === 'intro' ? 0.75 : S.quota / 100, danno: S.danno, motore: S.danno > 0.45 || !!(em && em.t === 'motore'), emergenza: em && em.ph === 'on' ? em.t : null,
     allinea: a ? a.x : 0, avvicina: S.fase === 'atterraggio' ? Math.max(0, Math.min(1, S.ft / (DUR.pista + DUR.atterraggio))) : S.fase === 'fine' ? 1 : 0, rollio: a ? a.u : em && em.t === 'ostacolo' ? em.d : 0 });
 }
 const ev = n => { if (scena) scena.evento(n); };
@@ -134,7 +134,7 @@ const LETTERE = ' ABCDEFGHILMNOPQRSTUVZ0123456789', gira = new Set(); let scatti
 function palette(n) { return '<i class="p"> </i>'.repeat(n); }
 function componi(el, testo, subito) {
   if (!el || el.__t === testo) return; el.__t = testo; const l = Array.from(testo.toUpperCase());
-  Array.from(el.children).forEach((c, k) => { const a = l[k] || ' '; if (subito || c.textContent === a) { c.textContent = a; gira.delete(c); return; } c.__a = a; c.__n = 3 + k + Math.floor(Math.random() * 4); gira.add(c); });
+  Array.from(el.children).forEach((c, k) => { const a = l[k] || ' '; if (subito || c.textContent === a) { c.textContent = a; c.className = 'p'; gira.delete(c); return; } c.__a = a; c.__n = 3 + k + Math.floor(Math.random() * 4); gira.add(c); });
   if (!scatti && gira.size) scatti = setInterval(() => {
     let uno = 0; gira.forEach(c => { if (!c.isConnected) { gira.delete(c); return; } uno++; if (--c.__n <= 0) { c.textContent = c.__a; c.className = 'p'; gira.delete(c); } else { c.textContent = LETTERE[Math.floor(Math.random() * LETTERE.length)]; c.className = 'p g' + (c.__n % 2); } });
     if (uno) suona('tacca'); if (!gira.size) { clearInterval(scatti); scatti = 0; }
@@ -264,7 +264,7 @@ function cassetto() {
     <div class="voce"><span></span><button class="btn forte" data-x="ok">${inPausa ? 'Riprendi' : 'Chiudi'}</button>${inVolo ? '<button class="btn" data-x="stop">Interrompi il volo</button>' : '<button class="btn" data-x="qr">Nuovo QR</button>'}</div></div><div class="cornice"></div>`;
   d.onclick = e => {
     const b = e.target.closest('button'); if (!b) { if (e.target === d) chiudiCassetto(); return; }
-    if (b.dataset.o) { const k = b.dataset.o, v = b.dataset.v; opz[k] = k === 'vol' ? +v : k === 'fps' ? v === 'true' : v; salvaOpz(); if (k === 'diff') S.diff = v; if (k === 'vol') { volume(+v); suona('ok'); } if (k === 'qual') { opz.lenta = 0; salvaOpz(); if (scena && v !== 'film' && livello !== 'senza 3D' && livello !== 'filmato') scena.qualita(v); else montaScena(); } rifuoco(k, v); }
+    if (b.dataset.o) { const k = b.dataset.o, v = b.dataset.v; opz[k] = k === 'vol' ? +v : k === 'fps' ? v === 'true' : v; salvaOpz(); if (k === 'diff') S.diff = v; if (k === 'vol') { volume(+v); suona('ok'); } if (k === 'qual') { opz.lenta = 0; ripiego = ''; salvaOpz(); if (scena && v !== 'film' && livello !== 'senza 3D' && livello !== 'filmato') scena.qualita(v); else montaScena(); } rifuoco(k, v); }
     if (b.dataset.m) { opz.marg = Math.max(0, Math.min(10, opz.marg + +b.dataset.m * 0.5)); salvaOpz(); misura(); $('output', d).textContent = opz.marg + '%'; }
     if (b.dataset.x === 'ok') chiudiCassetto();
     if (b.dataset.x === 'stop') { M.lobby(); chiudiCassetto(); }
@@ -287,7 +287,7 @@ document.addEventListener('click', e => {
 addEventListener('keydown', e => {
   const k = e.key, casss = $('.cassetto');
   if (k === 'Escape' || k === 'GoBack' || k === 'Backspace') { if (casss) chiudiCassetto(); else cassetto(); e.preventDefault(); return; }
-  if (k.toLowerCase() === 'g' && !casss) { opz.qual = opz.qual === 'film' ? 'auto' : 'film'; opz.lenta = 0; salvaOpz(); montaScena(); return; }
+  if (k.toLowerCase() === 'g' && !casss) { opz.qual = opz.qual === 'film' ? 'auto' : 'film'; opz.lenta = 0; ripiego = ''; salvaOpz(); montaScena(); return; }
   if (k === 'Enter' || k === ' ') { accendi(opz.vol); if (!casss && !(document.activeElement && document.activeElement.tagName === 'BUTTON') && (S.fase === 'intro' || S.fase === 'scalo' || S.fase === 'esito')) { M.avanti(); pubblica(); } return; }
   const verso = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], dir = verso; if (!dir) return; e.preventDefault();
   const tutti = Array.from((casss || tv).querySelectorAll('button')).filter(b => !b.disabled && b.offsetParent), a = document.activeElement;

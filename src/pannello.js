@@ -10,8 +10,8 @@ const FOGLI = {
 };
 // comandi che hanno una forma loro: foglio del pulsante o della leva, tinta della luce, maniglia del cursore
 const FORMA = { Allarme: 'b-allarme', Carrello: 'b-carrello', 'Leva rossa': 'h-rossa', 'Leva gialla': 'h-gialla', 'Leva verde': 'h-verde',
-  Cloche: 'h-palmo', Pedali: 'h-palmo', Microfono: 'h-palmo', Campanello: 'h-palmo', Starter: 'h-protetto', Clacson: 'h-palmo', Fumogeno: 'h-protetto',
-  Maniglia: 'h-grigia', Volante: 'h-grigia', Manovella: 'h-grigia', Muso: 'h-grigia' };
+  Cloche: 'h-palmo', Pedali: 'h-palmo', Microfono: 'h-palmo', Campanello: 'h-palmo', Starter: 'h-protetto', Clacson: 'h-palmo', Bengala: 'h-protetto',
+  Maniglia: 'h-grigia', Volante: 'h-grigia', Argano: 'h-grigia', Muso: 'h-grigia' };
 const TINTA = { Collaudo: 'rosso', Estintore: 'rosso', Mayday: 'rosso', Sirena: 'rosso', Maschere: 'ambra', Fusibile: 'ambra', Cinture: 'avorio', Torcia: 'avorio', 'Motore 1': 'verde', 'Motore 2': 'verde', Autopilota: 'verde', Bagagli: 'verde' };
 const LEVA = { Manetta: 2, Potenza: 2, Flap: 3, Alettoni: 3, Spinta: 1, Sospensioni: 1 };
 // una regola sola: bianco = spento o chiuso, verde = acceso o aperto, ambra = una posizione fra tante
@@ -398,7 +398,7 @@ export function creaPannello(root, opzioni) {
       let lato, sx;       // altezza visibile dell'oggetto, centro orizzontale
       if (c.s) {
         // le finestrelle stanno a destra; quanto basta alla scritta più lunga
-        const corpo = Math.min(w > 230 ? 17 : 13.5, Math.max(10.5, (h / c.s.length - 2) * .66)), testo = Math.max.apply(null, c.s.map((t) => larghezza(t.toUpperCase(), corpo)));
+        const corpo = Math.min(w > 230 ? 17 : 13.5, Math.max(h / c.s.length < 20 ? 9 : 10.5, (h / c.s.length - 2) * .62)), testo = Math.max.apply(null, c.s.map((t) => larghezza(t.toUpperCase(), corpo)));
         let ln = Math.min(testo + 18, w > 230 ? w * .5 : w * .58); const aria = w > 230 ? 16 : 5;
         const quanti = c.s.length, max = c.t === 'l' ? 185 : 150;
         lato = Math.min(h, max, (w - ln - aria - 8) / (c.t === 'l' ? .56 : 1));

@@ -60,7 +60,7 @@ const CAPITOLI = [
     c('Velocità', 'Porta la Velocità a {v}'),
     c('Potenza', 'Porta la Potenza a {v}'),
     c('Pressione', 'Porta la Pressione a {v}'),
-    m('Monitor', 'Gira il Monitor su {s}', ['Mappa', 'Motori', 'Porte']),
+    m('Monitor', 'Gira il Monitor su {s}', ['Mappa', 'Turbine', 'Film']),
     m('Radio', 'Gira la Radio su {s}', ['Canale 1', 'Canale 2', 'Canale 3']),
     m('Proiettore', 'Gira il Proiettore su {s}', ['Sinistra', 'Destra', 'Avanti']),
     m('Navigatore', 'Gira il Navigatore su {s}', ['Mare', 'Monti', 'Città']),
@@ -79,7 +79,7 @@ const CAPITOLI = [
     b('Posizione', 'Invia la Posizione'),
     b('Diario', 'Aggiorna il Diario'),
     b('Cappelliere', 'Apri le Cappelliere'),
-    l('Luci cabina', 'Metti le Luci cabina su {s}', ['Giorno', 'Notte']),
+    l('Lampade', 'Metti le Lampade su {s}', ['Giorno', 'Notte']),
     l('Vietato fumare', 'Metti Vietato fumare su {s}', ['Acceso', 'Spento']),
     l('Rubinetto', 'Metti il Rubinetto su {s}', ['Aperto', 'Chiuso']),
     l('Oblò', 'Metti gli Oblò su {s}', ['Chiari', 'Scuri']),
@@ -93,7 +93,7 @@ const CAPITOLI = [
     m('Orologio', "Gira l'Orologio su {s}", ['Partenza', 'Arrivo', 'Locale']),
     m('Satellite', 'Gira il Satellite su {s}', ['Europa', 'Africa', 'Atlantico']),
     m('Frequenza', 'Gira la Frequenza su {s}', ['Alta', 'Media', 'Bassa']),
-    m('Stiva', 'Gira la Stiva su {s}', ['Davanti', 'Centro', 'Dietro']),
+    m('Stiva', 'Gira la Stiva su {s}', ['Animali', 'Valigie', 'Posta']),
     h('Maniglia', 'Tieni premuta la Maniglia'),
     h('Clacson', 'Tieni premuto il Clacson'),
     h('Volante', 'Tieni premuto il Volante'),
@@ -114,7 +114,7 @@ const CAPITOLI = [
     l('Vetro caldo', 'Metti il Vetro caldo su {s}', ['Acceso', 'Spento']),
     l('Riserva', 'Metti la Riserva su {s}', ['Aperta', 'Chiusa']),
     l('Semaforo', 'Metti il Semaforo su {s}', ['Giallo', 'Rosso']),
-    l('Corrente', 'Metti la Corrente su {s}', ['Principale', 'Emergenza']),
+    l('Corrente', 'Metti la Corrente su {s}', ['Principale', 'Secondaria']),
     c('Virata', 'Porta la Virata a {v}'),
     c('Scanner', 'Porta lo Scanner a {v}'),
     c('Spinta', 'Porta la Spinta a {v}'),
@@ -125,8 +125,8 @@ const CAPITOLI = [
     m('Meteo', 'Gira il Meteo su {s}', ['Pioggia', 'Grandine', 'Fulmini']),
     m('Antifumo', "Gira l'Antifumo su {s}", ['Cabina', 'Bagno', 'Motore']),
     h('Leva rossa', 'Tieni premuta la Leva rossa'),
-    h('Manovella', 'Tieni premuta la Manovella'),
-    h('Fumogeno', 'Tieni premuto il Fumogeno'),
+    h('Argano', "Tieni premuto l'Argano"),
+    h('Bengala', 'Tieni premuto il Bengala'),
   ],
   /* 5. Atterraggio */
   [
@@ -137,11 +137,11 @@ const CAPITOLI = [
     b('Scaletta', 'Chiama la Scaletta'),
     b('Antenna', "Orienta l'Antenna"),
     b('Bagagli', 'Conta i Bagagli'),
-    b('Raffreddamento', 'Avvia il Raffreddamento'),
+    b('Radiatore', 'Avvia il Radiatore'),
     b('Parcheggio', 'Chiedi il Parcheggio'),
     l('Segnalatore', 'Metti il Segnalatore su {s}', ['Acceso', 'Spento']),
-    l('Inversore', "Metti l'Inversore su {s}", ['Pronto', 'Chiuso']),
-    l('Antiscivolo', "Metti l'Antiscivolo su {s}", ['Acceso', 'Spento']),
+    l('Inversore', "Metti l'Inversore su {s}", ['Aperto', 'Chiuso']),
+    l('Gomme', 'Metti le Gomme su {s}', ['Morbide', 'Dure']),
     l('Sterzo', 'Metti lo Sterzo su {s}', ['Libero', 'Bloccato']),
     l('Voce guida', 'Metti la Voce guida su {s}', ['Accesa', 'Spenta']),
     l('Lampeggiante', 'Metti il Lampeggiante su {s}', ['Acceso', 'Spento']),
@@ -150,7 +150,7 @@ const CAPITOLI = [
     c('Alettoni', 'Porta gli Alettoni a {v}'),
     c('Spoiler', 'Porta lo Spoiler a {v}'),
     c('Planata', 'Porta la Planata a {v}'),
-    m('Vento', 'Gira il Vento su {s}', ['Davanti', 'Dietro', 'Di lato']),
+    m('Vento', 'Gira il Vento su {s}', ['Forte', 'Medio', 'Debole']),
     m('Visiera', 'Gira la Visiera su {s}', ['Alta', 'Media', 'Bassa']),
     m('Cancello', 'Gira il Cancello su {s}', ['A 12', 'B 24', 'C 3']),
     m('Avvicinamento', "Gira l'Avvicinamento su {s}", ['A vista', 'Strumenti', 'Automatico']),
@@ -173,7 +173,7 @@ export function testoOrdine(id, v) {
 }
 
 /* Che cosa cercare: lo legge chi urla, così chi ha il comando sa anche che forma ha */
-export const FORMA = { b: 'è un bottone', l: 'è una levetta', c: 'è un cursore', m: 'è una manopola', h: 'va tenuto premuto' };
+export const FORMA = { b: 'è un tasto', l: 'è una levetta', c: 'è un cursore', m: 'è una manopola', h: 'va tenuto premuto' };
 /* L'ordine con il nome della targhetta e il valore scritti come sul pannello, per riconoscerli a colpo d'occhio */
 export function ordineInVista(id, v) {
   const x = COMANDI[id], sicuro = t => t.replace(/[&<>]/g, c => '&#' + c.charCodeAt(0) + ';'); if (!x) return '';
