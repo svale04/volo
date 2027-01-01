@@ -1,0 +1,64 @@
+// Regia automatica: ogni ripresa è una funzione del tempo; i cambi sono stacchi netti, come in televisione.
+import * as THREE from 'three'
+
+const V = (v, x, y, z) => v.set(x, y, z)
+const dolce = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t) }
+// (t, d, S, pos, mira) => campo visivo. Misure in metri nel sistema dell'aereo: muso a -Z, sinistra a -X.
+// "attacco": quanto la camera segue rollio e beccheggio (1 = avvitata alla fusoliera)
+export const RIPRESE = {
+  inseguimento: { d: 10, attacco: 0.12, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -15 + 9 * q, 8.6 - 1.6 * q, 47 - 4 * q); V(m, 1.2, 0.6, -9); return 39 } },
+  coda: { d: 8, attacco: 0.25, f(t, d, S, p, m) { const q = t / d; V(p, 17 - 5 * q, 4.5 + 2 * q, 41); V(m, -1, 0.6, -6); return 40 } },
+  ala: { d: 9, attacco: 0.9, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -11.2 + 1.2 * q, 3.3, 15.5 - 2.5 * q); V(m, -3.6, -0.4, -5.5); return 44 } },
+  muso: { d: 9, attacco: 0.8, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -6.6 + 2.8 * q, 1.9 - 0.3 * q, -25.2); V(m, -0.25, 0.55, -13.5); return 30 } },
+  finestrini: { d: 9, attacco: 0.9, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -9.6, 1.1, -7.2 + 2.6 * q); V(m, -1.9, 0.5, -6.6 + 2.6 * q); return 33 } },
+  davanti: { d: 9, attacco: 0.15, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -31 + 7 * q, 7.5 - 4 * q, -40 + 3 * q); V(m, 0, 0.3, -1.5); return 37 } },
+  fianco: { d: 9, attacco: 0.1, f(t, d, S, p, m) { const q = t / d; V(p, -56, 5.5 - 3 * q, 9 - 12 * q); V(m, 0, 1, 1.5); return 37 } },
+  passaggio: { d: 7, attacco: 0, f(t, d, S, p, m) { const q = t / d, z = -95 + 205 * q; V(p, -21, -5.5 + 3 * q, z); V(m, 0, 0.4, Math.max(-6, Math.min(10, z * 0.3))); return 46 - 10 * Math.abs(q * 2 - 1) } },
+  sotto: { d: 7, attacco: 0.2, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -19, -9.5, -21 + 7 * q); V(m, 0, -0.5, 0); return 48 } },
+  motore: { d: 6, attacco: 0.85, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -15.5 + 1.5 * q, 0.6, -13.5 + 2 * q); V(m, -4.6, -1.5, -1.5); return 42 } },
+  avanti: { d: 9, attacco: 0.3, f(t, d, S, p, m) { V(p, -7, 9.5, 46); V(m, -1, 1.5, -40); return 46 } },
+  pista: { d: 14, attacco: 0.06, f(t, d, S, p, m) { const q = dolce(S.avvicina); V(p, -2.5 + 2 * q, 12.5 - 3.5 * q, 53 - 7 * q); V(m, 0, -2.5 + 1.0 * q, -70); return 40 } },
+  rullaggio: { d: 60, attacco: 0, f(t, d, S, p, m) { const q = dolce(t / 9); V(p, -24 + 2 * q, -1.2 + 2.4 * q, -34 + 62 * q); V(m, 0, 0.2, 2 - 4 * q); return 46 } },
+  decolla: { d: 60, attacco: 0, f(t, d, S, p, m) { const q = dolce(t / 7); V(p, -27 + 8 * q, -2.6 + 1.5 * q, -34 + 78 * q); V(m, 0, 1, -1); return 46 - 4 * q } },
+  mare: { d: 1e9, attacco: 0, f(t, d, S, p, m) { const a = -2.15 + t * 0.035; V(p, Math.sin(a) * 37, 5.2 + Math.sin(t * 0.2), Math.cos(a) * 37 - 2); V(m, 0, 0.6, -1); return 44 } },
+}
+const GIRO = ['inseguimento', 'ala', 'davanti', 'finestrini', 'passaggio', 'coda', 'muso', 'fianco', 'inseguimento', 'sotto']
+
+export class Regia {
+  constructor(camera) {
+    this.cam = camera; this.t = 0; this.i = 0; this.nome = 'davanti'; this.p = new THREE.Vector3(); this.m = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.qi = new THREE.Quaternion()
+    this.sc = 0; this.spinta = 0; this.fissa = null; this.dopo = null; this.rumore = 0; this.su = new THREE.Vector3(); this.quad = 0
+    this.fx = 0.085; this.fy = 0.07; this.fov = 40; this.larga = 1
+  }
+  taglia(nome, subito) {
+    if (this.fissa) nome = this.fissa
+    if (this.nome === nome && !subito) return
+    this.nome = nome; this.t = 0
+  }
+  scossa(k) { this.sc = Math.min(1.6, Math.max(this.sc, k)) }
+  ok() { this.spinta = 1 }
+  prossima() { this.i = (this.i + 1) % GIRO.length; this.taglia(GIRO[this.i], true) }
+  aggiorna(dt, S, gruppo) {
+    const r = RIPRESE[this.nome]; this.t += dt; this.rumore += dt
+    if (this.t > r.d && !this.fissa && !S.sequenza) this.prossima()
+    const rr = RIPRESE[this.nome], f = rr.f(Math.min(this.t, rr.d), rr.d, S, this.p, this.m)
+    this.qi.identity().slerp(gruppo.quaternion, rr.attacco)
+    const resta = 0.55 + 0.45 * rr.attacco
+    this.p.applyQuaternion(this.qi).addScaledVector(gruppo.position, resta); this.m.applyQuaternion(this.qi).addScaledVector(gruppo.position, resta)
+    // schermo stretto: ci si allontana per tenere l'aereo intero
+    if (this.larga > 1) this.p.sub(this.m).multiplyScalar(this.larga).add(this.m)
+    this.sc *= Math.exp(-dt * 2.2); this.spinta *= Math.exp(-dt * 1.5)
+    const n = this.rumore, k = (this.sc + S.scossa) * (0.15 + 0.011 * this.p.distanceTo(this.m))
+    // respiro dell'operatore più scosse
+    this.p.x += Math.sin(n * 0.7) * 0.10 + (Math.sin(n * 31) + Math.sin(n * 47.3)) * 0.13 * k
+    this.p.y += Math.sin(n * 0.53 + 1) * 0.08 + (Math.sin(n * 37.1 + 2) + Math.sin(n * 53)) * 0.16 * k
+    this.m.x += Math.sin(n * 29 + 4) * 0.10 * k; this.m.y += Math.sin(n * 41 + 1) * 0.13 * k
+    if (S.suolo !== null && this.p.y < S.suolo + 1.3) this.p.y = S.suolo + 1.3
+    const c = this.cam
+    c.position.copy(this.p); this.su.set(Math.sin(n * 0.31) * 0.006 + Math.sin(n * 33) * 0.010 * k, 1, 0).applyQuaternion(this.qi.slerp(gruppo.quaternion, 0)); c.up.copy(this.su); c.lookAt(this.m)
+    const fov = f * (1 - this.spinta * 0.05) * (S.emergenza === 'turbolenza' ? 1.04 : 1)
+    if (Math.abs(fov - c.fov) > 0.001 || this.cambia) { c.fov = fov; this.cambia = false; c.updateProjectionMatrix()
+      // l'aereo si sposta a destra e in alto: a sinistra e in basso ci sono i pannelli del gioco
+      c.projectionMatrix.elements[8] -= this.fx; c.projectionMatrix.elements[9] -= this.fy; c.projectionMatrixInverse.copy(c.projectionMatrix).invert() }
+  }
+}

@@ -6,6 +6,7 @@ for (let i = 0; i < n; i += 5) tel.push(...await Promise.all(Array.from({ length
 await Promise.all(tel.map(t => t.evaluate(MANI)));
 await tv.waitForFunction(n => window.__volo.M.tutti().filter(p => p.on).length === n, n, { timeout: 15000 });
 await tv.click(`[data-modo=${modo}]`); await tv.click('#via');
+await tv.evaluate(() => { window.__err = {}; const el = document.querySelector('#tv'); });
 const visto = {}, fasi = {}; let ok = 0, t0 = Date.now(), fine = null, maxMsg = 0;
 B.ad.on('publish', p => { if (p.payload) maxMsg = Math.max(maxMsg, p.payload.length); });
 while (Date.now() - t0 < 300000) {

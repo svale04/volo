@@ -96,8 +96,9 @@ function ordine() {
   if (k === ordK) return;
   const ePrima = ordK.split('.')[0]; ordK = k; clearTimeout(T.urg);
   if (!o) {
-    /* ordine finito: in tempo o no si capisce da quanto restava */
-    if (ePrima && ePrima[0] !== '-' && T.scade) { const bene = Date.now() < T.scade - 50; D.className = 'display ' + (bene ? 'ok' : 'scaduto'); suona(bene ? 'fatto' : 'scaduto'); vibra(bene ? 40 : [120, 60, 120]); p.textContent = bene ? 'Fatto!' : 'Troppo tardi'; adatta(p); }
+    /* com'è finita lo dice la TV: un ordine può anche essere annullato */
+    const es = T.mio && T.mio.es;
+    if (ePrima && ePrima[0] !== '-' && es && String(es[0]) === ePrima) { const bene = !!es[1]; D.className = 'display ' + (bene ? 'ok' : 'scaduto'); suona(bene ? 'fatto' : 'scaduto'); vibra(bene ? 40 : [120, 60, 120]); p.textContent = bene ? 'Fatto!' : 'Troppo tardi'; adatta(p); }
     else if (T.mio) { D.className = 'display vuoto'; p.textContent = T.mio.st === 'w' ? 'Sali al prossimo scalo' : 'Ascolta gli altri'; adatta(p); }
     T.scade = 0; bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; return;
   }

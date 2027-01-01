@@ -62,7 +62,7 @@ function bonta(t, w, h) {
   return Math.min((b - 26) / 4 / 40, a / 78, 1.5);
 }
 function disponi(tipi, W, H) {
-  const n = tipi.length, col = W > H * 1.25 ? 4 : 2;
+  const n = tipi.length, col = limita(W > H * 1.25 ? Math.floor(W / 168) : 2, 2, 4);
   const ordine = tipi.map((t, i) => i).sort((a, b) => LARGO[tipi[b]] - LARGO[tipi[a]] || a - b);
   let meglio = null;
   const prova = (righe) => {
@@ -135,6 +135,9 @@ export function creaPannello(root, opzioni) {
   const tratto = (a, b) => { const r = []; for (let k = a; k !== b; k += Math.sign(b - a)) r.push(k); r.push(b); return r; };
   function molla(e, passi, ms) { if (!calmo.matches && e.animate) e.animate(passi, { duration: ms, easing: 'ease-out' }); }
 
+  // un click che segue un tocco è lo stesso tocco: non conta due volte
+  const appena = (c) => c.quando != null && performance.now() - c.quando < 700;
+
   /* ----- puntatori: ogni comando segue il suo dito ----- */
   function ascolta(e, c, m) {
     e.addEventListener('pointerdown', (ev) => {
@@ -148,14 +151,14 @@ export function creaPannello(root, opzioni) {
     e.addEventListener('pointermove', (ev) => { if (ev.pointerId === c.dito && m.muovi) m.muovi(ev); });
     const fine = (ev) => {
       if (ev.pointerId !== c.dito) return;
-      c.dito = null; c.molla = null;
+      c.dito = null; c.molla = null; c.quando = performance.now();
       if (ev.type === 'pointerup') m.su(ev); else if (m.annulla) m.annulla();
     };
     e.addEventListener('pointerup', fine);
     e.addEventListener('pointercancel', fine);
     e.addEventListener('lostpointercapture', fine);
     // tastiera e lettori di schermo: click senza dito
-    e.addEventListener('click', (ev) => { if (!ev.detail && !bloccato && m.tasto) m.tasto(ev); });
+    e.addEventListener('click', (ev) => { if (!ev.detail && !bloccato && m.tasto && !appena(c)) m.tasto(ev); });
   }
   const manda = (i, v) => { if (!finito) onValore(i, v); };
 
@@ -307,8 +310,8 @@ export function creaPannello(root, opzioni) {
       const n = el('button', 'pn-nome', box, { type: 'button' });
       if (c.t === 'm') { n.setAttribute('data-i', c.i); n.setAttribute('data-pos', k); } else n.setAttribute('data-stato', k);
       el('span', '', n).textContent = testo; n.setAttribute('aria-label', c.k + ': ' + testo);
-      n.addEventListener('pointerdown', (ev) => { if (bloccato || c.dito != null) return; ev.preventDefault(); ev.stopPropagation(); vai(k); });
-      n.addEventListener('click', (ev) => { if (!ev.detail && !bloccato) vai(k); });
+      n.addEventListener('pointerdown', (ev) => { if (bloccato || c.dito != null) return; ev.preventDefault(); ev.stopPropagation(); c.quando = performance.now(); vai(k); });
+      n.addEventListener('click', (ev) => { if (!ev.detail && !bloccato && !appena(c)) vai(k); });
       return n;
     });
   }
@@ -389,7 +392,7 @@ export function creaPannello(root, opzioni) {
       px(c.com, { left: sx - ws / 2, top: h / 2 - hs / 2, width: ws, height: hs });
     });
     corpoTarghe();
-    if (macchie) spargi(true);
+    if (macchie) spargi();
   }
 
   /* ----- sugo: macchie vere sulle targhette, si tolgono strofinando ----- */
@@ -401,6 +404,7 @@ export function creaPannello(root, opzioni) {
     const im = dispensa.im.sugo; if (!im.naturalWidth) return;
     const lw = im.naturalWidth / 4, lh = im.naturalHeight;
     celle.forEach((c, i) => {
+      if (!c.centro) return;          // pannello ancora nascosto: le macchie arrivano con le misure
       const m = macchie[i % macchie.length], larg = Math.min(300, Math.max(c.lt * 1.42, 190)), alt = larg * lh / lw * 1.12;
       pennello.save(); pennello.translate(c.centro.x + m.x, c.centro.y + 3 + m.y); pennello.rotate(m.a);
       pennello.drawImage(im, m.k * lw, 0, lw, lh, -larg / 2, -alt / 2, larg, alt); pennello.restore();

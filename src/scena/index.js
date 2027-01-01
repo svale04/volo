@@ -1,0 +1,339 @@
+// Scena 3D di "Volo Svale 104". Interfaccia descritta in SPEC.md.
+import * as THREE from 'three'
+import { TRATTE } from './tratte.js'
+import { calcolaCielo, creaCielo, GLSL_CIELO } from './cielo.js'
+import { Magazzino, unita } from './risorse.js'
+import { Terra } from './terra.js'
+import { Nuvole } from './nuvole.js'
+import { Aereo } from './aereo.js'
+import { Particelle, Tempesta, FUMO, FUOCO, VAPORE, SCINTILLA } from './effetti.js'
+import { Regia } from './regia.js'
+import { Pista, Ostacolo } from './pista.js'
+import { NubiVolume } from './volume.js'
+import { Governo, LIVELLI } from './governo.js'
+
+const lim = (x, a, b) => Math.min(b, Math.max(a, x))
+const ciclo = (x) => x - Math.floor(x)
+// quota dell'aereo sul terreno, da "sta cadendo" a "tutto bene", e quota delle nuvole
+const QUOTE = [[650, 2500, 1500], [520, 2100, 1650], [3350, 4700, 3000], [520, 1500, 1750], [600, 2200, 1350]]
+
+export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/', onLivello = () => {}, debug = null }) {
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!(debug && debug.foto) })
+  if (!gl) throw new Error('WebGL 2 non disponibile')
+  const R = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true })
+  R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false
+  R.setClearColor(0x8899aa)
+  if (!(debug && debug.controlli)) R.debug.checkShaderErrors = false
+  const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.5, 140000)
+  const mag = new Magazzino(base)
+
+  const U = {
+    uLut: { value: unita(120, 150, 190) }, uSole: { value: new THREE.Vector3(0, 1, 0) }, uSoleH: { value: new THREE.Vector2(0, -1) }, uColSole: { value: new THREE.Color(1, 1, 1) },
+    uAmb: { value: new THREE.Color(1, 1, 1) }, uNeb: { value: new THREE.Vector3() }, uLampo: { value: new THREE.Color(0, 0, 0) }, uTempo: { value: 0 }, uScorri: { value: new THREE.Vector2() },
+  }
+  const tex = { rumori: { value: unita(128, 110, 128) }, onde: { value: unita(128, 128, 128) }, nubi: { value: unita(0, 0, 0) } }
+
+  const cielo = creaCielo(U, tex); scena.add(cielo)
+  const terra = new Terra(U, tex, 'basso'); scena.add(terra.gruppo)
+  const nuvole = new Nuvole(U, tex); scena.add(nuvole.mesh)
+  const aereo = new Aereo(U, tex); aereo.radice = scena; scena.add(aereo.gruppo)
+  const parti = new Particelle(U, tex); scena.add(parti.mesh)
+  const tempesta = new Tempesta(U); scena.add(tempesta.pioggia, tempesta.saetta)
+  const pista = new Pista(U, tex); scena.add(pista.gruppo)
+  const ostacolo = new Ostacolo(U); scena.add(ostacolo.gruppo)
+  const volume = new NubiVolume(U, R); scena.add(volume.quadro)
+  const regia = new Regia(cam)
+
+  const luce = new THREE.DirectionalLight(0xffffff, 1); scena.add(luce, luce.target)
+  luce.shadow.mapSize.set(1024, 1024); const oc = luce.shadow.camera; oc.left = oc.bottom = -24; oc.right = oc.top = 24; oc.near = 10; oc.far = 130; luce.shadow.bias = -0.0006; luce.shadow.normalBias = 0.05
+  const riempi = new THREE.HemisphereLight(0xffffff, 0x404040, 0); scena.add(riempi)
+
+  // velo bianco: l'aereo dentro una nuvola. Copre anche i cambi di tratta.
+  const uVelo = { uA: { value: 0 }, uC: { value: new THREE.Color(1, 1, 1) } }
+  const velo = new THREE.Mesh(cielo.geometry, new THREE.ShaderMaterial({
+    uniforms: uVelo, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vU; void main(){ vU = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */`uniform float uA; uniform vec3 uC; varying vec2 vU; void main(){ gl_FragColor = vec4(uC * (1.0 - 0.10 * vU.y * vU.y), uA);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  })); velo.frustumCulled = false; velo.renderOrder = 100; velo.visible = false; scena.add(velo)
+
+  // ambiente per i riflessi dell'aereo: cielo, mare di foschia, terra
+  const pm = new THREE.PMREMGenerator(R); let envRT = null
+  const ambScena = new THREE.Scene(), ambMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, uniforms: { ...U, uTerraCol: { value: new THREE.Color() } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); }',
+    fragmentShader: GLSL_CIELO + /* glsl */`uniform vec3 uTerraCol; varying vec3 vD; void main(){ vec3 d = normalize(vD);
+      vec3 c = cieloDir(d); float cs = max(dot(d, uSole), 0.0); c += uColSole * pow(cs, 90.0) * 0.12;
+      c = mix(c, mix(cieloDir(vec3(d.x, 0.02, d.z)), uTerraCol, smoothstep(0.0, 0.5, -d.y)), smoothstep(0.03, -0.03, d.y)); gl_FragColor = vec4(c, 1.0); }`,
+  })
+  const ambPalla = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), ambMat); ambScena.add(ambPalla)
+
+  // ---- stato ----
+  const S = { fase: 'lobby', quota: 0.7, danno: 0, motore: true, emergenza: null, allinea: 0, avvicina: 0, rollio: 0, rpm: 1, scossa: 0, sequenza: null, suolo: null, t: 0, seqT: 0 }
+  const L = { q: 0.7, danno: 0, roll: 0, rollV: 0, pitch: 0, alt: 1500, allinea: 0, avv: 0, salita: 0, spinta: 0, emT: 0, emPrima: null, vel: 190, pz: 0, fumoR: 0, fuocoR: 0, lampT: 4, veloT: -1, veloDur: 1, veloFa: null, passaT: 14, distPista: 0, ruote: false }
+  let tr = -1, trChiesta = 0, cielora = null, vivo = true, attivo = true, perso = false, raf = 0, prima = 0, livello = 'basso', scala = 1, larghezza = 0, altezza = 0, pronto = false, mare = false
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ'), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), terraMedia = new THREE.Color(), corrente = {}
+
+  const colori = { costa: [0.10, 0.13, 0.12], campi: [0.17, 0.17, 0.08], alpi: [0.5, 0.48, 0.5], citta: [0.02, 0.018, 0.015] }
+  const nomiTerra = { c: '', }
+
+  function applicaTratta(i) {
+    const T = TRATTE[i]; tr = i; Object.assign(corrente, T)
+    const c = calcolaCielo(T); if (cielora) cielora.lut.dispose(); cielora = c
+    U.uLut.value = c.lut; U.uSole.value.copy(c.sole); U.uSoleH.value.set(c.sole.x, c.sole.z).normalize(); U.uColSole.value.copy(c.coloreSole); U.uAmb.value.copy(c.ambiente); U.uNeb.value.fromArray(T.neb)
+    R.toneMappingExposure = T.esposizione
+    luce.color.copy(c.coloreSole); luce.intensity = 1
+    const k = colori[T.terra]; terraMedia.setRGB(k[0], k[1], k[2], THREE.LinearSRGBColorSpace)
+    const lum = Math.max(c.sole.y, 0.05)
+    ambMat.uniforms.uTerraCol.value.setRGB(k[0] * (c.coloreSole.r * lum / Math.PI + c.ambiente.r), k[1] * (c.coloreSole.g * lum / Math.PI + c.ambiente.g), k[2] * (c.coloreSole.b * lum / Math.PI + c.ambiente.b), THREE.LinearSRGBColorSpace)
+    // schiarita discreta: l'aereo deve sempre staccare dal fondo
+    riempi.color.copy(c.ambiente); riempi.groundColor.copy(ambMat.uniforms.uTerraCol.value); riempi.intensity = Math.PI * (T.notte ? 0.9 : 0.28)
+    cielo.material.uniforms.uCirri.value = T.cirri
+    uVelo.uC.value.copy(c.ambiente).multiplyScalar(0.9).lerp(tmpC.copy(c.coloreSole).multiplyScalar(0.10), 0.5)
+    terra.imposta(T); nuvole.semina(T, livello); volume.imposta(T); tempesta.pioggia.visible = !!T.pioggia
+    aereo.u.uNotteA.value = T.notte ? 0.16 : 0; aereo.uF.uAcceso.value = T.notte ? 0.30 : 0.55 / T.esposizione * 0.35
+    const ri = ridotte()
+    if (nomiTerra.c !== T.terra + ri) { nomiTerra.c = T.terra + ri; mag.in(terra.u.uTerraC, `terra_${T.terra}.webp`, { srgb: !T.notte, ridotta: ri, aniso: ri ? 2 : 8 }); mag.in(terra.u.uTerraN, `terra_${T.terra}_n.webp`, { aniso: ri ? 1 : 4 }) }
+    const vecchio = envRT; envRT = pm.fromScene(ambScena, 0, 0.1, 50); scena.environment = envRT.texture; if (vecchio) vecchio.dispose()
+  }
+  const tmpC = new THREE.Color()
+  const ridotte = () => livello === 'basso'
+
+  // attraversa una nuvola; a metà, quando non si vede niente, esegue "fa"
+  function nuvolaDavanti(durata, fa, piena = 1) { if (L.veloFa) { const g = L.veloFa; L.veloFa = null; g() } L.veloT = 0; L.veloDur = durata; L.veloFa = fa || null; L.veloMax = piena }
+
+  // ---- livelli ----
+  function configura(nome) {
+    livello = nome; const Q = LIVELLI[nome]
+    luce.castShadow = Q.ombre; R.shadowMap.enabled = Q.ombre
+    terra.livello(nome); parti.limite = Q.particelle; volume.attiva(nome === 'alto')
+    if (tr >= 0) nuvole.semina(TRATTE[tr], nome)
+    regia.larga = 1; ridimensiona()
+  }
+  async function arricchisci(nome) { // texture piene quando si sale
+    if (nome === 'basso' || nomiTerra.pieno) return
+    nomiTerra.pieno = true
+    const T = TRATTE[tr]; nomiTerra.c = T.terra + false
+    await mag.in(terra.u.uTerraC, `terra_${T.terra}.webp`, { srgb: !T.notte, aniso: 8 })
+    if (aereo.vesti) await aereo.vesti(false).catch(() => {})
+  }
+  const governo = new Governo({ scegli: qualita, async cambia(nome) { if (nome !== 'basso') { await arricchisci(nome); if (nome === 'alto') await volume.prepara() } if (!vivo) return; configura(nome); try { await R.compileAsync(scena, cam) } catch (e) { /* si compila al volo */ } onLivello(nome) }, scala(s) { scala = s; ridimensiona() } })
+
+  function ridimensiona() {
+    const w = canvas.clientWidth || canvas.width || 1280, h = canvas.clientHeight || canvas.height || 720, Q = LIVELLI[livello]
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), k = Math.min(dpr, Q.righe / h, Q.righe * 16 / 9 / w * 1.1) * scala
+    const W = Math.max(64, Math.round(w * k)), H = Math.max(36, Math.round(h * k))
+    if (W === larghezza && H === altezza) return
+    larghezza = W; altezza = H; R.setPixelRatio(1); R.setSize(W, H, false)
+    cam.aspect = w / h; regia.larga = Math.max(1, 1.45 / cam.aspect); regia.cambia = true; volume.misura(W, H)
+  }
+
+  // ---- eventi ----
+  const ORDINE_RIPRESE_PEZZO = ['ala', 'motore', 'coda', 'inseguimento']
+  function evento(nome) {
+    if (perso || !vivo) return
+    if (nome === 'ok') { L.spinta = Math.min(1.4, L.spinta + 1); regia.ok() }
+    else if (nome === 'errore') { regia.scossa(0.55); L.spinta = Math.max(-1, L.spinta - 0.7); L.rollV += (Math.random() - 0.5) * 0.5 }
+    else if (nome === 'pezzo') {
+      const p = aereo.stacca(); regia.scossa(1.1); L.rollV += (Math.random() < 0.5 ? -1 : 1) * 0.55
+      if (p) { const q = p.mesh.position; for (let i = 0; i < 12; i++) parti.nasci(SCINTILLA, q.x, q.y, q.z, (Math.random() - 0.5) * 9, 2 + Math.random() * 7, 18 + Math.random() * 30, 0.10, 0.03, 0.5 + Math.random() * 0.6, 1)
+        for (let i = 0; i < 5; i++) parti.nasci(FUMO, q.x, q.y, q.z, (Math.random() - 0.5) * 3, Math.random() * 2, 25 + Math.random() * 20, 0.5, 3.5, 0.9, 0.5, 0.35, 0.33, 0.31)
+        if (!S.sequenza && !S.emergenza) regia.taglia(p.perno.z > 8 ? 'coda' : p.perno.x < -1 ? (p.perno.z < -6 ? 'davanti' : 'ala') : 'inseguimento', true) }
+    } else if (nome === 'fulmine') { if (tr === 3 || corrente.pioggia) tempesta.colpo(cam.position, L.alt, regia.m); else tempesta.colpo(cam.position, L.alt, regia.m); regia.scossa(0.3) }
+    else if (nome === 'salto') { ostacolo.paracadute(aereo.gruppo.position); if (!S.sequenza) regia.taglia('coda', true) }
+    else if (nome === 'decollo') {
+      nuvolaDavanti(0.9, () => { inizia('decollo') })
+    } else if (nome === 'atterrato') { inizia('atterrato') }
+    else if (nome === 'schianto') { nuvolaDavanti(1.1, () => inizia('schianto')) }
+  }
+  function inizia(seq) {
+    S.sequenza = seq; S.seqT = 0; mare = seq === 'schianto'; parti.svuota()
+    aereo.carrello(seq === 'decollo' || seq === 'atterraggio' || seq === 'atterrato'); aereo.scivoli(seq === 'schianto'); terra.u.uSoloMare.value = mare ? 1 : 0
+    L.rollV = 0
+    if (seq === 'decollo' || seq === 'atterraggio') { pista.posa(U.uScorri.value.x, U.uScorri.value.y - 2600); pista.gruppo.visible = true; terra.u.uPista.value.set(pista.x, pista.z - 900, 1, 0) }
+    if (seq === 'decollo') { L.distPista = -250; L.vel = 42; regia.taglia('decolla', true) }
+    if (seq === 'atterraggio') { L.allinea = S.allinea; L.avv = 0; regia.taglia('pista', true) }
+    if (seq === 'atterrato') {
+      if (!pista.gruppo.visible) { pista.posa(U.uScorri.value.x, U.uScorri.value.y - 2600); pista.gruppo.visible = true; terra.u.uPista.value.set(pista.x, pista.z - 900, 1, 0) }
+      L.distPista = -300; L.vel = 74; L.sbuffo = 0; regia.taglia('rullaggio', true); regia.scossa(0.9)
+    }
+    if (seq === 'schianto') { L.vel = 0; pista.gruppo.visible = false; terra.u.uPista.value.z = 0; regia.taglia('mare', true); regia.scossa(1); L.sbuffo = 0 }
+    if (!seq) { pista.gruppo.visible = false; terra.u.uPista.value.z = 0; regia.taglia('davanti', true) }
+  }
+
+  function tratta(i) {
+    i = lim(i | 0, 0, 4); if (i === trChiesta && tr === i) { return }
+    trChiesta = i
+    if (!pronto) { applicaTratta(i); return }
+    nuvolaDavanti(1.8, () => { if (tr !== trChiesta) applicaTratta(trChiesta); if (S.sequenza) inizia(null) })
+  }
+  function stato(s) {
+    for (const k in s) if (k in S && s[k] !== undefined) S[k] = s[k]
+    if (S.fase === 'atterraggio' && S.sequenza !== 'atterraggio' && S.sequenza !== 'atterrato' && S.sequenza !== 'schianto' && !L.inArrivo) {
+      L.inArrivo = true; if (pronto && !(debug && debug.fermo)) nuvolaDavanti(1.0, () => inizia('atterraggio')); else inizia('atterraggio')
+    }
+    if (S.fase !== 'atterraggio' && S.fase !== 'fine') L.inArrivo = false
+    if ((S.fase === 'volo' || S.fase === 'lobby' || S.fase === 'scalo') && (S.sequenza === 'atterrato' || S.sequenza === 'schianto' || S.sequenza === 'atterraggio')) { aereo.ripara(); nuvolaDavanti(1.0, () => inizia(null)) }
+    if (S.fase === 'lobby' && S.danno < 0.01 && aereo.quantiPersi()) aereo.ripara()
+  }
+
+  // ---- un passo della simulazione visiva ----
+  function passo(dt) {
+    S.t += dt; S.seqT += dt; U.uTempo.value = S.t
+    const ins = (v, m, k) => v + (m - v) * (1 - Math.exp(-dt * k))
+    L.q = ins(L.q, S.quota, 0.8); L.danno = ins(L.danno, S.danno, 1.2); L.spinta *= Math.exp(-dt * 0.9)
+    const Q = QUOTE[tr], seq = S.sequenza, scorri = U.uScorri.value, em = S.emergenza
+    if (em !== L.emPrima) { L.emPrima = em; L.emT = 0; entraEmergenza(em) } L.emT += dt
+    let passoZ, lato = 0, rollM = S.rollio * 0.5, pitchM = 0, suolo = null
+    const turb = em === 'turbolenza' ? 1 : 0
+    S.scossa = ins(S.scossa, turb * 0.9 + L.danno * L.danno * 0.20 + (S.motore ? 0 : 0.10) + (tr === 3 && !seq ? 0.05 : 0), 3)
+
+    if (seq === 'decollo') {
+      L.vel = Math.min(92, L.vel + dt * 15); const volo = Math.max(0, S.seqT - 3.0); L.distPista -= L.vel * dt
+      L.alt = 4.02 + volo * volo * 5.5; pitchM = volo > 0 || S.seqT > 2.5 ? 0.20 : 0; suolo = -L.alt
+      if (S.seqT > 4.6) aereo.carrello(false)
+      if (S.seqT > 7.2 && L.veloT < 0) nuvolaDavanti(1.6, () => inizia(null))
+      passoZ = L.vel * dt
+    } else if (seq === 'atterraggio') {
+      L.avv = ins(L.avv, S.avvicina, 6); L.allinea = ins(L.allinea, S.allinea, 3.5); const a = L.avv, d = 2500 * (1 - a) - 300 * a, pr = L.distPista; L.distPista = d; passoZ = Math.max(0, pr - d)
+      const q = 1 - a; L.alt = 4.02 + 168 * Math.pow(q, 1.12); pitchM = -0.035 + 0.11 * lim((a - 0.82) / 0.18, 0, 1); suolo = -L.alt
+      S.scossa = Math.max(S.scossa, 0.12); rollM += Math.sin(S.t * 1.3) * 0.05 * q
+    } else if (seq === 'atterrato') {
+      L.vel = Math.max(0, L.vel - dt * (L.vel > 12 ? 8.5 : 3)); L.distPista -= L.vel * dt; passoZ = L.vel * dt; L.alt = 4.02; suolo = -4.02; rollM = 0; pitchM = 0.055 * lim(1 - (S.seqT - 0.8) / 1.5, 0, 1)
+      S.scossa = Math.max(S.scossa, L.vel * 0.006); L.allinea = ins(L.allinea, 0, 0.6)
+    } else if (seq === 'schianto') {
+      passoZ = 0; L.alt = 0.95; suolo = -0.95; rollM = Math.sin(S.t * 0.8) * 0.022 + 0.03; pitchM = -0.02 + Math.sin(S.t * 0.63) * 0.014; S.scossa = 0
+    } else {
+      L.vel = ins(L.vel, 190, 1); passoZ = L.vel * dt; const mira = Q[0] + (Q[1] - Q[0]) * lim(L.q, 0, 1), primaA = L.alt; L.alt = L.altPrima === undefined ? mira : ins(L.alt, mira, 1.0); L.altPrima = 1
+      L.salita = ins(L.salita, lim((L.alt - primaA) / Math.max(dt, 1e-3) / 90, -1, 1), 1.5)
+      pitchM = 0.035 + L.salita * 0.10 + L.spinta * 0.035 - L.danno * 0.03
+      rollM += Math.sin(S.t * 0.37) * 0.035 + Math.sin(S.t * 0.9) * 0.05 * L.danno + (S.motore ? 0 : -0.10); lato = Math.sin(L.roll) * 26 * dt
+      if (em === 'ostacolo') lato += Math.sin(L.roll) * 20 * dt
+    }
+    if (turb) { L.rollV += (Math.random() - 0.5) * 14 * dt; rollM += Math.sin(S.t * 3.1) * 0.09 }
+    // rollio con inerzia
+    L.rollV += ((rollM - L.roll) * 5.2 - L.rollV * 3.0) * dt; L.roll += L.rollV * dt; L.pitch = ins(L.pitch, pitchM, 1.6)
+    scorri.x += lato; scorri.y -= passoZ
+    if (seq && seq !== 'schianto') { scorri.y = pista.z + L.distPista; scorri.x = pista.x + (seq === 'atterraggio' || seq === 'atterrato' ? L.allinea * 46 : 0) }
+    const g = aereo.gruppo, sb = seq ? 0 : 1, tv = S.scossa
+    g.position.set(Math.sin(S.t * 0.43) * 0.5 * sb + Math.sin(S.t * 23) * 0.03 * tv, (Math.sin(S.t * 0.61) * 0.55 + L.spinta * 1.1 - L.danno * 0.5) * sb + Math.sin(S.t * 27) * 0.06 * tv + (turb ? Math.sin(S.t * 4.3) * 0.9 + Math.sin(S.t * 7.1) * 0.4 : 0), 0)
+    if (seq === 'schianto') g.position.y = Math.sin(S.t * 0.9) * 0.16
+    euler.set(L.pitch + Math.sin(S.t * 21) * 0.0016 * tv, 0, -L.roll + Math.sin(S.t * 25.0) * 0.0035 * tv); g.quaternion.setFromEuler(euler)
+    if (seq === 'atterraggio' || seq === 'atterrato') { euler.set(L.pitch, -(S.allinea - L.allinea) * 0.25, -L.roll, 'YXZ'); g.quaternion.setFromEuler(euler) }
+    g.updateMatrixWorld()
+    S.suolo = suolo; S.rpm = seq === 'schianto' ? 0 : 1
+    // ali vive: portanza, raffiche, danno
+    const aTerra = seq === 'schianto' || seq === 'atterrato' || (seq === 'decollo' && S.seqT < 3)
+    aereo.u.uFless.value = (aTerra ? -0.15 : 0.75) + Math.sin(S.t * 2.1) * (0.05 + 0.28 * L.danno + turb * 0.35) + Math.sin(S.t * 17) * 0.05 * tv + L.spinta * 0.15
+    aereo.u.uFlessAs.value = Math.sin(S.t * 2.9) * (0.05 * L.danno + turb * 0.22) - L.rollV * 0.25
+    aereo.u.uFlap.value = ins(aereo.u.uFlap.value, seq === 'atterraggio' || seq === 'atterrato' ? 0.52 : seq === 'decollo' ? 0.2 : 0, 2)
+    aereo.u.uFuliggine.value = lim(L.danno * 1.1 - 0.15 + (S.motore ? 0 : 0.5), 0, 1)
+    aereo.aggiorna(dt, S); fumo(dt); luci()
+    const quotaNubi = L.alt - (tr === 2 ? 2350 : 0)
+    terra.aggiorna(L.alt, quotaNubi); pista.aggiorna(dt, scorri, L.alt, cam); ostacolo.aggiorna(dt, S, L, parti)
+    regia.aggiorna(dt, S, g); cam.updateMatrixWorld()
+    nuvole.base = Q[2]; nuvole.mesh.visible = seq !== 'schianto' || true
+    nuvole.aggiorna(passoZ, lato, L.alt, cam.position); parti.aggiorna(dt, suolo === null ? -1e9 : suolo)
+    volume.aggiorna(dt, cam, L.alt, scorri, Q[2])
+    // lampi spontanei nel temporale
+    if (tr === 3 && !seq) { L.lampT -= dt; if (L.lampT < 0) { L.lampT = 3.5 + Math.random() * 6; tempesta.colpo(cam.position, L.alt, regia.m) } }
+    tempesta.aggiorna(dt, U.uLampo.value); if (tempesta.pioggia.visible) { tempesta.uP.uForza.value = 1; tempesta.uP.uVel.value.set(0, -14, seq ? 20 : 85) }
+    // luce del sole sull'aereo e lampi
+    luce.position.copy(U.uSole.value).multiplyScalar(70); const la = U.uLampo.value
+    luce.color.copy(U.uColSole.value); luce.color.r += la.r * 1.2; luce.color.g += la.g * 1.2; luce.color.b += la.b * 1.2
+    // velo di nuvola
+    if (L.veloT >= 0) {
+      L.veloT += dt; const q = L.veloT / L.veloDur, a = Math.sin(Math.min(1, q) * Math.PI)
+      uVelo.uA.value = Math.min(1, a * 1.9) * L.veloMax; if (q > 0.42 && L.veloFa) { const f = L.veloFa; L.veloFa = null; f() }
+      if (q >= 1) { L.veloT = -1; uVelo.uA.value = 0 }
+      velo.visible = uVelo.uA.value > 0.003
+    } else if (!seq && !em) { // ogni tanto si buca una nuvola vera
+      L.passaT -= dt; if (L.passaT < 0) { L.passaT = 16 + Math.random() * 16; const sopra = L.alt - Q[2]; if (sopra > -500 && sopra < 900) nuvolaDavanti(1.3, null, 0.72) }
+    }
+  }
+  function entraEmergenza(em) {
+    if (!em) { if (!S.sequenza) { ostacolo.via(); regia.taglia('inseguimento', true) } return }
+    if (S.sequenza) return
+    if (em === 'turbolenza') regia.taglia('inseguimento', true); else if (em === 'motore') regia.taglia('motore', true); else if (em === 'ostacolo') { ostacolo.arriva(); regia.taglia('avanti', true) }
+    else if (em === 'ispettore') regia.taglia('finestrini', true); else regia.taglia('passaggio', true)
+  }
+  const P = (v) => tmp.copy(v).applyMatrix4(aereo.gruppo.matrixWorld)
+  function fumo(dt) {
+    const seq = S.sequenza, basso = livello === 'basso', vz = seq === 'schianto' ? 1.5 : seq === 'atterrato' ? Math.max(4, L.vel) : 74
+    const forza = lim((L.danno - 0.18) * 1.5, 0, 1) + (S.motore ? 0 : 0.5), ritmo = basso ? 17 : 38
+    if (forza > 0.02) {
+      L.fumoR += dt * ritmo * (seq === 'schianto' ? 0.25 : 0.45 + 0.55 * lim(forza, 0, 1))
+      while (L.fumoR > 1) { L.fumoR--; const q = P(aereo.motoreSx), s = lim(0.45 + forza, 0, 1.3), nero = 0.40 - 0.33 * lim(forza, 0, 1)
+        const alto = seq === 'schianto' ? 2.6 : 0.4; parti.nasci(FUMO, q.x + (Math.random() - 0.5) * 0.5, q.y + (Math.random() - 0.5) * 0.5, q.z + Math.random() * vz / ritmo, (Math.random() - 0.5) * 2.2, alto + (Math.random() - 0.5) * 1.6, vz * (0.9 + Math.random() * 0.2), 0.8 * s, (basso ? 8 : 6.5) * s, (basso ? 2.0 : 2.3), lim(0.35 + forza * 0.6, 0, 0.95), nero, nero * 0.96, nero * 0.92) }
+    }
+    const fiamma = seq === 'schianto' ? 0 : lim((L.danno - 0.55) * 2.2, 0, 1) + (S.motore ? 0 : 0.8)
+    if (fiamma > 0.05) {
+      L.fuocoR += dt * (basso ? 14 : 30)
+      while (L.fuocoR > 1) { L.fuocoR--; const q = P(aereo.motoreSx), s = lim(0.5 + fiamma * 0.7, 0, 1.25)
+        parti.nasci(FUOCO, q.x + (Math.random() - 0.5) * 0.7, q.y + (Math.random() - 0.5) * 0.7, q.z - 1.5 + Math.random() * 1.5, (Math.random() - 0.5) * 2, Math.random() * 1.5, 20 + Math.random() * 16, 0.9 * s, 1.9 * s, 0.24 + Math.random() * 0.22, 0.5 + 0.5 * s / corrente.esposizione * 0.35)
+        if (Math.random() < 0.25) parti.nasci(SCINTILLA, q.x, q.y, q.z, (Math.random() - 0.5) * 6, Math.random() * 4, 30 + Math.random() * 20, 0.07, 0.02, 0.5 + Math.random() * 0.5, 0.35 / corrente.esposizione) }
+    }
+    // fumo delle ruote al contatto, spruzzi dell'ammaraggio
+    if (seq === 'atterrato' && S.seqT < 1.3) { L.sbuffo += dt * (basso ? 24 : 50); while (L.sbuffo > 1) { L.sbuffo--; const l = Math.random() < 0.5 ? -3.8 : 3.8; parti.nasci(FUMO, l + (Math.random() - 0.5), -3.7, 1.5, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, L.vel * 0.72, 0.6, 5.5, 1.6, 0.55, 0.75, 0.75, 0.77) } }
+    if (seq === 'schianto' && S.seqT < 1.6) { L.sbuffo += dt * (basso ? 30 : 70); while (L.sbuffo > 1) { L.sbuffo--; const l = Math.random() < 0.5 ? -1 : 1; parti.nasci(VAPORE, l * (2 + Math.random() * 6), -0.6, -15 + Math.random() * 28, l * (4 + Math.random() * 8), 7 + Math.random() * 9, (Math.random() - 0.5) * 8, 0.8, 5, 1.7, 0.55, 0.9, 0.93, 0.95) } }
+  }
+  const ESTR = [new THREE.Vector3(-17.1, 0.9, 5.2), new THREE.Vector3(17.1, 0.9, 5.2), new THREE.Vector3(0, 2.18, -3.5), new THREE.Vector3(0, -2.5, -1), new THREE.Vector3(0, 1.4, 20.6), new THREE.Vector3(-2.3, -1.25, -5.2), new THREE.Vector3(2.3, -1.25, -5.2)]
+  function luci() {
+    const e = corrente.notte ? 0.42 : 0.9 / corrente.esposizione * 0.35, fl = aereo.u.uFless.value, t = S.t, st = ciclo(t * 0.9) < 0.05 || (ciclo(t * 0.9) > 0.12 && ciclo(t * 0.9) < 0.16) ? 1 : 0, be = ciclo(t * 0.8 + 0.4) < 0.09 ? 1 : 0
+    const k = corrente.notte ? 1 : 0.55
+    for (let i = 0; i < 7; i++) {
+      tmp2.copy(ESTR[i]); if (i < 2) { tmp2.y += fl; if (!aereo.vero) tmp2.set(Math.sign(tmp2.x) * 16.8, 0.3, 3.5) } const q = P(tmp2)
+      if (i === 0) parti.luce(0, q.x, q.y, q.z, 1.5 * k, 2.2 * e + st * 9 * e, 1, 0.10 + st * 0.8, 0.07 + st * 0.8); else if (i === 1) parti.luce(1, q.x, q.y, q.z, 1.5 * k, 2.2 * e + st * 9 * e, 0.1 + st * 0.9, 1, 0.35 + st * 0.6)
+      else if (i < 4) parti.luce(i, q.x, q.y, q.z, 2.0 * k, be * 7 * e, 1, 0.09, 0.04); else if (i === 4) parti.luce(4, q.x, q.y, q.z, 1.1 * k, 1.8 * e, 1, 1, 1)
+      else parti.luce(i, q.x, q.y, q.z, 3.2 * k, S.sequenza === 'atterraggio' || S.sequenza === 'decollo' || S.sequenza === 'atterrato' ? 5 * e : 0, 1, 0.95, 0.85)
+    }
+  }
+  function disegna() { R.info.reset(); volume.disegna(cam); R.render(scena, cam) }
+
+  let salta = false
+  function giro(ora) {
+    raf = vivo && attivo && !perso ? requestAnimationFrame(giro) : 0
+    if (!raf || !pronto) return
+    if (governo.meta && (salta = !salta)) return
+    const ms = prima ? ora - prima : 16; prima = ora
+    governo.misura(ms); passo(lim(ms / 1000, 0.001, 0.07)); disegna()
+  }
+  const suPerso = e => { e.preventDefault(); perso = true; cancelAnimationFrame(raf); raf = 0; onLivello('perso') }
+  canvas.addEventListener('webglcontextlost', suPerso)
+  const suVista = () => { prima = 0; governo.riparti() }
+  document.addEventListener('visibilitychange', suVista)
+
+  // ---- avvio: prima il cielo con la sagoma, poi le texture ----
+  configura(qualita === 'auto' ? 'basso' : qualita)
+  const iniziale = debug && debug.tratta !== undefined ? debug.tratta : 0; trChiesta = iniziale; applicaTratta(iniziale)
+  aereo.facce(['🤠', '😎', '🤓', '🥸', '😱', '🤡'].map(e => ({ e, stato: 'a' })))
+  const ri = ridotte()
+  const risorse = [mag.in(tex.rumori, 'rumori.webp', { ridotta: false }), mag.in(tex.onde, 'onde.webp', { aniso: 2 }), mag.in(tex.nubi, 'nubi.webp', { ridotta: ri, ripeti: false }),
+    aereo.carica(mag, ri).catch(e => console.warn('scena: modello non caricato,', e.message)), aereo.svale(base + '../svale.webp').catch(() => {})]
+  if (qualita === 'alto') risorse.push(volume.prepara())
+  await Promise.race([Promise.all(risorse), new Promise(r => setTimeout(r, 9000))])
+  if (!vivo) return null
+  if (R.getContext().isContextLost()) throw new Error('contesto WebGL perso')
+  if (qualita !== 'auto' && qualita !== 'basso') nomiTerra.pieno = true
+  ridimensiona()
+  try { await Promise.race([R.compileAsync(scena, cam), new Promise(r => setTimeout(r, 6000))]) } catch (e) { /* si compila al volo */ }
+  pronto = true; regia.taglia('davanti', true); passo(0.016); disegna(); onLivello(livello)
+  if (!(debug && debug.fermo)) raf = requestAnimationFrame(giro)
+
+  const api = {
+    tratta, stato, evento, ridimensiona,
+    facce: l => aereo.facce(l || []),
+    qualita(n) { governo.scegli(n) },
+    attiva(si) { if (attivo === !!si) return; attivo = !!si; prima = 0; governo.riparti(); if (attivo && !raf && vivo && !perso) raf = requestAnimationFrame(giro) },
+    statistiche: () => ({ fps: Math.round(governo.fps * 10) / 10, livello, scala: Math.round(scala * (governo.meta ? 1 : 1) * 100) / 100, meta: governo.meta, pixel: larghezza + 'x' + altezza, chiamate: R.info.render.calls, triangoli: R.info.render.triangles, texture: R.info.memory.textures }),
+    distruggi() {
+      if (!vivo) return; vivo = false; cancelAnimationFrame(raf); canvas.removeEventListener('webglcontextlost', suPerso); document.removeEventListener('visibilitychange', suVista); mag.vivo = false
+      for (const o of [terra, nuvole, aereo, parti, tempesta, pista, ostacolo, volume]) o.distruggi()
+      cielo.geometry.dispose(); cielo.material.dispose(); velo.material.dispose(); ambPalla.geometry.dispose(); ambMat.dispose(); luce.dispose(); if (envRT) envRT.dispose(); pm.dispose(); if (cielora) cielora.lut.dispose()
+      for (const k in tex) tex[k].value.dispose(); R.dispose()
+    },
+  }
+  if (debug) api.debug = { S, L, regia, aereo, passo, disegna, R, scena, cam, inizia, applicaTratta, governo, U, terra, nuvole, volume, configura }
+  return api
+}

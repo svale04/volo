@@ -30,7 +30,7 @@ La TV si collega a tutti i server, il telefono al primo che risponde.
 `{ts, v:1, g:partita, ph:fase, md:modo, lg:tratta 0-4, al:quota 0-100 (a passi di 5), em:{k,t,ph:'pre'|'on',d} | null, pl:[[pid,nome,emoji,stato]], fx:[k,tipo], vt:…, fin:…}`
 
 **`h/<pid>`** (TV → un telefono), privato:
-`{ts, g, r:giro, c:[[idComando,valore]], o:{k,x:idComando,v:valore,d:durata ms,l:ms rimasti,n:revisione} | null, ro:ruolo, st:stato, bk:bottino, gag:[k,tipo,parametri]}`
+`{ts, g, r:giro, c:[[idComando,valore]], o:{k,x:idComando,v:valore,d:durata ms,l:ms rimasti,n:revisione} | null, ro:ruolo, st:stato, bk:bottino, gag:[k,tipo,ms,parametri], es:[k ultimo ordine, 1 riuscito / 0 scaduto]}`
 
 **`p/<pid>`** (telefono → TV): solo lo stato dei propri comandi.
 `{ts, id, n, e, s:sessione, r:giro, v:[valore per comando], em:[k,progresso 0-10], ti:inclinazione -20..20, vo:[k,pid], sp:[contatori delle 3 spie], ju:contatore lancio, go:pronto, z:1 se lo schermo è spento}`

@@ -22,38 +22,26 @@ def sfoca(a, s):
     return np.fft.irfft2(np.fft.rfft2(a) * g, a.shape).astype(f32)
 
 
-def erodi(h, giri, pioggia=.012, cap=.9, K=.30, dt=.9):
-    """Erosione idraulica a celle (modello a tubi), ripetibile."""
-    R = np.roll; w = np.zeros_like(h); s = np.zeros_like(h); fl = [np.zeros_like(h) for _ in range(4)]
-    D = ((1, 1), (-1, 1), (1, 0), (-1, 0))
-    portata = np.zeros_like(h)
-    for g in range(giri):
-        w += pioggia * dt; H = h + w
-        for i, (v, a) in enumerate(D): fl[i] = np.maximum(0, fl[i] * .92 + dt * .55 * (H - R(H, v, a)))
-        tot = sum(fl) * dt + 1e-9; k = np.minimum(1, w / tot)
-        fl = [f * k for f in fl]
-        dentro = sum(R(fl[i], -D[i][0], D[i][1]) for i in range(4))
-        w1 = np.maximum(0, w + dt * (dentro - sum(fl)))
-        vx = (R(fl[0], -1, 1) * 0 + fl[1] - fl[0] + R(fl[1], 1, 1) - R(fl[0], -1, 1)) * .5
-        vy = (fl[3] - fl[2] + R(fl[3], 1, 0) - R(fl[2], -1, 0)) * .5
-        wm = (w + w1) * .5 + 1e-4; vx = vx / wm; vy = vy / wm; w = w1
-        vel = np.minimum(np.hypot(vx, vy), 2.5)
-        gx = (R(h, -1, 1) - R(h, 1, 1)) * .5; gy = (R(h, -1, 0) - R(h, 1, 0)) * .5
-        sl = np.hypot(gx, gy); sl = sl / np.sqrt(1 + sl * sl)
-        C = cap * np.maximum(sl, .03) * vel * np.minimum(1, w * 8)
-        d = np.where(C > s, K * (C - s), .25 * (C - s)) * dt
-        d = np.minimum(d, .06); h = h - d; s = s + d
-        # trasporto dei sedimenti
-        iy, ix = np.mgrid[0:h.shape[0], 0:h.shape[1]]
-        px, py = ix - vx * dt, iy - vy * dt; x0, y0 = np.floor(px).astype(int), np.floor(py).astype(int); fx, fy = px - x0, py - y0; n = h.shape[0]
-        s = ((s[y0 % n, x0 % n] * (1 - fx) + s[y0 % n, (x0 + 1) % n] * fx) * (1 - fy) + (s[(y0 + 1) % n, x0 % n] * (1 - fx) + s[(y0 + 1) % n, (x0 + 1) % n] * fx) * fy).astype(f32)
-        w *= .97
-        # frane: pendenza massima
-        if g % 4 == 0:
-            for v, a in D:
-                df = h - R(h, v, a); m = np.clip(df - 1.1, 0, None) * .22; h = h - m + R(m, -v, a)
-        portata = portata * .97 + vel * w
-    return h.astype(f32), portata.astype(f32)
+def solchi(h, celle, ott=5, forza=.055, ramo=1.6, pend=1.0, seme=1, k=.5):
+    """Canaloni allineati alla pendenza: in ogni cella onde perpendicolari al versante, sommate su più ottave.
+    Ritorna quota e profondità del solco (-1..1). Tutto ripetibile."""
+    n = h.shape[0]; r = np.random.default_rng(seme); iy, ix = np.mgrid[0:n, 0:n].astype(f32) / n
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * n * .5; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * n * .5
+    gx, gy = sfoca(gx, n / celle * .22), sfoca(gy, n / celle * .22)
+    dx0, dy0 = gy * pend, -gx * pend                                  # direzione lungo il versante ruotata di 90 gradi
+    H = np.zeros_like(h); Dx = np.zeros_like(h); Dy = np.zeros_like(h); a = 1.; c = celle
+    for o in range(ott):
+        x, y = ix * c, iy * c; fx, fy = np.floor(x), np.floor(y); J = r.uniform(.0, 1., (c, c, 2)).astype(f32)
+        ux = dx0 + Dy * ramo; uy = dy0 - Dx * ramo
+        m = np.hypot(ux, uy) + 1e-6; lim = np.minimum(m, 1.15) / m; ux = ux * lim; uy = uy * lim
+        va = np.zeros_like(h); vx = va.copy(); vy = va.copy(); w = va.copy()
+        for i in range(-2, 3):
+            for j in range(-2, 3):
+                cx, cy = (fx + i).astype(int), (fy + j).astype(int); q = J[cy % c, cx % c]
+                px = x - cx - q[..., 0]; py = y - cy - q[..., 1]; g = np.exp(-2.2 * (px * px + py * py)); f = 2 * np.pi * (px * ux + py * uy)
+                s = -np.sin(f) * g; va += np.cos(f) * g; vx += s * ux; vy += s * uy; w += g
+        H += a * va / w; Dx += a * vx / w * (1.6 ** o); Dy += a * vy / w * (1.6 ** o); a *= k; c *= 2
+    H /= (1 - k ** ott) / (1 - k); return h + H * forza, H
 
 
 def norm(a): a = a - a.min(); return a / a.max()
@@ -74,25 +62,12 @@ def scrivi(nome, col, h, metri, tessera, qc=72):
     salva(np.stack([gx / 3 + .5, gy / 3 + .5, hh], -1), f'terra_{nome}_n.webp', 88)
 
 
-def rilievo(seme, per, giri=(260, 110, 50), amp=(34, 1.9, 2.0), ott=5, base=None, cresta=.6):
-    """Montagne: forma grande, erosione, poi dettagli ed erosione più fine."""
-    n = 256
-    a = fbm((n, n), per, ott, seme, .5, True); b = fbm((n, n), per, ott, seme + 50, .5)
-    h = norm(a) ** 1.3 * cresta + norm(b) * (1 - cresta)
-    if base is not None: h = base(h, n)
-    h = h * amp[0]
-    for i, g in enumerate(giri):
-        h, p = erodi(h, g)
-        if i < len(giri) - 1:
-            n *= 2; h = su(h, n) * 2
-            h += fbm((n, n), (per[0] * 8 << i, per[1] * 8 << i), 3, seme + 90 + i) * amp[1] * np.clip(h / h.max() * 2, .1, 1)
-    return h, p
-
-
 def alpi():
-    h, p = rilievo(7, (3, 3), (300, 120, 45), (44, 2.6), cresta=.72)
-    h = norm(su(h, N)); p = su(p, N); p = norm(np.log1p(np.clip(p, 0, None) * 6))
-    h = norm(h + fbm((N, N), (64, 64), 4, 300, .55) * .010 * liscio(.1, .5, h)) ** 1.15
+    iy, ix = np.mgrid[0:N, 0:N]; wx, wy = fbm((N, N), (3, 3), 3, 61) * 150, fbm((N, N), (3, 3), 3, 71) * 150
+    a = fbm((N, N), (3, 3), 3, 7, .42, True); a = a[(iy + wy).astype(int) % N, (ix + wx).astype(int) % N]
+    h = norm(sfoca(norm(a), 5)) ** 1.5 * .8 + norm(fbm((N, N), (2, 2), 2, 57)) * .2
+    amp = .25 + .75 * liscio(.05, .45, h); e, p = solchi(h, 16, 6, 1., 1.5, .42, 11, .52); h = norm(h + p * .085 * amp)
+    h = norm(h + fbm((N, N), (70, 70), 4, 300, .6) * .010 * amp); p = np.clip(-p, 0, 1)
     gx, gy = pendenza(h, 3300, 19000); sl = np.hypot(gx, gy)
     n1 = fbm((N, N), (18, 18), 5, 400, .6); n2 = fbm((N, N), (90, 90), 4, 420, .7)
     c = np.zeros((N, N, 3), f32) + rgb('6e6a63')
@@ -108,14 +83,13 @@ def alpi():
 
 
 def costa():
-    def base(h, n):
-        iy, ix = np.mgrid[0:n, 0:n] / n
-        m = fbm((n, n), (2, 2), 5, 811, .55)
-        riva = .5 + .30 * np.cos(2 * np.pi * (ix + .07 * np.sin(2 * np.pi * iy * 1))) + m * .55
-        t = liscio(.34, .95, riva); return h * t * .85 + t * .22 - liscio(.42, .1, riva) * .20 + .2
-    h, p = rilievo(23, (4, 4), (240, 90, 35), (30, 1.5), base=base, cresta=.55)
-    h = su(h, N); p = su(p, N)
-    q = np.quantile(h, .44); mn = h.min(); h = np.where(h < q, .2 * (h - mn) / (q - mn), .2 + .8 * norm(np.maximum(h, q)))
+    iy, ix = np.mgrid[0:N, 0:N] / N
+    m = fbm((N, N), (2, 2), 7, 811, .56)
+    riva = .5 + .30 * np.cos(2 * np.pi * (ix + .07 * np.sin(2 * np.pi * iy))) + m * .62
+    a = norm(fbm((N, N), (4, 4), 3, 23, .45, True)); t = liscio(.36, .95, riva)
+    h = sfoca(a ** 1.3 * t * .8 + t * .32 - liscio(.44, .1, riva) * .18 + .2, 4)
+    e, p = solchi(h, 20, 5, 1., 1.5, .55, 5, .52); h = h + p * .050 * liscio(.02, .30, t)
+    q = np.quantile(h, .47); mn = h.min(); h = np.where(h < q, .2 * (h - mn) / (q - mn), .2 + .8 * norm(np.maximum(h, q)))
     n1 = fbm((N, N), (16, 16), 5, 500, .6); n2 = fbm((N, N), (110, 110), 4, 520, .72)
     h = np.where(h > .2, h + np.clip(h - .2, 0, .1) * n2 * .08, h)
     gx, gy = pendenza(h, 1150, 15000); sl = np.hypot(gx, gy); e = h - .2

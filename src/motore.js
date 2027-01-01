@@ -95,14 +95,14 @@ export function creaMotore(S, emetti = () => {}) {
   const peso = () => Math.max(1, lettori().length);
 
   function riuscito(p, chi) {
-    const o = p.o; p.o = null; p.pross = S.t + 550;
+    const o = p.o; p.o = null; p.es = [o.k, 1]; p.pross = S.t + 550;
     quota(PESI.ok / peso());
     p.stat.letti++; chi.stat.fatti++; chi.stat.ms += o.d - o.l; if (o.l < 2000) chi.stat.salva++;
     if (S.modo === 'butta') { const premio = 40 * (S.tratta + 1); p.bk += premio; if (chi !== p) chi.bk += premio; }
     emetti('ok', { p, chi, o });
   }
   function scaduto(p) {
-    const o = p.o, w = dove(o.x); p.o = null; p.pross = S.t + 900;
+    const o = p.o, w = dove(o.x); p.o = null; p.es = [o.k, 0]; p.pross = S.t + 900;
     quota(-PESI.scaduto * dolce() / peso()); p.stat.scad++; S.pezzi++;
     S.danno = lim(S.danno + 0.5 / (peso() * 3.2), 0, 1);
     emetti('scaduto', { p, o, di: w && w[0] });
@@ -340,6 +340,7 @@ export function creaMotore(S, emetti = () => {}) {
     const m = { g: S.g, r: p.r, n: p.rev, c: p.c.map(c => [c.x, c.v]), ro: p.ro, st: p.attesa ? 'w' : p.st, o: null };
     if (p.o) { const o = p.o; m.o = { k: o.k, x: o.x, v: o.v, d: o.d, l: o.ls === undefined || o.ns !== o.n ? (o.ns = o.n, o.ls = Math.round(Math.max(0, o.l))) : o.ls, n: o.n }; }
     if (S.modo === 'butta') m.bk = Math.round(p.bk / 50) * 50, m.ju = puoSaltare(p) ? 1 : 0;
+    if (p.es) m.es = p.es;
     if (p.gag) m.gag = p.gag;
     return m;
   }

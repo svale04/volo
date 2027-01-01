@@ -27,7 +27,7 @@ for t in ('ambra', 'rosso', 'verde', 'avorio'):
 for n, k in (('l', 5), ('m', 7), ('h', 2), ('spia', 3), ('vite', 3), ('sugo', 4)):
     if c(f'{n}-{k-1}'): striscia([f'{n}-{i}' for i in range(k)], n, 86)
 if c('c-maniglia-2'): striscia([f'c-maniglia-{i}' for i in range(3)], 'maniglia', 88)
-for n in ('c-binario', 'c-tacca', 'display', 'targhetta', 'finestra-0', 'finestra-1'):
+for n in ('c-binario', 'c-tacca', 'display', 'targhetta', 'finestra-0', 'finestra-1', 'lastra-0', 'lastra-1', 'cloche'):
     if c(n): salva(apri(n, .03), n, 88, alpha_quality=90)
 
 # ---------- lamiera verniciata, ripetibile (rumore in Fourier: è periodico per costruzione) ----------

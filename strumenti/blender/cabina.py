@@ -11,6 +11,8 @@ def opz(n, d):
         i = arg.index(n); v = arg[i + 1]; del arg[i:i + 2]; return type(d)(v)
     return d
 CAMP, SCALA = opz('--campioni', 160), opz('--scala', 1.0)
+SALTA = '--salta' in arg      # non rifà i PNG già pronti
+if SALTA: arg.remove('--salta')
 OUT, SOLO = arg[0], arg[1:]
 os.makedirs(OUT, exist_ok=True)
 
@@ -330,6 +332,35 @@ def fai_resto():
     for i in (0, 1):
         if vuoi(f'finestra-{i}'): finestra(i); ripresa(f'finestra-{i}', 6.4, 2.4, 256)
 
+# ---------- volantino e tasto gigante ----------
+def tubo(punti, rag, m, z=0.):
+    cu = bpy.data.curves.new('tubo', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1; cu.bevel_resolution = 10; cu.resolution_u = 24
+    sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(punti) - 1)
+    for q, (x, y), ra in zip(sp.bezier_points, punti, rag): q.co = (x, y, z); q.radius = ra; q.handle_left_type = q.handle_right_type = 'AUTO'
+    cu.use_fill_caps = True; cu.materials.append(m); o = bpy.data.objects.new('tubo', cu); bpy.context.collection.objects.link(o)
+def cloche():
+    scena(); ne = mat('resina', (.03, .032, .036), 0, .36, .12, 60, vernice=.15, usura=.3, col2=(.2, .2, .2), sporco=.4)
+    for s in (-1, 1):
+        tubo([(s * .5, -.75), (s * 1.7, -1.1), (s * 2.75, -.55), (s * 3.05, .7), (s * 2.75, 2.05)], (.34, .36, .40, .43, .36), ne, .7)
+        loft('t', cerchio(.37), [(0, .5), (.02, .9), (.1, 1.06), (.25, 1.12)], ne, (s * 2.74, 2.1, 0), ang=70)
+        for k in range(5): loft('dita', rett(.62, .05, .02, 4), [(0, 1.0), (0, 1.145)], buio(), (s * (3.02 - .02 * k), -.05 + .24 * k, 0), (0, 0, s * .05 * (k - 2)))
+        loft('pul', cerchio(.17), [(0, 1), (0, 1.25), (.03, 1.28), (.08, 1.3)], mat('pr' + str(s), (.55, .02, .01) if s < 0 else (.7, .6, .1), 0, .3, vernice=.4), (s * 2.78, 1.72, 0))
+    loft('mozzo', rett(2.5, 1.9, .42), smusso(1.25, .22), ne, (0, -.62, 0))
+    loft('targa', rett(1.75, .95, .1), [(0, 1.2), (0, 1.29), (.03, 1.31)], satin(), (0, -.62, 0))
+    for x in (-1, 1): vite(x * 1.02, .05, .09, 30 * x, 1.24); vite(x * 1.02, -1.3, .09, 50 * x, 1.24)
+    for t, y, g in (('104', -.72, .62), ('SVALE AIR', -.32, .22)):
+        cu = bpy.data.curves.new('x', 'FONT'); cu.body = t; cu.size = g; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = .01; cu.materials.append(buio())
+        o = bpy.data.objects.new('x', cu); o.location = (0, y - .08, 1.315); bpy.context.collection.objects.link(o)
+def lastra(giu):
+    scena(); piano(); R = rett(6, 4.4, .5)
+    loft('ghiera', R, [(0, 0), (0, .5), (.05, .6), (.14, .64), (.24, .6), (.30, .45), (.30, -.2)], nero(), chiudi=False)
+    loft('pozzo', R, [(.28, -.2), (.9, -.2)], buio()); z = .5 if giu else .95
+    loft('tasto', rett(5.28, 3.68, .34), [(0, 0), (0, z - .2), (.03, z - .08), (.10, z - .01), (.20, z), (.45, z - .03), (.8, z - .05)], mat('tasto', (.55, .016, .008), 0, .3, .1, 45, vernice=.4, sotto=.15, sporco=.25, emis=(1, .06, .01), forza=.22 if giu else 0), ang=70)
+def fai_grandi():
+    if vuoi('cloche'): cloche(); ripresa('cloche', 7.4, 5., 470)
+    for i in (0, 1):
+        if vuoi(f'lastra-{i}'): lastra(i); ripresa(f'lastra-{i}', 6.8, 5.2, 300)
+
 # ---------- sugo ----------
 def sugo(seme):
     """campo di altezza: macchia + schizzi + pezzetti di carne e pomodoro"""
@@ -379,5 +410,5 @@ def fai_sugo():
     for i in range(4):
         if vuoi(f'sugo-{i}'): sugo(i); ripresa(f'sugo-{i}', 8., 4.4, 480)
 
-def vuoi(n): return not SOLO or any(n.startswith(s) for s in SOLO)
-for f in (fai_bottoni, fai_levette, fai_manopole, fai_cursori, fai_funghi, fai_resto, fai_sugo): f()
+def vuoi(n): return (not SOLO or any(n.startswith(s) for s in SOLO)) and not (SALTA and os.path.exists(f'{OUT}/{n}.png'))
+for f in (fai_bottoni, fai_levette, fai_manopole, fai_cursori, fai_funghi, fai_resto, fai_grandi, fai_sugo): f()

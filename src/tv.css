@@ -112,29 +112,29 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 
 /* ---- giornale ---- */
 .giornale{background:#171310}
-.foglio{position:relative;width:138rem;max-height:100%;background:#ece4d1;color:#1c1814;padding:2.2rem 3.4rem 2.4rem;text-align:left;font-family:"Old Standard TT",Georgia,serif;box-shadow:0 2rem 6rem #000;animation:stampa .7s cubic-bezier(.2,.9,.25,1) both;background-image:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.35),transparent 55%),radial-gradient(ellipse at 90% 95%,rgba(94,66,30,.22),transparent 50%)}
+.foglio{position:relative;width:150rem;max-height:100%;background:#ece4d1;color:#1c1814;padding:2.2rem 3.4rem 2.4rem;text-align:left;font-family:"Old Standard TT",Georgia,serif;box-shadow:0 2rem 6rem #000;animation:stampa .7s cubic-bezier(.2,.9,.25,1) both;background-image:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.35),transparent 55%),radial-gradient(ellipse at 90% 95%,rgba(94,66,30,.22),transparent 50%)}
 @keyframes stampa{from{transform:rotate(-14deg) scale(.25);opacity:0}}
 .foglio .testata{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:.5rem double #1c1814;padding-bottom:.8rem;font-size:1.9rem}
 .foglio .testata h1{font:900 5.6rem/1 "Playfair Display",Georgia,serif}
-.foglio .titolo{font:900 7rem/1.02 "Playfair Display",Georgia,serif;letter-spacing:-.015em;margin:1.6rem 0 1rem}
-.foglio .sommario{font-size:2.65rem;line-height:1.3;font-style:italic;margin-bottom:1.6rem}
+.foglio .titolo{font:900 8.4rem/1.02 "Playfair Display",Georgia,serif;letter-spacing:-.015em;margin:1.6rem 0 1rem}
+.foglio .sommario{font-size:3.1rem;line-height:1.3;font-style:italic;margin-bottom:1.6rem}
 .foglio .corpo{display:flex}
-.foglio figure{width:29rem;flex:none;margin-right:3rem}
-.foglio figure div{height:27.5rem;background:#cfc4ab;overflow:hidden;border:.16rem solid #1c1814;position:relative}
+.foglio figure{width:36rem;flex:none;margin-right:3rem}
+.foglio figure div{height:34rem;background:#cfc4ab;overflow:hidden;border:.16rem solid #1c1814;position:relative}
 .foglio figure img{position:absolute;left:12%;top:5%;width:82%}
-.foglio figcaption{font-size:1.95rem;line-height:1.2;margin-top:.5rem;font-style:italic}
+.foglio figcaption{font-size:2.3rem;line-height:1.2;margin-top:.5rem;font-style:italic}
 .foglio .premi{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-gap:1.2rem 2.4rem;gap:1.2rem 2.4rem;align-content:start}
 .foglio .premio{border-top:.25rem solid #1c1814;padding-top:.7rem}
-.foglio .premio small{display:block;font-size:2rem;font-weight:400}
-.foglio .premio b{display:block;font:900 3.3rem/1.1 "Playfair Display",Georgia,serif}
-.foglio .premio span{font-size:2.05rem;line-height:1.2}
-.foglio .esito{grid-column:1/-1;font-size:2.3rem;line-height:1.3;border-top:.25rem solid #1c1814;padding-top:.7rem}
+.foglio .premio small{display:block;font-size:2.4rem;font-weight:400}
+.foglio .premio b{display:block;font:900 4rem/1.1 "Playfair Display",Georgia,serif}
+.foglio .premio span{font-size:2.5rem;line-height:1.2}
+.foglio .esito{grid-column:1/-1;font-size:2.7rem;line-height:1.3;border-top:.25rem solid #1c1814;padding-top:.7rem}
 .giornale .azioni{display:flex;margin-top:2rem;position:relative}
 .giornale .azioni .btn{margin:0 .8rem;padding:1rem 2rem}
 
 /* ---- impostazioni ---- */
 .cassetto{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(5,9,13,.82);display:flex;align-items:center;justify-content:center}
-.cassetto>div{width:112rem;background:var(--lastra);border:.2rem solid var(--riga);border-radius:1rem;padding:3rem 3.4rem}
+.cassetto>.scheda{width:112rem;background:var(--lastra);border:.2rem solid var(--riga);border-radius:1rem;padding:3rem 3.4rem}
 .cassetto h2{font-size:3.8rem;margin-bottom:1.8rem}
 .voce{display:flex;align-items:center;padding:1rem 0;border-top:.14rem solid var(--riga);font-size:2.5rem}
 .voce>span{width:33rem;flex:none}

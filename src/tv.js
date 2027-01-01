@@ -215,7 +215,7 @@ function fine() {
     ${F.premi.map(([k, id, n]) => P(id) ? `<div class="premio"><small>${PREMI[k].nome}</small><b>${P(id).e} ${esc(P(id).n)}</b><span>${PREMI[k].d(n)}</span></div>` : '').join('')}${esito}</div></div></div>
     <div class="azioni"><button class="btn forte" id="ancora">Altro volo</button><button class="btn" id="cambia">Cambia modalità</button></div></section>`;
   /* titoli lunghi: si rimpicciolisce finché il foglio sta nello schermo */
-  const f = $('.foglio'), t = $('.titolo'); for (let s = 7; s > 4 && f.scrollHeight > innerHeight * 0.84; s -= 0.3) t.style.fontSize = s + 'rem';
+  const f = $('.foglio'), t = $('.titolo'); for (let s = 8.4; s > 4 && f.scrollHeight > innerHeight * 0.84; s -= 0.3) t.style.fontSize = s + 'rem';
   setTimeout(() => { const b = $('#ancora'); if (b) b.focus(); }, 600);
 }
 function disegna() {
@@ -229,7 +229,7 @@ function cassetto() {
   chiudiCassetto(); const d = document.createElement('div'); d.className = 'cassetto';
   const scelta = (nome, v, voci) => `<div class="voce"><span>${nome}</span>${voci.map(([k, t]) => `<button class="btn ${String(opz[v]) === String(k) ? 'su' : ''}" data-o="${v}" data-v="${k}">${t}</button>`).join('')}</div>`;
   const inVolo = S.fase !== 'lobby';
-  d.innerHTML = `<div><h2>Impostazioni</h2>
+  d.innerHTML = `<div class="scheda"><h2>Impostazioni</h2>
     ${scelta('Grafica', 'qual', [['auto', 'Automatica'], ['alto', 'Alta'], ['medio', 'Media'], ['basso', 'Bassa'], ['niente', 'Senza 3D']])}
     ${scelta('Difficoltà', 'diff', [['facile', 'Facile'], ['normale', 'Normale'], ['difficile', 'Difficile']])}
     ${scelta('Volume', 'vol', [[0, 'Muto'], [0.4, 'Basso'], [0.8, 'Normale'], [1.2, 'Forte']])}
