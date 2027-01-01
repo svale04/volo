@@ -2,3 +2,4 @@ node_modules/
 *.blend1
 .prove/
 __pycache__/
+assets/film/*.parte.mp4
