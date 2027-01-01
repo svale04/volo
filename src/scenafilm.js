@@ -103,7 +103,7 @@ export async function creaScena({ canvas, prima = 'lobby', base = 'assets/film/'
     stato(s) {
       const f = st.fase, c = st.quota < 0.35, u = st.ultima; Object.assign(st, s); if ((st.quota < 0.35) !== c || st.ultima !== u) rifornisci(); if (s.fase !== f) { if (s.fase !== 'fine') finale = ''; if (s.fase === 'lobby' || s.fase === 'intro') via = false; scegli(); }
       /* l'immagine scivola di lato; non si ruota, perché ruotare un video costa molto dove manca la scheda grafica */
-      const x = st.fase === 'atterraggio' ? (st.allinea || 0) * -4.2 : st.emergenza === 'ostacolo' ? (st.rollio || 0) * -4.2 : 0, t = `scale(1.09) translate3d(${x.toFixed(1)}%,0,0)`;
+      const x = st.fase === 'atterraggio' ? (st.allinea || 0) * -4.2 : st.emergenza === 'ostacolo' ? (st.rollio || 0) * -4.2 : dove === 'lobby' ? 2.2 : 0, t = `scale(1.09) translate3d(${x.toFixed(1)}%,0,0)`;
       if (t !== mossoS) { mossoS = t; v.style.transform = t; }
       const trema = st.emergenza === 'turbolenza'; if (box.classList.contains('trema') !== trema) box.classList.toggle('trema', trema);
       const o = Math.round(Math.max(0, (st.danno || 0) - 0.15) * 8) / 10; if (fumo.style.opacity !== String(o)) { fumo.style.opacity = o; fumo.style.display = o ? 'block' : 'none'; }
@@ -112,7 +112,7 @@ export async function creaScena({ canvas, prima = 'lobby', base = 'assets/film/'
       if (n === 'pezzo' || n === 'schianto' || n === 'fuoripista') colpo('botta .7s ease-out'); if (n === 'errore') colpo('botta .35s ease-out');
       if (n === 'pezzo' && dove === 'volo') { const q = tr + '-' + COLPO[tr], ora = piano.find(p => p.da <= v.currentTime && p.a > v.currentTime); if (ora && ora.n !== q) taglia(q, false); }      /* come nel 3D: si stacca su dove si è rotto */
       if (n === 'fulmine') { lampo.style.animation = 'none'; void lampo.offsetWidth; lampo.style.animation = 'lampo .6s ease-out'; }
-      if (n === 'decollo') { via = false; scegli(); setTimeout(() => { via = true; if (dove === 'decollo') { dove = 'volo'; scegli.ora = 'volo0'; giro = 0; rifornisci(); } }, 3000); }       /* dopo il decollo le riprese di volo si accodano da sole */
+      if (n === 'decollo') { via = false; scegli(); setTimeout(() => { via = true; if (dove === 'decollo') { dove = 'volo'; scegli.ora = 'volo0'; rifornisci(); } }, 3000); }       /* dopo il decollo le riprese di volo si accodano da sole */
       if (n === 'atterrato' || n === 'schianto' || n === 'fuoripista') { finale = n; scegli(); }
     },
     qualita() {}, ridimensiona() {}, attiva(si) { fermata = !si; if (si) bada(); else v.pause(); },

@@ -141,6 +141,7 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 }
 .spie button { width: 92px; height: 60px; padding: 0; border: 0; background: none; outline: none; cursor: pointer; touch-action: none; }
 .spie i { display: block; width: 62px; height: 62px; margin: 0 auto; background: url(../assets/cabina/spia.webp) 50% 0 / 300% 100%; }
+.spie button { position: relative; } .spie b { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); font: 700 21px/1 "B612 Mono", monospace; color: #fff2d8; text-shadow: 0 1px 3px #000, 0 0 2px #000; pointer-events: none; }
 .spie button:active i { background-position: 100% 0; }
 .spie.scariche i, .spie.scariche button:active i { background-position: 0 0; }
 

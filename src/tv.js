@@ -168,12 +168,12 @@ function intro() {
     const m = MODI[S.modo];
     tv.innerHTML = `<section class="pieno-schermo cartello"><h2>${S.allen ? 'Volo di prova' : m.nome}</h2><p class="sotto">${S.allen ? 'Due tratte corte per imparare. Qui non si cade.' : m.regola}</p>
       <div class="passi"><div><b>Leggi e urla</b><span>In alto sul telefono c’è un ordine, tipo «Chiama la Torre». Quasi sempre il tasto ce l’ha un altro: urlalo a tutti.</span></div>
-      <div><b>Ascolta e tocca</b><span>Ogni tasto ha il nome scritto sopra. Se urlano uno dei tuoi, usalo. Toccare a caso fa perdere quota.</span></div>
-      <div><b>Emergenza: si ferma tutto</b><span>Quando lo schermo diventa rosso, fate tutti quello che dice.</span></div></div>
+      <div><b>Ascolta e tocca</b><span>Ogni tasto ha il nome scritto sopra. Se urlano uno dei tuoi, usalo. Se tocchi a caso si perde quota.</span></div>
+      <div><b>Emergenza: si ferma tutto</b><span>Quando la TV diventa rossa, fai subito quello che dice.</span></div></div>
       ${S.modo === 'sabotatore' ? '<p class="novita"><small>Guarda il tuo telefono, da solo</small>Lì c’è scritto chi sei. Le 3 spie si accendono a tutti, ma funzionano solo al sabotatore.</p>' : ''}
       <p class="conta"></p></section>`;
   }
-  $('.conta').textContent = `Si parte tra ${tempo(M.durIntro() - S.ft)}. Invio per partire subito, Esc per la pausa.`;
+  $('.conta').textContent = `Si parte tra ${tempo(M.durIntro() - S.ft)}. OK per partire subito, Indietro per la pausa.`;
 }
 function hud() {
   if (cambiaVista('hud')) tv.innerHTML = `<section id="hud"><div class="velo"></div><div class="quota"><div class="ombra"><i></i></div><i class="ago"></i><i class="vetro"></i><div class="num"></div></div>
@@ -181,7 +181,8 @@ function hud() {
   const k = S.quota / 100, Q = $('.quota'); Q.className = 'quota ' + (k > 0.5 ? '' : k > 0.25 ? 'media' : 'bassa');
   const nT = S.allen ? 2 : 5, atterra = S.fase === 'atterraggio';
   /* in decollo e in atterraggio il numero parte da terra o ci torna, come l'aereo */
-  const terra = atterra ? 1 - Math.min(1, S.ft / (DUR.pista + DUR.atterraggio)) : S.tratta ? 1 : Math.min(1, Math.max(0, (S.ft - 3000) / 9000)), m = Math.round(S.quota * 1.1 * terra) * 100; const giro = `rotate(${(-135 + 270 * Math.min(1, k * terra)).toFixed(1)}deg)`; $('.ago').style.transform = $('.ombra i').style.transform = giro; metti($('.num'), `${m.toLocaleString('it-IT')}<small>m</small>`);
+  const dolce = (a, b) => { const x = Math.max(0, Math.min(1, (S.ft - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const terra = atterra ? 1 - 0.94 * dolce(300, 2300) - 0.06 * Math.min(1, S.ft / (DUR.pista + DUR.atterraggio - 1000)) : S.tratta ? 1 : 0.05 * dolce(4000, 7000) + 0.95 * dolce(7000, 15000), m = terra < 0.1 ? Math.round(S.quota * 11 * terra) * 10 : Math.round(S.quota * 1.1 * terra) * 100; const giro = `rotate(${(-135 + 270 * Math.min(1, k * terra)).toFixed(1)}deg)`; $('.ago').style.transform = $('.ombra i').style.transform = giro; metti($('.num'), `${m.toLocaleString('it-IT')}<small>m</small>`);
   const fatta = atterra ? 1 : (S.tratta + Math.min(1, S.ft / M.durTratta())) / nT; $('.linea i').style.transform = `scaleX(${fatta.toFixed(4)})`; $('.linea u').style.transform = `translateX(${(fatta * 100).toFixed(2)}%)`;
   metti($('.rotta b'), atterra ? 'Atterraggio' : S.allen ? `Prova ${S.tratta + 1} di 2` : `${S.tratta + 1} di 5. ${TRATTA[S.tratta].nome}`);
   const su = M.aBordo().length; metti($('.rotta span'), S.pausa ? '' : S.modo === 'insieme' ? '' : `A bordo: ${su}`);
@@ -195,7 +196,7 @@ function hud() {
     $('.buona').style.transform = `scaleX(${M.margine().toFixed(3)})`; $('.noi').style.transform = `translateX(${(Math.max(-0.97, Math.min(0.97, a.x)) * w).toFixed(1)}px)`; $('.noi').classList.toggle('oltre', Math.abs(a.x) > 0.97);
   }
   /* emergenza */
-  const em = S.em, sopra = $('.sopra');
+  const em = S.em, sopra = $('.sopra'); $('#hud').classList.toggle('allarme', !!em);
   if (!em) metti(sopra, '');
   else {
     const E = EMERGENZA[em.t], testo = Array.isArray(E.tv) ? E.tv[em.d > 0 ? 1 : 0] : E.tv, on = em.ph === 'on';
@@ -210,7 +211,7 @@ function scalo() {
     tv.innerHTML = `<section class="pieno-schermo cartello"><h2>${S.allen ? 'Bene. Ora più veloce' : pros.da}</h2><p class="sotto">${S.allen ? '' : pros.fatto + '<br>'}${st && st.stat.fatti ? `Il più svelto finora: ${di(st)}, ${st.stat.fatti === 1 ? '1 comando azzeccato' : st.stat.fatti + ' comandi azzeccati'}.` : 'Finora nessuno ha azzeccato un comando.'}</p>
       <p class="novita"><small>Prossima fase: ${pros.nome}</small>${S.allen ? 'Comandi nuovi, meno tempo.' : pros.novita}</p>${S.modo === 'butta' && !S.allen ? '<p class="novita">Da ora ci si può lanciare. Chi si lancia lascia i suoi comandi agli altri.</p>' : ''}<p class="conta"></p></section>`;
   }
-  $('.conta').textContent = `Pilota automatico inserito. Comandi nuovi tra ${tempo(DUR.scalo - S.ft)}. Invio per ripartire subito.`;
+  $('.conta').textContent = `Pilota automatico inserito. Comandi nuovi tra ${tempo(DUR.scalo - S.ft)}. OK per ripartire subito.`;
 }
 function voto() {
   const fatto = S.fase === 'esito', fuori = fatto && S.P[S.voto.fuori];

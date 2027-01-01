@@ -61,7 +61,7 @@ addEventListener('pagehide', () => { if (rete) rete.manda(Object.assign(messaggi
 function cabina() {
   app.innerHTML = `<main class="cabina"><header class="testa"><span class="chi"></span><span class="bott"></span><span class="dove"></span></header>
     <div class="display" aria-live="polite"><small class="voce"></small><p></p><div class="barra"><i></i></div></div>
-    <div class="pannello"></div><div class="spie" hidden>${[0, 1, 2].map(i => `<button data-spia="${i}" aria-label="Spia ${i + 1}"><i></i></button>`).join('')}</div>
+    <div class="pannello"></div><div class="spie" hidden>${[0, 1, 2].map(i => `<button data-spia="${i}" aria-label="Spia ${i + 1}"><i></i><b>${i + 1}</b></button>`).join('')}</div>
     <button class="lancio tasto" hidden><i></i><span></span></button></main><div class="foglio" hidden></div><div class="avviso" hidden></div>`;
   pan = creaPannello($('.pannello'), {
     onValore(i, v) { T.v = T.v.slice(); T.v[i] = v; manda(); },
@@ -167,7 +167,7 @@ setInterval(() => {
 
 /* ---------- cosa si vede ---------- */
 /* i due testi occupano sempre lo stesso posto: l'altezza del foglio non deve tradire il sabotatore */
-const RUOLI = ['<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>', '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>'];
+const RUOLI = ['<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>', '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la 1 confonde le targhette di un altro, la 2 ruba tempo, la 3 lancia una finta emergenza.</p>'];
 const P = pid => (T.all.pl || []).find(p => p[0] === pid);
 const di = p => `${esc(p[2])} ${esc(p[1])}`;
 let foglioK = '';
@@ -221,8 +221,8 @@ function sotto(vola) {
   const l = $('.lancio'); l.hidden = !(vola && A.md === 'butta' && m.ju); if (!l.hidden) $('span', l).textContent = `Tieni e ti lanci: ${(m.bk || 0).toLocaleString('it-IT')} €`;
 }
 function emergenza() {
-  const E = EMERGENZA[em.t], tel = Array.isArray(E.tel) ? E.tel[em.d > 0 ? 1 : 0] : E.tel, on = em.ph === 'on', s = sensoriVivi() && !em.dito, quando = Math.max(0, Math.ceil((em.ms - (Date.now() - em.ini)) / 1000));
-  foglio('em' + em.k + em.ph + s + em.fatto, `<h3>${E.nome}</h3><h2>${em.fatto ? E.ok : tel}</h2>${on ? `<div class="prog"><i></i></div>${em.fatto ? '<p>Aspetta gli altri.</p>' : s ? '<button class="tasto usa">Uso il dito</button>' : `<button class="tasto forte dito" data-t="${em.t}" data-d="${em.d}">${E.dito}</button>`}` : `<div class="conto">${quando}</div>`}`, 'emergenza ' + (on ? 'via' : 'pre'), f => {
+  const E = EMERGENZA[em.t], tel = Array.isArray(E.tel) ? E.tel[em.d > 0 ? 1 : 0] : E.tel, on = em.ph === 'on', s = sensoriVivi() && !em.dito, cosa = s ? tel : E.dito, quando = Math.max(0, Math.ceil((em.ms - (Date.now() - em.ini)) / 1000));
+  foglio('em' + em.k + em.ph + s + em.fatto, `<h3>${E.nome}</h3><h2>${em.fatto ? E.ok : cosa}</h2>${on ? `<div class="prog"><i></i></div>${em.fatto ? '<p>Aspetta gli altri.</p>' : s ? '<button class="tasto usa">Uso il dito</button>' : `<button class="tasto forte dito" data-t="${em.t}" data-d="${em.d}" aria-label="${E.dito}"></button>`}` : `<div class="conto">${quando}</div>`}`, 'emergenza ' + (on ? 'via' : 'pre'), f => {
     const u = $('.usa', f), d = $('.dito', f); if (u) u.onclick = () => { em.dito = true; mostra(); };
     if (d) { d.addEventListener('pointerdown', e => { e.preventDefault(); try { d.setPointerCapture(e.pointerId); } catch (x) {} if (!em) return; em.pol = true; em.tap++; suona('giu'); vibra(10); d.classList.add('giu'); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(x => d.addEventListener(x, () => { if (em) em.pol = false; d.classList.remove('giu'); })); }
   });
