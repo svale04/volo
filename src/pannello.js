@@ -10,10 +10,10 @@ const FOGLI = {
 };
 // comandi che hanno una forma loro: foglio del pulsante o della leva, tinta della luce, maniglia del cursore
 const FORMA = { Allarme: 'b-allarme', Carrello: 'b-carrello', 'Leva rossa': 'h-rossa', 'Leva gialla': 'h-gialla', 'Leva verde': 'h-verde',
-  Cloche: 'h-palmo', Pedali: 'h-palmo', Microfono: 'h-palmo', Interfono: 'h-palmo', Accensione: 'h-protetto', 'Prova luci': 'h-protetto', Interruttore: 'h-protetto',
-  Equilibrio: 'h-grigia', Volantino: 'h-grigia', Manovella: 'h-grigia', Muso: 'h-grigia' };
-const TINTA = { 'Test allarmi': 'rosso', Estintore: 'rosso', Mayday: 'rosso', Sirena: 'rosso', Maschere: 'ambra', Fusibile: 'ambra', Cinture: 'avorio', Torcia: 'avorio', 'Motore 1': 'verde', 'Motore 2': 'verde', Autopilota: 'verde', Atterraggio: 'verde' };
-const LEVA = { Manetta: 2, Potenza: 2, Flap: 3, Alettoni: 3, Aerofreno: 1, Frenata: 1 };
+  Cloche: 'h-palmo', Pedali: 'h-palmo', Microfono: 'h-palmo', Campanello: 'h-palmo', Starter: 'h-protetto', Clacson: 'h-palmo', Fumogeno: 'h-protetto',
+  Maniglia: 'h-grigia', Volante: 'h-grigia', Manovella: 'h-grigia', Muso: 'h-grigia' };
+const TINTA = { Collaudo: 'rosso', Estintore: 'rosso', Mayday: 'rosso', Sirena: 'rosso', Maschere: 'ambra', Fusibile: 'ambra', Cinture: 'avorio', Torcia: 'avorio', 'Motore 1': 'verde', 'Motore 2': 'verde', Autopilota: 'verde', Bagagli: 'verde' };
+const LEVA = { Manetta: 2, Potenza: 2, Flap: 3, Alettoni: 3, Spinta: 1, Sospensioni: 1 };
 // una regola sola: bianco = spento o chiuso, verde = acceso o aperto, ambra = una posizione fra tante
 const legenda = (t) => (/^(acces|avvia|apert|pront|automatic|collegat|inserit|liber)/i.test(t) ? 'verde' : /^(spent|chius|rilasciat|staccat)/i.test(t) ? 'bianca' : 'ambra');
 const IMMAGINI = ['b-allarme', 'b-carrello', 'h-rossa', 'h-gialla', 'h-verde', 'finestra-bianca', 'finestra-verde', 'scia', 'h-palmo', 'h-protetto', 'h-grigia', 'b-ambra', 'b-avorio', 'b-rosso', 'b-verde', 'l', 'm', 'h', 'spia', 'vite', 'maniglia', 'sugo', 'c-binario',

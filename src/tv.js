@@ -1,5 +1,5 @@
 /* La TV: tiene il gioco, disegna le schermate, parla coi telefoni. */
-import { creaMotore, statoIniziale, TRATTE, DUR, EMERGENZE, testoOrdine } from './motore.js';
+import { creaMotore, statoIniziale, TRATTE, DUR, MAX_GIOCATORI, EMERGENZE, testoOrdine } from './motore.js';
 import { COMANDI } from './comandi.js';
 import { MODI, TRATTA, STORIA, EMERGENZA, GIORNALE, PREMI, MANCATO } from './testi.js';
 import { reteTV, codiceNuovo, codiceValido } from './rete.js';
@@ -129,24 +129,38 @@ function qr() {
     return `<svg viewBox="0 0 ${n + 6} ${n + 6}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n + 6}v${n + 6}H0z"/><path fill="#10181e" d="${d}"/></svg>`;
   } catch (e) { return esc(link()); }
 }
+/* tabellone a palette: ogni casella scatta di lettera in lettera fino a quella giusta */
+const LETTERE = ' ABCDEFGHILMNOPQRSTUVZ0123456789', gira = new Set(); let scatti = 0;
+function palette(n) { return '<i class="p"> </i>'.repeat(n); }
+function componi(el, testo, subito) {
+  if (!el || el.__t === testo) return; el.__t = testo; const l = Array.from(testo.toUpperCase());
+  Array.from(el.children).forEach((c, k) => { const a = l[k] || ' '; if (subito || c.textContent === a) { c.textContent = a; gira.delete(c); return; } c.__a = a; c.__n = 3 + k + Math.floor(Math.random() * 4); gira.add(c); });
+  if (!scatti && gira.size) scatti = setInterval(() => {
+    let uno = 0; gira.forEach(c => { if (!c.isConnected) { gira.delete(c); return; } uno++; if (--c.__n <= 0) { c.textContent = c.__a; c.className = 'p'; gira.delete(c); } else { c.textContent = LETTERE[Math.floor(Math.random() * LETTERE.length)]; c.className = 'p g' + (c.__n % 2); } });
+    if (uno) suona('tacca'); if (!gira.size) { clearInterval(scatti); scatti = 0; }
+  }, 65);
+}
+const POSTI = Array.from({ length: MAX_GIOCATORI }, (_, i) => (i % 5 + 1) + (i < 5 ? 'A' : 'B'));
 function lobby() {
   const chi = M.tutti(), n = chi.filter(p => p.on).length;
   if (cambiaVista('lobby')) {
-    tv.innerHTML = `<section id="lobby"><div class="velo"></div><div class="sx"><h1>Volo Svale <b>104</b></h1>
+    tv.innerHTML = `<section id="lobby"><div class="velo"></div><div class="sx"><h1><span>Volo Svale</span> <b>104</b></h1>
       <p class="trama">${STORIA}</p>
-      <h2>Come volete giocare?</h2><div class="modi">${Object.keys(MODI).map(k => `<button class="modo" data-modo="${k}"><b>${MODI[k].nome}</b><span>${MODI[k].breve}</span></button>`).join('')}</div>
-      <h2 id="quanti"></h2><div class="posti"></div>
+      <div class="tabellone"><div class="capo"><small>Volo</small><div class="riga volo">${palette(5)}</div><small>Per</small><div class="riga meta">${palette(6)}</div><small>Stato</small><div class="riga quando">${palette(9)}</div></div>
+      <div class="lista">${POSTI.map(x => `<div class="sedile"><small>${x}</small><em></em><div class="riga">${palette(12)}</div></div>`).join('')}</div></div>
+      <div class="modi">${Object.keys(MODI).map(k => `<button class="modo" data-modo="${k}"><b>${MODI[k].nome}</b></button>`).join('')}</div><p class="regola"></p>
       <div class="azioni"><button class="btn forte" id="via">Decollo</button><button class="btn" id="imp">Impostazioni</button><p class="nota" id="nota"></p></div></div>
       <div class="carta"><div class="qr">${qr()}</div><b>Inquadra per salire a bordo</b><span>Da 3 a 10 persone. Niente app, niente account.</span></div><div class="rete"></div></section>`;
+    componi($('.volo'), 'SV104'); componi($('.meta'), 'MILANO');
     setTimeout(() => { const v = $('#via'); if (v && document.activeElement === document.body) v.focus(); }, 50);
   }
-  if (opz.modo === 'sabotatore' && n < 4 && n > 0) $('[data-modo=sabotatore]').classList.add('poca');
-  document.querySelectorAll('.modo').forEach(b => { b.classList.toggle('su', b.dataset.modo === opz.modo); });
-  $('#quanti').textContent = n ? `A bordo: ${n}` : 'A bordo';
-  metti($('.posti'), chi.length ? chi.map(p => `<div class="posto ${p.on ? '' : 'via'}"><em>${p.e}</em>${esc(p.n)}</div>`).join('') : '<span class="vuoto">Ancora nessuno. Il comandante dorme.</span>');
+  document.querySelectorAll('.modo').forEach(b => { b.classList.toggle('su', b.dataset.modo === opz.modo); b.classList.toggle('poca', b.dataset.modo === 'sabotatore' && n < 4 && n > 0); });
+  metti($('.regola'), MODI[opz.modo].breve);
+  componi($('.quando'), !n ? 'IN ATTESA' : n < 3 ? 'IMBARCO' : 'PRONTI');
+  document.querySelectorAll('.sedile').forEach((d, k) => { const p = chi[k]; metti($('em', d), p ? p.e : ''); componi($('.riga', d), p ? p.n : ''); d.classList.toggle('preso', !!p); d.classList.toggle('via', !!p && !p.on); });
   const via = $('#via'), eraSpento = via.disabled; via.disabled = !n; if (n && eraSpento && (document.activeElement === document.body || !document.activeElement)) via.focus(); via.textContent = n && n < 3 ? 'Allenamento' : 'Decollo';
-  $('#nota').textContent = !n ? '' : n < 3 ? 'Con 1 o 2 persone parte un volo di prova.' : opz.modo === 'sabotatore' && n < 4 ? 'Il sabotatore serve da 4 in su: per ora si gioca tutti insieme.' : '';
-  const r = $('.rete'); r.className = 'rete' + (nServer ? ' ok' : ''); metti(r, `<i></i>${!rete ? 'Rete non disponibile' : nServer ? 'Collegamento pronto' : 'Cerco il collegamento…'}`);
+  $('#nota').textContent = !n ? 'Il primo che sale accende i motori.' : n < 3 ? 'In 1 o 2 parte un volo di prova.' : opz.modo === 'sabotatore' && n < 4 ? 'Il sabotatore serve da 4 in su: per ora si gioca tutti insieme.' : '';
+  const r = $('.rete'); r.className = 'rete' + (nServer ? ' ok' : ''); r.hidden = !!nServer; metti(r, `<i></i>${!rete ? 'Rete non disponibile' : 'Cerco il collegamento…'}`);
 }
 const tempo = ms => Math.max(0, Math.ceil(ms / 1000));
 function intro() {
@@ -154,7 +168,7 @@ function intro() {
     const m = MODI[S.modo];
     tv.innerHTML = `<section class="pieno-schermo cartello"><h2>${S.allen ? 'Volo di prova' : m.nome}</h2><p class="sotto">${S.allen ? 'Due tratte corte per imparare. Qui non si cade.' : m.regola}</p>
       <div class="passi"><div><b>Leggi e urla</b><span>In alto sul telefono c’è un ordine, tipo «Chiama la Torre». Quasi sempre il tasto ce l’ha un altro: urlalo a tutti.</span></div>
-      <div><b>Ascolta e tocca</b><span>Se senti il nome di un tuo tasto, usalo. Toccare a caso fa perdere quota.</span></div>
+      <div><b>Ascolta e tocca</b><span>Ogni tasto ha il nome scritto sopra. Se urlano uno dei tuoi, usalo. Toccare a caso fa perdere quota.</span></div>
       <div><b>Emergenza: si ferma tutto</b><span>Quando lo schermo diventa rosso, fate tutti quello che dice.</span></div></div>
       ${S.modo === 'sabotatore' ? '<p class="novita"><small>Guarda il tuo telefono, da solo</small>Lì c’è scritto chi sei. Le 3 spie si accendono a tutti, ma funzionano solo al sabotatore.</p>' : ''}
       <p class="conta"></p></section>`;

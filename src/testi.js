@@ -4,7 +4,7 @@ export const MODI = {
   sabotatore: { nome: "C'è un sabotatore", breve: 'Uno di voi vuole cadere. Da 4 giocatori.', regola: 'Uno di voi vince se l’aereo cade. Tra una fase e l’altra si vota chi buttare giù.' },
   butta: { nome: 'Chi si butta?', breve: 'Il bottino sale finché voli. Ti lanci o resti?', regola: 'Il bottino sale finché voli. Chi si lancia incassa. Chi atterra triplica. Chi cade perde tutto.' },
 };
-export const STORIA = 'Volo 104, Bari-Milano. Il comandante Svale ha mangiato la parmigiana di zia Anna ed è svenuto. Il copilota non esiste. Mineccia aspetta a Milano per il compleanno: fate atterrare questo aereo.';
+export const STORIA = 'Il comandante Svale ha mangiato la parmigiana di zia Anna ed è svenuto. Il copilota non esiste. A Milano Mineccia aspetta per il compleanno: fate atterrare questo aereo.';
 export const COME = 'L’ordine che leggi riguarda quasi sempre un comando che ha un altro. Urlaglielo.';
 export const TRATTA = [
   { nome: 'Decollo', da: 'Bari', fatto: 'Autorizzati al decollo.', novita: 'Aria calma. Godetevela.' },

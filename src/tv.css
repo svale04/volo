@@ -21,22 +21,31 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 
 /* ---- sala d'imbarco ---- */
 #lobby{position:absolute;left:0;top:0;right:0;bottom:0}
-#lobby .velo{background:linear-gradient(90deg,rgba(7,12,17,.88) 0,rgba(7,12,17,.66) 38%,rgba(7,12,17,0) 62%)}
-#lobby .sx{position:absolute;left:0;top:0;bottom:0;width:78rem}
-#lobby h1{font-size:8.6rem;line-height:.98;letter-spacing:-.02em;font-weight:700}
-#lobby h1 b{color:var(--ambra);font-family:"B612 Mono",monospace}
-#lobby .trama{font-size:2.55rem;line-height:1.4;margin-top:1.8rem;max-width:72rem}
-#lobby h2{font-size:2.3rem;font-weight:700;margin:3.2rem 0 1.2rem;color:var(--nebbia)}
-.modi{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:1.2rem;gap:1.2rem}
-.modo{background:var(--lastra);border:.22rem solid var(--riga);border-radius:.6rem;padding:1.5rem 1.6rem;min-height:14.4rem}
-.modo b{display:block;font-size:2.5rem;line-height:1.15;margin-bottom:.8rem}
-.modo span{display:block;font-size:2rem;line-height:1.3;color:var(--nebbia)}
-.modo.su{border-color:var(--ambra);background:#2a2312}
-.modo.su span{color:var(--osso)}
-.modo:disabled{opacity:.5}
-#lobby .azioni{display:flex;margin-top:2.2rem;align-items:center}
+#lobby .velo{background:linear-gradient(90deg,rgba(5,9,13,.9) 0,rgba(5,9,13,.72) 36%,rgba(5,9,13,0) 66%)}
+#lobby .sx{position:absolute;left:0;top:0;bottom:0;width:88rem;display:flex;flex-direction:column;justify-content:space-between}
+#lobby h1{font:900 14.2rem/1.06 "Playfair Display",Georgia,serif;letter-spacing:-.025em;white-space:nowrap;text-shadow:0 .5rem 2.4rem rgba(0,0,0,.55);animation:titolo 1.3s cubic-bezier(.16,.8,.3,1) both}
+#lobby h1 b{color:var(--ambra);font-weight:900}
+@keyframes titolo{from{transform:translateX(-3rem);opacity:0}}
+#lobby .trama{font-size:2.5rem;line-height:1.38;max-width:80rem;color:#e4e6e2;text-shadow:0 .2rem .9rem #000}
+.tabellone{background:linear-gradient(170deg,#26292b,#101213 30%,#0b0c0d);border:.5rem solid #1a1d1f;border-top-color:#3c4145;border-radius:1rem;padding:1.3rem 1.5rem 1.4rem;box-shadow:0 1.6rem 4.5rem rgba(0,0,0,.6),inset 0 .2rem 1rem #000}
+.tabellone small{font-size:1.9rem;color:#a9b0b0}
+.tabellone .capo{display:flex;align-items:center;justify-content:space-between;padding-bottom:1.1rem;margin-bottom:1.1rem;border-bottom:.2rem solid #2e3336}
+.tabellone .capo .p{width:2.9rem;height:4.7rem;font-size:3.5rem;line-height:4.7rem;color:var(--ambra)}
+.riga{display:flex}
+.p{display:block;flex:none;width:2.52rem;height:3.9rem;margin-right:.18rem;border-radius:.3rem;text-align:center;font:700 2.95rem/3.9rem "B612 Mono",monospace;color:#f4efe0;background:linear-gradient(180deg,#2c2f31 0,#202224 48.5%,#050606 48.6%,#050606 51.5%,#1c1e20 51.6%,#26292b 100%);white-space:pre;overflow:hidden}
+.p.g0{background:linear-gradient(180deg,#0c0d0e 0,#1a1c1d 50%,#2b2e30 51%,#1a1c1d 100%)}.p.g1{background:linear-gradient(180deg,#35393b 0,#17191a 50%,#0c0d0e 51%,#202224 100%)}
+.lista{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-gap:.5rem 1.6rem;gap:.5rem 1.6rem}
+.sedile{display:flex;align-items:center}.sedile small{width:3rem;opacity:.75}.sedile em{width:3.7rem;font-style:normal;font-size:2.9rem;line-height:1;text-align:center}
+.sedile.via{opacity:.45}
+.modi{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:1.1rem;gap:1.1rem}
+.modo{background:var(--lastra);border:.22rem solid var(--riga);border-radius:.6rem;padding:1.3rem 1rem;text-align:center}
+.modo b{display:block;font-size:2.6rem;line-height:1.15;white-space:nowrap}
+.modo.su{border-color:var(--ambra);background:#2a2312}.modo.poca{opacity:.6}
+#lobby .regola{font-size:2.5rem;line-height:1.2;text-shadow:0 .2rem .8rem #000}
+#lobby .azioni{display:flex;align-items:center}
 #lobby .azioni>*{margin-right:1.4rem}
-#lobby .nota{font-size:2.1rem;color:var(--nebbia);line-height:1.3;max-width:40rem}
+#lobby #via{font-size:3.3rem}
+#lobby .nota{font-size:2.2rem;color:#dfe3e2;line-height:1.3;max-width:42rem;text-shadow:0 .2rem .8rem #000}
 .carta{position:absolute;right:-.6rem;top:-1rem;width:43rem;height:57.33rem;background:url(../assets/cabina/tv-carta.webp) 0 0/100% 100%;color:#15202a;text-align:center}
 .carta .qr{position:absolute;left:50%;top:9.1rem;width:29.2rem;height:29.2rem;margin-left:-14.6rem;background:#fff}
 .carta .qr svg{display:block;width:100%;height:100%}
@@ -45,11 +54,6 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 .rete{position:absolute;right:0;bottom:0;font-size:1.9rem;color:var(--osso);background:rgba(11,18,24,.8);padding:.7rem 1.2rem;border-radius:.5rem}
 .rete i{display:inline-block;width:1.2rem;height:1.2rem;border-radius:50%;background:var(--rosso);margin-right:.8rem}
 .rete.ok i{background:var(--verde)}
-.posti{display:flex;flex-wrap:wrap;min-height:6.6rem;align-items:center}
-.posto{display:flex;align-items:center;background:rgba(20,30,38,.95);border:.16rem solid var(--riga);border-radius:.5rem;padding:.6rem 1.3rem .6rem .8rem;margin:0 .9rem .9rem 0;font-size:2.3rem;animation:arriva .4s cubic-bezier(.2,.9,.3,1) both}
-.posto em{font-style:normal;font-size:3.1rem;margin-right:.8rem;line-height:1}
-.posto.via{opacity:.5}
-.posti .vuoto{font-size:2.3rem;color:var(--nebbia)}
 @keyframes arriva{from{transform:translateY(1.6rem);opacity:0}}
 
 /* ---- in volo ---- */
@@ -149,7 +153,7 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 
 /* ---- pezzi veri, renderizzati: piastre con le viti, piastra accesa ---- */
 .modo,.passi div,.urna,.scheda,.novita,.cassetto>.scheda{background:none;border:0 solid transparent;border-image:url(../assets/cabina/tv-piastra.webp) 70 fill/4.4rem stretch;text-shadow:0 .15rem .3rem rgba(0,0,0,.7)}
-#lobby .sx{width:86rem}.modo{padding:3.4rem 3rem;min-height:19rem}.modo b{font-size:2.4rem;white-space:nowrap}.passi div{padding:3.6rem 3.4rem}.novita{padding:3rem 4.6rem}.urna{padding:2.6rem 3.2rem}.cassetto>.scheda{padding:4.4rem 5rem}
+#lobby .sx{width:85rem}.modo{padding:2.7rem 1rem;min-height:0}.modo b{font-size:2.7rem;white-space:nowrap}.passi div{padding:3.6rem 3.4rem}.novita{padding:3rem 4.6rem}.urna{padding:2.6rem 3.2rem}.cassetto>.scheda{padding:4.4rem 5rem}
 .modo.su,.btn.forte{background:none;border:0 solid transparent;border-image:url(../assets/cabina/tv-piastra-su.webp) 60 fill/2.6rem stretch;color:#1a0d00;text-shadow:none}
 .modo.su span{color:#3a2000}.btn.forte{padding:1.9rem 3.4rem}
 .btn,.posto,.radio p,.quota .num,.assenti div{background:linear-gradient(160deg,#2b2f32,#121416);box-shadow:inset .14rem .14rem 0 rgba(255,255,255,.14),inset -.14rem -.14rem 0 rgba(0,0,0,.6),0 .8rem 2.2rem rgba(0,0,0,.45)}

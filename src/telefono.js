@@ -1,5 +1,5 @@
 /* Il telefono: una fetta di cabina. Manda solo lo stato dei propri comandi, decide tutto la TV. */
-import { COMANDI, testoOrdine } from './comandi.js';
+import { COMANDI, ordineInVista, FORMA } from './comandi.js';
 import { EMERGENZA, MODI, PREMI, TRATTA } from './testi.js';
 import { reteTelefono, codiceValido } from './rete.js';
 import { chiediSensori, sens, sensoriVivi } from './sensori.js';
@@ -121,7 +121,7 @@ function ordine() {
     T.scade = 0; bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; return;
   }
   clearTimeout(esitoT); const nuovo = ePrima !== String(o.k); if (nuovo) T.ini = 0;
-  voce(MEGAFONO + 'Urlalo a tutti'); p.textContent = testoOrdine(o.x, o.v); adatta(p); D.className = 'display'; void bar.offsetWidth;
+  voce(`${MEGAFONO}Urlalo a tutti: ${FORMA[COMANDI[o.x].t]}`); p.innerHTML = ordineInVista(o.x, o.v); adatta(p); D.className = 'display'; void bar.offsetWidth;
   if (nuovo) { suona('ordine'); D.classList.add('nuovo'); }
   const resta = o.l; T.scade = Date.now() + resta;
   bar.style.transition = 'none'; bar.style.transform = `scaleX(${Math.min(1, resta / o.d)})`;
