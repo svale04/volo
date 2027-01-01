@@ -166,6 +166,8 @@ setInterval(() => {
 }, 100);
 
 /* ---------- cosa si vede ---------- */
+/* i due testi occupano sempre lo stesso posto: l'altezza del foglio non deve tradire il sabotatore */
+const RUOLI = ['<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>', '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>'];
 const P = pid => (T.all.pl || []).find(p => p[0] === pid);
 const di = p => `${esc(p[2])} ${esc(p[1])}`;
 let foglioK = '';
@@ -191,7 +193,7 @@ function mostra() {
   if (ph === 'lobby') return foglio('lobby' + A.md + sens.negato, `<div class="imbarco"><small>Passeggero</small><h2>${T.e} ${esc(T.n)}</h2><div class="dati"><span><small>Volo</small><b>SV104</b></span><span><small>Posto</small><b>${(i => i % 5 + 1 + (i < 5 ? 'A' : 'B'))(A.pl.findIndex(p => p[0] === id))}</b></span><span><small>Imbarco</small><b>ORA</b></span></div><div class="barre"></div></div><p>Guarda la TV. Si parte quando siete tutti.</p><p class="piccolo">${sens.negato ? 'Movimento non concesso: nelle emergenze userai il dito.' : 'Togli il blocco rotazione e alza il volume.'}</p>`);
   if (ph === 'intro') {
     if (A.md === 'sabotatore' && m.g !== A.g) return foglio('ruoloattesa' + A.g, '<h2>Il tuo ruolo</h2><p>Un attimo solo.</p>');      /* il ruolo della partita prima non deve mai comparire */
-    if (A.md === 'sabotatore') return foglio('ruolo' + A.g + m.ro, `<div class="doppio"><div class="palese"><h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p></div><div class="segreto">${m.ro === 'sab' ? '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la prima confonde le targhette di un altro, la seconda ruba tempo, la terza lancia una finta emergenza.</p>' : '<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>'}</div></div><button class="tasto forte ruolo">Tieni premuto per leggere</button>`, '', f => { const b = $('.ruolo', f), s = $('.doppio', f); b.addEventListener('pointerdown', () => { s.classList.add('aperto'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.classList.remove('aperto'); })); });
+    if (A.md === 'sabotatore') return foglio('ruolo' + A.g + m.ro, `<div class="doppio"><div class="palese"><h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p></div><div class="segreto">${RUOLI[+(m.ro === 'sab')]}</div><div class="peso" aria-hidden="true">${RUOLI[+(m.ro !== 'sab')]}</div></div><button class="tasto forte ruolo">Tieni premuto per leggere</button>`, '', f => { const b = $('.ruolo', f), s = $('.doppio', f); b.addEventListener('pointerdown', () => { s.classList.add('aperto'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.classList.remove('aperto'); })); });
     return foglio('intro' + A.g, `<h2>${A.tr ? 'Volo di prova' : MODI[A.md].nome}</h2><p>In alto leggi un ordine per gli altri: urlalo.</p><p>Se senti il nome di un tuo tasto, usalo.</p>`);
   }
   if (ph === 'scalo') return foglio('scalo' + A.lg, `<h2>Pilota automatico</h2><p>Comandi nuovi tra poco. Riprendi fiato.</p>${butta ? `<p>Bottino: <b>${m.bk.toLocaleString('it-IT')} €</b></p>` : ''}`);

@@ -193,10 +193,10 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 
 /* ruolo segreto: la scritta prende il posto delle istruzioni, così il tasto non si muove da sotto il dito */
 .foglio .ruolo { min-height: 84px; width: 100%; touch-action: none; }
-.doppio { display: grid; width: 100%; } .doppio > div { grid-area: 1 / 1; } .segreto { visibility: hidden; } .doppio.aperto .segreto { visibility: visible; } .doppio.aperto .palese { visibility: hidden; }
+.doppio { display: grid; width: 100%; } .doppio > div { grid-area: 1 / 1; } .segreto, .peso { visibility: hidden; } .doppio.aperto .segreto { visibility: visible; } .doppio.aperto .palese { visibility: hidden; }
 .foglio .doppio p { margin-top: 10px; }
-.segreto b { display: block; margin-top: 18px; font-size: 26px; line-height: 1.15; color: #8d1c0e; }
-.segreto p { margin-top: 10px; font-size: 18px; }
+.segreto b, .peso b { display: block; margin-top: 18px; font-size: 26px; line-height: 1.15; color: #8d1c0e; }
+.segreto p, .peso p { margin-top: 10px; font-size: 18px; }
 
 /* scheda elettorale: caselle stampate e una croce a penna */
 .urne { width: 100%; margin-top: 18px; border-top: 1.5px solid rgba(38, 54, 74, .5); }
@@ -441,4 +441,4 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 @media (max-width: 340px) { .foglio:not(.scuro):not(.emergenza) p { font-size: 15px; } .foglio:not(.scuro) h2 { font-size: 23px; } .foglio .ruolo { min-height: 60px; } .foglio::after { font-size: 9px; letter-spacing: 0; } }
 @media (max-width: 340px) { .display .voce { font-size: 13px; } }
 @media (orientation: landscape) and (max-height: 500px) { .display .voce { font-size: 12.5px; white-space: nowrap; } .display .voce svg { width: 15px; height: 15px; } .lancio { font-size: 17px; } }
-@media (max-height: 600px) { .segreto b { margin-top: 0; font-size: 21px; } .segreto p, .foglio .doppio p { font-size: 15px; line-height: 1.3; } .foglio .ruolo { min-height: 56px; margin-top: 12px; } }
+@media (max-height: 600px) { .segreto b, .peso b { margin-top: 0; font-size: 21px; } .segreto p, .foglio .doppio p { font-size: 15px; line-height: 1.3; } .foglio .ruolo { min-height: 56px; margin-top: 12px; } }
