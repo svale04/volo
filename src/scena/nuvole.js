@@ -39,7 +39,7 @@ export class Nuvole {
           vP = aPos.xyz + R * position.x * aPos.w + S * position.y * aPos.w * aDat.w;
           vL = vec3(dot(uSole, R) * aDat.y, dot(uSole, S), dot(uSole, C)); vL = normalize(vL);
           vUv = vec2(position.x * 0.5 * aDat.y + 0.5, (1.58 - position.y) * 0.5); vDat = vec4(aDat.x, aDat.z, aPos.w, aPos.x * 0.001);
-          vDat.y *= smoothstep(0.9, 2.3, dist / aPos.w);
+          vDat.y *= smoothstep(2.3, 4.0, dist / aPos.w);
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
           if (vDat.y < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`,
@@ -53,7 +53,7 @@ export class Nuvole {
           vec3 V = vP - cameraPosition; float dist = length(V); V /= dist;
           float cs = max(dot(V, uSole), 0.0);
           float grana = texture2D(uRumori, vUv * vec2(1.1, 0.7) + vDat.w * 0.37 + k.x * 0.06).b;
-          float luce = pow(k.x, 1.35) * (0.66 + 0.62 * grana) * (0.95 + 1.7 * pow(cs, 7.0) * (1.0 - k.z * 0.5));
+          float luce = pow(k.x, 1.35) * (0.66 + 0.62 * grana) * (0.95 + 1.7 * pow(cs, 7.0) * (1.0 - k.z * 0.5) + 3.2 * pow(cs, 5.0) * smoothstep(0.85, 0.25, k.z));
           vec3 col = uColSole * 0.262 * luce * uTinta + uAmb * (0.16 + 0.95 * k.y) * (0.8 + 0.4 * grana) * mix(0.6, 1.0, uTinta) + uLampo * (0.15 + k.y * 1.4);
           gl_FragColor = vec4(conAria(col, V, dist), a);
           #include <tonemapping_fragment>
@@ -67,12 +67,12 @@ export class Nuvole {
   }
   // quanti gruppi e quanti cartelloni per gruppo dipende dal livello
   semina(tr, livello) {
-    seme = 77 + tr.tessera
+    seme = 77 + tr.rotta * 13
     const gruppi = Math.round((livello === 'basso' ? 17 : livello === 'medio' ? 32 : 26) * tr.nubi.n), per = livello === 'basso' ? 1 : 4
     this.n = 0; this.u.uTinta.value = tr.nubi.tinta
     for (let g = 0; g < gruppi; g++) {
       if (livello === 'alto') break                            // in alto le nuvole grandi sono volumetriche
-      const R = 700 + caso() * 1300, tipo = caso() < 0.45 ? 0 : caso() < 0.5 ? 1 : 2
+      const R = (700 + caso() * 1300) * (tr.nubi.misura || 1), tipo = caso() < 0.45 ? 0 : caso() < 0.5 ? 1 : 2
       let x = (caso() * 2 - 1) * LX; const z = ZI - caso() * (ZD + ZI), y = (caso() - 0.5) * 260
       if (Math.abs(x) < R + 500) x = Math.sign(x || 1) * (R + 500 + caso() * 900)
       for (let k = 0; k < per && this.n < NMAX; k++) {
@@ -82,7 +82,7 @@ export class Nuvole {
       }
     }
     // brandelli vicini: danno la velocità
-    const b = livello === 'basso' ? 4 : 12
+    const b = !tr.notte ? 0 : livello === 'basso' ? 4 : 12
     for (let k = 0; k < b && this.n < NMAX; k++) {
       const d = this.dati[this.n++]; d.x = (caso() < 0.5 ? -1 : 1) * (90 + caso() * 420); d.y = (caso() - 0.5) * 240; d.z = 400 - caso() * 2600
       d.s = 50 + caso() * 110; d.c = 3; d.f = caso() < 0.5 ? -1 : 1; d.a = 0.34 + caso() * 0.25; d.h = 0.6; d.vicino = 1

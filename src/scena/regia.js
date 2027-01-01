@@ -9,6 +9,13 @@ export const RIPRESE = {
   inseguimento: { d: 10, attacco: 0.12, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -15 + 9 * q, 8.6 - 1.6 * q, 47 - 4 * q); V(m, 1.2, 0.6, -9); return 39 } },
   coda: { d: 8, attacco: 0.25, f(t, d, S, p, m) { const q = t / d; V(p, 17 - 5 * q, 4.5 + 2 * q, 41); V(m, -1, 0.6, -6); return 40 } },
   ala: { d: 9, attacco: 0.9, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -11.2 + 1.2 * q, 3.3, 15.5 - 2.5 * q); V(m, -3.6, -0.4, -5.5); return 44 } },
+  // dall'alto: la città vera scorre sotto l'ala
+  picchiata: { d: 10, attacco: 0.15, fx: 0.10, fy: 0.02, f(t, d, S, p, m) { const q = dolce(t / d), a = 2.55 - 0.5 * q; V(p, Math.sin(a) * 36, 30 - 7 * q, -Math.cos(a) * 38); V(m, 0, 0, -1); return 40 } },
+  // teleobiettivo da un altro aereo: muso in faccia, sfondo schiacciato e enorme
+  frontale: { d: 9, attacco: 0.1, tele: 4.2, f(t, d, S, p, m) { const q = t / d; V(p, -17 + 9 * q, 5.5 - 2.5 * q, -50); V(m, 0, 0.3, 0); return 40 } },
+  // aereo piccolo, paesaggio protagonista
+  panorama: { d: 12, attacco: 0.05, tele: 1, fx: 0.20, fy: 0.16, f(t, d, S, p, m) { const a = 2.62 + 0.035 * t; V(p, -Math.sin(a) * 64, 15 - 0.4 * t, -Math.cos(a) * 64); V(m, 0, 0, -6); return 38 } },
+  seguito: { d: 8, attacco: 0.1, tele: 3.4, f(t, d, S, p, m) { const q = t / d; V(p, -9 + 20 * q, 9.5, 50); V(m, 0, 0.8, -2); return 36 } },
   muso: { d: 9, attacco: 0.8, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -6.6 + 2.8 * q, 1.9 - 0.3 * q, -25.2); V(m, -0.25, 0.55, -13.5); return 30 } },
   finestrini: { d: 9, attacco: 0.9, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -9.6, 1.1, -7.2 + 2.6 * q); V(m, -1.9, 0.5, -6.6 + 2.6 * q); return 33 } },
   davanti: { d: 9, attacco: 0.15, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -31 + 7 * q, 7.5 - 4 * q, -40 + 3 * q); V(m, 0, 0.3, -1.5); return 37 } },
@@ -17,7 +24,7 @@ export const RIPRESE = {
   sotto: { d: 7, attacco: 0.2, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -19, -9.5, -21 + 7 * q); V(m, 0, -0.5, 0); return 48 } },
   avaria: { d: 9, attacco: 0.15, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -37 + 4 * q, 3.5 - 2 * q, -20 + 12 * q); V(m, 0.5, -0.2, 2.5); return 42 } },
   // sala d'attesa: aereo in basso a destra, il resto dello schermo è del testo
-  vetrina: { d: 1e9, attacco: 0.1, fx: 0.40, fy: -0.44, f(t, d, S, p, m) { const a = -2.32 + Math.sin(t * 0.05) * 0.42; V(p, Math.sin(a) * 60, 6 + Math.sin(t * 0.037) * 5, Math.cos(a) * 60); V(m, 0, 0.8, 1); return 36 } },
+  vetrina: { d: 1e9, attacco: 0.1, fx: 0.40, fy: -0.50, f(t, d, S, p, m) { const a = -2.32 + Math.sin(t * 0.05) * 0.42; V(p, Math.sin(a) * 84, 9 + Math.sin(t * 0.037) * 5, Math.cos(a) * 84); V(m, 0, 0.8, 1); return 36 } },
   motore: { d: 6, attacco: 0.85, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -15.5 + 1.5 * q, 0.6, -13.5 + 2 * q); V(m, -4.6, -1.5, -1.5); return 42 } },
   avanti: { d: 9, attacco: 0.3, f(t, d, S, p, m) { V(p, -7, 9.5, 46); V(m, -1, 1.5, -40); return 46 } },
   pista: { d: 14, attacco: 0.06, f(t, d, S, p, m) { const q = dolce(S.avvicina); V(p, -2.5 + 2 * q, 12.5 - 3.5 * q, 53 - 7 * q); V(m, 0, -2.5 + 1.0 * q, -70); return 40 } },
@@ -25,7 +32,7 @@ export const RIPRESE = {
   decolla: { d: 60, attacco: 0, f(t, d, S, p, m) { const q = dolce(t / 7); V(p, -27 + 3 * q, -2.95 + 1.2 * q, -33 + 64 * q); V(m, 0, -0.1, -1); return 44 - 4 * q } },
   mare: { d: 1e9, attacco: 0, f(t, d, S, p, m) { const a = -2.15 + t * 0.035; V(p, Math.sin(a) * 37, 5.2 + Math.sin(t * 0.2), Math.cos(a) * 37 - 2); V(m, 0, 0.6, -1); return 44 } },
 }
-const GIRO = ['inseguimento', 'ala', 'davanti', 'finestrini', 'passaggio', 'coda', 'muso', 'fianco', 'inseguimento', 'sotto']
+const GIRO = ['panorama', 'ala', 'frontale', 'picchiata', 'passaggio', 'seguito', 'muso', 'inseguimento', 'finestrini', 'davanti', 'sotto', 'fianco']
 
 export class Regia {
   constructor(camera) {

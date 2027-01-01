@@ -65,11 +65,11 @@ export class Particelle {
           if (a + col.r + col.g + col.b < 0.002) discard;
           // la somma premoltiplicata passa per la curva dei toni con il suo peso
           bool luce = vD.y > 0.5 && vD.y < 1.5 || vD.y > 2.5;      // chi emette si somma, chi copre si pesa
-          vec3 base = !luce && a > 0.02 ? col / a : col;
+          vec3 base = luce ? col : col / max(a, 1e-4);
           gl_FragColor = vec4(base, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-          gl_FragColor = vec4(!luce && a > 0.02 ? gl_FragColor.rgb * a : gl_FragColor.rgb, a);
+          gl_FragColor = vec4(luce ? gl_FragColor.rgb : gl_FragColor.rgb * a, a);
         }`,
     })
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12
@@ -138,11 +138,13 @@ export class Tempesta {
     const m = this.NS * 2 * (1 + this.NR), ind = []
     for (let r = 0; r <= this.NR; r++) for (let i = 0; i < this.NS - 1; i++) { const b = (r * this.NS + i) * 2; ind.push(b, b + 1, b + 2, b + 2, b + 1, b + 3) }
     const gs = new THREE.BufferGeometry(); gs.setAttribute('position', new THREE.BufferAttribute(new Float32Array(m * 3), 3).setUsage(THREE.DynamicDrawUsage)); gs.setIndex(ind)
+    const la = new Float32Array(m * 2); for (let i = 0; i < m; i++) { la[i * 2] = i % 2 ? 1 : -1; la[i * 2 + 1] = i < this.NS * 2 ? 1 : 0.45 * (1 - ((i >> 1) % this.NS) / this.NS) } gs.setAttribute('aL', new THREE.BufferAttribute(la, 2))
     this.uS = { uA: { value: 0 } }
     this.saetta = new THREE.Mesh(gs, new THREE.ShaderMaterial({
       uniforms: this.uS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: 'void main(){ gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
-      fragmentShader: /* glsl */`uniform float uA; void main(){ gl_FragColor = vec4(vec3(0.78, 0.86, 1.0) * uA, 1.0); }`,
+      vertexShader: 'attribute vec2 aL; varying vec2 vL; void main(){ vL = aL; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+      // filo bianco al centro, alone azzurro attorno
+      fragmentShader: /* glsl */`uniform float uA; varying vec2 vL; void main(){ float d = abs(vL.x); gl_FragColor = vec4((vec3(1.0) * smoothstep(0.20, 0.06, d) * 1.5 + vec3(0.42, 0.58, 1.0) * pow(1.0 - d, 3.0) * 0.42) * uA * vL.y, 1.0); }`,
     }))
     this.saetta.frustumCulled = false; this.saetta.renderOrder = 7; this.saetta.visible = false
     this.forza = 0; this.t = 0; this.attesa = 5
@@ -155,13 +157,15 @@ export class Tempesta {
     const ramo = (r, x, y, w, giu, lar) => {
       for (let i = 0; i < this.NS; i++) {
         const q = i / (this.NS - 1), l = lar * (1 - q * (r ? 0.95 : 0.4)), k = (r * this.NS + i) * 6
-        x += (Math.random() - 0.5 + w) * 120; y -= giu / this.NS * (0.6 + Math.random() * 0.8)
-        P[k] = X + px * (x - l); P[k + 1] = y; P[k + 2] = Z + pz * (x - l); P[k + 3] = X + px * (x + l); P[k + 4] = y; P[k + 5] = Z + pz * (x + l)
+        const gy = giu / this.NS * (0.6 + Math.random() * 0.8), gx = (Math.random() - 0.5 + w) * giu / this.NS * 1.5; x += gx; y -= gy
+        // larghezza di traverso al tratto: nessun pezzo si assottiglia fino a sparire
+        const g = Math.hypot(gx, gy) || 1, lx = l * gy / g, ly = l * gx / g
+        P[k] = X + px * (x - lx); P[k + 1] = y - ly; P[k + 2] = Z + pz * (x - lx); P[k + 3] = X + px * (x + lx); P[k + 4] = y + ly; P[k + 5] = Z + pz * (x + lx)
         if (!r && i === 5 + s * 4 && s < this.NR) { const a = x, b = y; s++; ramiX[s] = a; ramiY[s] = b }
       }
     }
-    ramo(0, 0, 1500, 0, 1500 + Math.min(quota, 1600), 8)
-    for (let r = 1; r <= this.NR; r++) ramo(r, ramiX[r], ramiY[r], (r % 2 ? 1 : -1) * 0.45, 700, 3.5)
+    ramo(0, 0, 1500, 0, 1500 + Math.min(quota, 1600), 34)
+    for (let r = 1; r <= this.NR; r++) ramo(r, ramiX[r], ramiY[r], (r % 2 ? 1 : -1) * 0.45, 900, 20)
     this.saetta.geometry.attributes.position.needsUpdate = true
     this.t = 0; this.attiva = true
   }

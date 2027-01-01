@@ -36,7 +36,7 @@ export async function daBlob(blob, { ridotta = false, srgb = false, ripeti = tru
   }
   const t = new THREE.Texture(img)
   t.flipY = false; t.premultiplyAlpha = false
-  t.wrapS = t.wrapT = ripeti ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
+  t.wrapS = t.wrapT = ripeti === 'specchio' ? THREE.MirroredRepeatWrapping : ripeti ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
   t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.generateMipmaps = mip
   t.anisotropy = aniso
   if (srgb) t.colorSpace = THREE.SRGBColorSpace
@@ -55,6 +55,13 @@ export class Magazzino {
       this.blob.set(nome, p)
     }
     return this.blob.get(nome)
+  }
+  // quote in due byte (alto, basso) -> chilometri in virgola mobile, filtrabili anche nel vertex shader
+  async quota(nome, bassa, fondo) {
+    const t = await daBlob(await this.scarica(nome), { ripeti: 'specchio', mip: false }), img = t.image, w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); if (img.close) img.close(); const d = x.getImageData(0, 0, w, h).data, o = new Uint16Array(w * h)
+    for (let i = 0; i < o.length; i++) o[i] = THREE.DataUtils.toHalfFloat((bassa + (fondo - bassa) * (d[i * 4] * 256 + d[i * 4 + 1]) / 65535) / 1000)
+    const q = new THREE.DataTexture(o, w, h, THREE.RedFormat, THREE.HalfFloatType); q.minFilter = q.magFilter = THREE.LinearFilter; q.wrapS = q.wrapT = THREE.MirroredRepeatWrapping; q.needsUpdate = true; return q
   }
   // mette la texture dentro il contenitore {value}; se fallisce resta il segnaposto
   async in(cont, nome, op) {

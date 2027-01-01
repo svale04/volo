@@ -52,7 +52,7 @@ def fusoliera():
             b = im.resize((max(1, int(larg * pm)), max(1, int(alt / r * 180 / math.pi * pt))), Image.LANCZOS)
             if l < 0: b = b.transpose(Image.ROTATE_180)
             a = np.array(b, f32) / 255 * k; yc = int((ang * l / 360 + .5) * H); x0 = int(s0 * pm); y0 = yc - a.shape[0] // 2; z = t.c[y0:y0 + a.shape[0], x0:x0 + a.shape[1]]; z[:] = z * (1 - a[..., None]) + col * a[..., None]
-    metti(scritta('SVALE AIR', TT, 1, .06), 7.3, 48, .84, PETROLIO); metti(scritta('Volo 104 · Brindisi - Milano', TB, 1, .01), 7.3, 97, .17, PETROLIO * 1.0); metti(scritta('I-SVAL', TB, 1, .04), 27.2, 100, .42, AVORIO); metti(scritta('PARMIGIANA A BORDO', TB, 1, .02), 4.72, 30, .09, POMODORO)
+    metti(scritta('SVALE AIR', TT, 1, .06), 7.3, 48, .84, PETROLIO); metti(scritta('Volo 104 · Bari - Milano', TB, 1, .01), 7.3, 97, .17, PETROLIO * 1.0); metti(scritta('I-SVAL', TB, 1, .04), 27.2, 100, .42, AVORIO); metti(scritta('PARMIGIANA A BORDO', TB, 1, .02), 4.72, 30, .09, POMODORO)
     # muso: radome con giunto e strisce antifulmine
     giunto = lambda s0, px=1.: aa(np.abs(S - s0) * pm - px * .5); t.solco(giunto(1.22, 1.6), 1.2, .6)
     # lamiere: ordinate e correnti

@@ -21,13 +21,14 @@ export class Dopo {
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         vec3 goccia(vec2 u, float n, float soglia){ // xy = spostamento, z = copertura
           vec2 g = u * n, c = floor(g); float per = 5.0 + 7.0 * h(c + 3.0), t = uTempo / per + h(c + 9.0), k = floor(t), e = fract(t); float s = h(c + k * 17.0); if (s > soglia) return vec3(0.0);
-          float r = (0.07 + 0.13 * h(c + k + 1.0)) * smoothstep(0.0, 0.04, e) * smoothstep(1.0, 0.75, e); vec2 q = (fract(g) - vec2(0.5) - (vec2(h(c + k + 5.0), h(c + k + 7.0)) - 0.5) * 0.3) / max(r, 0.001); q.y *= 0.85; float d = length(q);
-          return vec3(-q * 0.045 * smoothstep(0.2, 1.0, d) - q * 0.02, smoothstep(1.0, 0.82, d)); }
+          float r = (0.05 + 0.08 * h(c + k + 1.0)) * smoothstep(0.0, 0.04, e) * smoothstep(1.0, 0.75, e); vec2 q = (fract(g) - vec2(0.5) - (vec2(h(c + k + 5.0), h(c + k + 7.0)) - 0.5) * 0.3) / max(r, 0.001); q.y *= 0.85; float d = length(q);
+          return vec3(-q * (0.05 + 0.07 * d * d), smoothstep(1.0, 0.70, d)); }          // lente: il mondo dentro la goccia è capovolto
         void main(){ vec2 sp = vec2(0.0); float a = 0.0, luce = 1.0;
           if (uCalore > 0.01) { float z = texture2D(uZ, vU).r; z = uPiani.x * uPiani.y / (uPiani.y - z * (uPiani.y - uPiani.x));
             for (int i = 0; i < 2; i++) { vec2 A = uM[i].xy, B = uM[i].zw, k = vec2(uAsp, 1.0), ab = (B - A) * k, p = (vU - A) * k; float q = clamp(dot(p, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0), r = uMz[i] * (0.55 + 1.3 * q), m = smoothstep(r, r * 0.2, length(p - ab * q)) * (1.0 - q * q) * smoothstep(uMz[i + 2] + 14.0, uMz[i + 2] + 30.0, z) * uCalore;
               float n = vU.x * uAsp / uMz[i], w = vU.y / uMz[i]; sp += m * uMz[i] * 0.045 * vec2(sin(w * 5.1 + n * 2.3 - uTempo * 31.0) + 0.6 * sin(w * 11.7 - uTempo * 47.0), sin(n * 4.3 - uTempo * 37.0) + 0.6 * sin(n * 9.1 + w * 6.0 - uTempo * 53.0)); a = max(a, smoothstep(0.0, 0.05, m)); } }
-          if (uGocce > 0.01) { vec2 u = vU * vec2(uAsp, 1.0); vec3 g = goccia(u, 6.0, 0.10 * uGocce), g2 = goccia(u + 0.37, 21.0, 0.10 * uGocce); if (g2.z > g.z) g = g2; sp = mix(sp, g.xy, g.z); luce = mix(1.0, 0.86 + 7.0 * max(g.y, 0.0), g.z); a = max(a, g.z); }
+          if (uGocce > 0.01) { vec2 u = vU * vec2(uAsp, 1.0); vec3 g = goccia(u, 11.0, 0.035 * uGocce), g2 = goccia(u + 0.37, 23.0, 0.045 * uGocce); if (g2.z > g.z) g = g2; sp = mix(sp, g.xy, g.z); 
+            luce = mix(1.0, 1.22 + 2.2 * max(g.y, 0.0), g.z); a = max(a, g.z); }
           if (a < 0.004) discard; gl_FragColor = vec4(texture2D(uT, clamp(vU + sp, 0.002, 0.998)).rgb * luce, 1.0); }` })
     this.v = new THREE.Vector3()
   }

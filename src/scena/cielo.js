@@ -32,6 +32,8 @@ function leggiT(t, h, mu, c) {
   return (t[k] * (1 - fy) + t[k + 3] * fy) * (1 - fx) + (t[k + TM * 3] * (1 - fy) + t[k + TM * 3 + 3] * fy) * fx
 }
 
+const PURI = [[0.78, 1.02, 1.38], [0.56, 1.05, 1.80], [0.33, 1.02, 2.75]]
+const ROSATI = [[1.13, 0.985, 0.90], [0.80, 1.02, 1.38], [0.42, 1.02, 2.40]]
 export function calcolaCielo(tr) {
   const [el, az] = [tr.sole[0] * Math.PI / 180, tr.sole[1] * Math.PI / 180]
   const sole = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el))
@@ -63,9 +65,13 @@ export function calcolaCielo(tr) {
         const [A, B, Z] = tr.tinte, al = Math.min(1, e / 0.55), az = 0.5 + 0.5 * Math.cos(i / (LA - 1) * Math.PI), az2 = az * az
         for (let c = 0; c < 3; c++) { const o = B[c] + (A[c] - B[c]) * az2; dati[k + c] *= o + (Z[c] - o) * Math.sqrt(al) }
       }
+      if (tr.pulito || tr.opposto) { // giorno terso: stessa luminanza, tinta da celeste chiaro all'orizzonte ad azzurro pieno in alto
+        const L0 = dati[k] * 0.2126 + dati[k + 1] * 0.7152 + dati[k + 2] * 0.0722, a = Math.min(1, e / 0.26), b = Math.min(1, Math.max(0, (e - 0.26) / 0.9)), s = 0.5 - 0.5 * Math.cos(i / (LA - 1) * Math.PI), q = tr.pulito || tr.opposto * Math.min(1, s * 1.6), U = tr.pulito ? PURI : ROSATI      // sole basso: solo dal lato opposto
+        for (let c = 0; c < 3; c++) { const t = b > 0 ? U[1][c] + (U[2][c] - U[1][c]) * b : U[0][c] + (U[1][c] - U[0][c]) * a * (2 - a); dati[k + c] += (L0 * (1.16 - 0.16 * a) * t - dati[k + c]) * q }
+      }
       if (notte) { // luce arancio delle città sotto le nuvole
         const b = Math.exp(-e * 5) * 0.010 + 0.0035
-        dati[k] = dati[k] * 0.55 + b * 1.25; dati[k + 1] = dati[k + 1] * 0.6 + b * 0.95; dati[k + 2] = dati[k + 2] * 0.7 + b * 0.95
+        dati[k] = dati[k] * 0.55 + b * 0.80; dati[k + 1] = dati[k + 1] * 0.6 + b * 0.84; dati[k + 2] = dati[k + 2] * 0.7 + b * 1.16
       }
     }
   }
@@ -98,7 +104,7 @@ vec3 cieloDir(vec3 d){
 }
 vec3 conAria(vec3 col, vec3 dir, float dist){
   vec3 t = exp(-uNeb * dist);
-  return col * t + (cieloDir(vec3(dir.x, max(dir.y, 0.012), dir.z)) + uLampo * 0.25) * (1.0 - t);
+  return col * t + (cieloDir(vec3(dir.x, max(dir.y, 0.012), dir.z)) + uLampo * 0.16) * (1.0 - t);
 }`
 
 export function creaCielo(U, tex) {
@@ -123,8 +129,8 @@ export function creaCielo(U, tex) {
         float avanti = 0.10 + 0.55 * pow(max(cs, 0.0), 6.0);
         col = mix(col, col * 0.55 + uColSole * avanti * 0.5 + uAmb * 0.55, ci * 0.62);
         // disco solare e alone
-        col += uColSole * (smoothstep(0.99990, 0.99996, cs) * 60.0 + pow(max(cs, 0.0), 1800.0) * 1.3 + pow(max(cs, 0.0), 160.0) * 0.05);
-        col += uLampo * (0.35 + 0.65 * ci) * smoothstep(-0.1, 0.5, y);
+        col += uColSole * (smoothstep(0.99982, 0.99999, cs) * 22.0 + pow(max(cs, 0.0), 1800.0) * 1.3 + pow(max(cs, 0.0), 160.0) * 0.05);
+        col += uLampo * (0.16 + (0.14 + 0.60 * ci) * smoothstep(0.0, 0.5, y));
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

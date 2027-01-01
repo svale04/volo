@@ -179,7 +179,8 @@ export class Aereo {
     const pezzi = []
     for (const n of d.nodi) {
       if (n.nome === 'finestrini' || n.nome === 'vetri') {
-        this.completa(n.geo, 0); const m = new THREE.Mesh(n.geo, n.nome === 'vetri' ? this.matVetri : this.matFin)
+        this.completa(n.geo, 0); const m = new THREE.Mesh(n.geo, n.nome === 'vetri' ? this.matVetri : this.matFin); m.castShadow = true      // senza, il sole passava dai fori dei finestrini fino sull'ala
+       
         m.renderOrder = n.nome === 'vetri' ? 9 : 0; this.gruppo.add(m); continue
       }
       if (n.nome.startsWith('ventola')) {

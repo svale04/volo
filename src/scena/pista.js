@@ -101,8 +101,12 @@ export class Pista {
     const P = [], T = [], M = [], Q = (x0, z0, x1, z1, y0, y1, u0, v0, u1, v1, l) => { P.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y0, z0, x1, y1, z1, x0, y1, z0); T.push(u0, v1, u1, v1, u1, v0, u0, v1, u1, v0, u0, v0); for (let i = 0; i < 6; i++) M.push(l) }
     const scat = (x, z, l, p2, h, u0, v0, u1, v1) => { Q(x, z + l / 2, x, z - l / 2, 0, h, u0, v0, u1, v1, 1); Q(x, z + l / 2, x + p2, z + l / 2, 0, h, u0, v0, u0 + (u1 - u0) * 0.25, v1, 0.6); Q(x, z - l / 2, x + p2, z - l / 2, 0, h, u0, v0, u0 + (u1 - u0) * 0.25, v1, 0.6) }
     scat(330, -980, 210, 60, 21, 0.0, 0.645, 0.605, 0.995); scat(330, -1290, 75, 70, 19, 0.625, 0.645, 0.85, 0.995); scat(330, -1385, 75, 70, 19, 0.625, 0.645, 0.85, 0.995); scat(345, -800, 9, 9, 30, 0.87, 0.79, 0.93, 0.995); Q(341, -793, 341, -807, 30, 37, 0.86, 0.664, 0.957, 0.77, 1)
-    for (let i = 0; i < 16; i++) { const z = 900 - i * 300; Q(560 + (i % 3) * 45, z, 560 + (i % 4) * 30, z - 320, -1, 17 + (i * 7 % 5) * 2, i * 0.37, 0.02, i * 0.37 + 2.2, 0.5, 1); Q(-420 - (i % 3) * 60, z, -430 - (i % 4) * 40, z - 320, -1, 15 + (i * 5 % 7), i * 0.53, 0.02, i * 0.53 + 2.2, 0.5, 1) }
-    for (let i = 0; i < 6; i++) Q(-900 + i * 330, -3500 - (i % 2) * 120, -560 + i * 330, -3520, -1, 19, i * 0.41, 0.02, i * 0.41 + 2.3, 0.5, 1)
+    // boschetti: tante sagome corte a caso in chiazze ovali, così da nessun lato sembrano un muro
+    const ca = i => { const r = Math.sin(i * 91.7 + 4.1) * 43758.5453; return r - Math.floor(r) }; let n = 0
+    for (let b = 0; b < 26; b++) {
+      const lato = b % 2 ? -1 : 1, bx = lato * (lato > 0 ? 620 + ca(b) * 700 : 330 + ca(b) * 900), bz = 700 - b * 170 - ca(b + 50) * 120, rx = 40 + ca(b + 80) * 110, rz = 70 + ca(b + 110) * 190, q = Math.round(26 + rx * rz / 700)
+      for (let i = 0; i < q; i++) { n++; const a = ca(n) * 6.283, r = Math.sqrt(ca(n + 0.3)), x = bx + Math.cos(a) * r * rx, z = bz + Math.sin(a) * r * rz, g = ca(n + 0.6) * 3.1416, l = 9 + ca(n + 0.8) * 9, u = ca(n + 0.9) * 4, h = 9 + ca(n + 0.2) * 9; Q(x - Math.cos(g) * l, z - Math.sin(g) * l, x + Math.cos(g) * l, z + Math.sin(g) * l, -1, h, u, 0.02, u + 0.3, 0.5, 0.65 + 0.5 * ca(n + 0.5)) }
+    }
     const gq = new THREE.BufferGeometry(); gq.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gq.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); gq.setAttribute('aL', new THREE.Float32BufferAttribute(M, 1))
     this.quinte = new THREE.Mesh(gq, new THREE.ShaderMaterial({
       uniforms: { ...U, uMappa: { value: quinte() } }, side: THREE.DoubleSide, vertexShader: 'attribute float aL; varying vec2 vU; varying vec3 vP; varying float vL; void main(){ vU = uv; vL = aL; vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
@@ -162,14 +166,14 @@ export class Ostacolo {
   }
   arriva() { this.t = 0; this.lato = 0; this.pallone.visible = true }
   via() { if (this.t >= 0 && this.t < 6.5) this.t = 6.5 }
-  paracadute(p) { this.tp = 0; this.para.visible = true; this.para.position.set(p.x - 4, p.y - 2, p.z + 2); this.v.set(-3, -3, 6) }
+  paracadute(p) { this.tp = 0; this.para.visible = true; this.para.position.set(p.x + 5, p.y - 2, p.z + 2); this.v.set(4, -1, 2) }
   aggiorna(dt, S, L) {
     if (this.t >= 0) { // arriva piano, poi sfila di lato a distanza ravvicinata
       this.t += dt; const q = this.t / 9, z = q < 1 ? -900 + 860 * (1 - Math.pow(1 - q, 1.7)) : -40 + (this.t - 9) * 150; this.lato += (-Math.sign(L.roll || 1) * Math.min(1, Math.abs(L.roll) * 3) - this.lato) * Math.min(1, dt)
       const sc = (this.lato || 0.2) * (26 + 22 * Math.min(1, q)); this.pallone.position.set(8 + sc, 2 + Math.sin(this.t * 0.5), z); this.pallone.rotation.set(Math.sin(this.t) * 0.02, this.t * 0.06, Math.sin(this.t * 0.7) * 0.02)
       if (z > 260) { this.t = -1; this.pallone.visible = false }
     }
-    if (this.tp >= 0) { this.tp += dt; const a = Math.min(1, this.tp / 1.1), s = 0.06 + 0.94 * a * a * (3 - 2 * a); this.para.scale.set(s, 0.5 + 0.5 * s, s); this.v.z += (34 - this.v.z) * Math.min(1, dt * 0.6); this.v.y += (-6 - this.v.y) * dt; this.para.position.addScaledVector(this.v, dt); this.para.rotation.z = Math.sin(this.tp * 1.6) * 0.16; if (this.tp > 9) { this.tp = -1; this.para.visible = false } }
+    if (this.tp >= 0) { this.tp += dt; const a = Math.min(1, this.tp / 1.1), s = 0.06 + 0.94 * a * a * (3 - 2 * a); this.para.scale.set(s, 0.5 + 0.5 * s, s); this.v.z += (16 - this.v.z) * Math.min(1, dt * 0.5); this.v.y += (-3 - this.v.y) * dt; this.para.position.addScaledVector(this.v, dt); this.para.rotation.z = Math.sin(this.tp * 1.6) * 0.16; if (this.tp > 9) { this.tp = -1; this.para.visible = false } }
   }
   distruggi() { this.pallone.geometry.dispose(); this.para.geometry.dispose(); this.mat.dispose() }
 }
