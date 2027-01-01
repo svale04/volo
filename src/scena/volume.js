@@ -16,22 +16,36 @@ export class NubiVolume {
         precision highp sampler3D;
         uniform sampler3D uRumore; uniform sampler2D uStoria; uniform mat4 uInv, uPrima; uniform vec3 uCam, uScorriN; uniform float uVuoto, uBase, uSpes, uCoperta, uFot, uPeso, uTinta, uTerraY; varying vec2 vU;
         float liscia(vec3 p);
-        float copre(vec2 m){ float a = liscia(vec3(m / 21000.0, 0.13)), b = liscia(vec3(m.yx / 8300.0, 0.61)); float c = smoothstep(0.62 - uCoperta * 0.50, 1.00 - uCoperta * 0.42, a * 0.6 + b * 0.5); return max(c - 0.09, 0.0) * 1.1; }      // via i batuffoli isolati
+        float copre(vec2 m){ float a = liscia(vec3(m / 21000.0, 0.13)), b = liscia(vec3(m.yx / 8300.0, 0.61)); float c = smoothstep(0.62 - uCoperta * 0.50, 1.00 - uCoperta * 0.42, a * 0.6 + b * 0.5); return max(c - 0.20, 0.0) * 1.25; }      // via i batuffoli isolati
         // lettura con passo addolcito: la grana da 64 celle non lascia righe né griglie
         float liscia(vec3 p){ p = p * 64.0 - 0.5; vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return texture(uRumore, (i + f + 0.5) / 64.0).r; }
         float rim(float v, float a){ return clamp((v - a) / max(1.0 - a, 0.001), 0.0, 1.0); }
         // forma: la copertura decide anche quanto sale la torre; il rumore scava dai bordi, mai dal cuore
+        const mat3 INCLINA = mat3(0.8639, 0.4996, -0.0645, -0.3021, 0.6162, 0.7273, 0.4031, -0.6088, 0.6833);
+        float fin2 = 1.0, fin3 = 1.0;      // il dettaglio più piccolo di un pixel si spegne: da lontano farebbe righe e brulichio
         float densita(vec3 p, float fine){
-          float h = (p.y - uBase) / uSpes; if (h < 0.0 || h > 1.0) return 0.0; vec3 q = p + uScorriN; h -= 0.10 * texture(uRumore, q / 1700.0).g; if (h < 0.0) return 0.0; q.x += h * 260.0;
+          float h = (p.y - uBase) / uSpes; if (h < 0.0 || h > 1.0) return 0.0; vec3 q = p + uScorriN; vec3 qg = INCLINA * q; h -= 0.10 * texture(uRumore, qg / 1700.0).g; if (h < 0.0) return 0.0; q.x += h * 260.0;
           float c = copre(q.xz) * smoothstep(uVuoto, uVuoto * 2.4 + 1.0, length(p.xz - uCam.xz)); if (c < 0.01) return 0.0;
           float alto = 0.16 + 0.84 * c, y = h / alto; if (y > 1.0) return 0.0;
           float prof = smoothstep(0.0, 0.10, h) * (1.0 - y * y * y) * (0.55 + 0.45 * c);
-          vec3 q2 = vec3(0.8 * q.x + 0.6 * q.z, q.y, 0.8 * q.z - 0.6 * q.x); float f = liscia(q2 / 2900.0) * 0.62 + liscia(q2.zxy / 1130.0 + 0.37) * 0.38, cp = clamp(c * 1.7, 0.0, 1.0) * prof;
+          /* reticolo del rumore inclinato: allineato all'orizzonte si vedeva a strati */ q = INCLINA * q; vec3 q2 = q; float f = liscia(q2 / 2900.0) * 0.62 + liscia(q2.zxy / 1130.0 + 0.37) * 0.38, cp = clamp(c * 1.7, 0.0, 1.0) * prof;
           float d = rim(f, 1.0 - cp * 0.92) ; if (d <= 0.0) return 0.0;
-          if (fine > 0.01) { float w = texture(uRumore, q / 690.0).g * 0.52 + texture(uRumore, q.yzx / 271.0).g * 0.30 + texture(uRumore, q.zxy / 103.0).g * 0.18; w = mix(w, 1.0 - w, smoothstep(0.10, 0.02, h) * 0.6); d = rim(d, (1.0 - w) * 0.92 * fine * (1.0 - d * 0.75)); }      // cavolfiore in alto, sfilacci alla base
+          if (fine > 0.01) { float w = texture(uRumore, q / 690.0).g * 0.52 + mix(0.5, texture(uRumore, q.yzx / 271.0).g, fin2) * 0.30 + (fin3 > 0.01 ? mix(0.5, texture(uRumore, q.zxy / 103.0).g, fin3) : 0.5) * 0.18; w = mix(w, 1.0 - w, smoothstep(0.10, 0.02, h) * 0.6); d = rim(d, (1.0 - w) * 0.92 * fine * (1.0 - d * 0.75)); }      // cavolfiore in alto, sfilacci alla base
           return min(d * 2.6, 1.0);
         }
         float hg(float c, float g){ float a = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (a * sqrt(a)) * 0.0796; }
+        // storia riletta con una cubica: la lettura lineare, ripetuta a ogni fotogramma, sfocava solo nel verso del moto e pettinava le nuvole
+        vec4 storia(vec2 u){
+          #ifdef GRANA
+          vec2 m = vec2(textureSize(uStoria, 0)), x = u * m, c = floor(x - 0.5) + 0.5, f = x - c;
+          vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), w12 = w1 + w2;
+          vec2 a = (c - 1.0) / m, b = (c + w2 / w12) / m, d = (c + 2.0) / m;
+          vec4 r = texture2D(uStoria, vec2(b.x, a.y)) * w12.x * w0.y + texture2D(uStoria, vec2(a.x, b.y)) * w0.x * w12.y + texture2D(uStoria, b) * w12.x * w12.y + texture2D(uStoria, vec2(d.x, b.y)) * w3.x * w12.y + texture2D(uStoria, vec2(b.x, d.y)) * w12.x * w3.y;
+          r /= w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y; return vec4(max(r.rgb, 0.0), clamp(r.a, 0.0, 1.0));
+          #else
+          return texture2D(uStoria, u);
+          #endif
+        }
         void main(){
           vec4 v = uInv * vec4(vU, 1.0, 1.0); vec3 D = normalize(v.xyz / v.w - uCam);
           float yA = (uBase - uCam.y) / D.y, yB = (uBase + uSpes - uCam.y) / D.y; float t0 = max(min(yA, yB), 0.0), t1 = min(max(yA, yB), 26000.0);
@@ -40,15 +54,16 @@ export class NubiVolume {
           t0 = max(t0, 90.0); vec3 L = vec3(0.0); float T = 1.0, dist = 0.0, pesoD = 0.0;
           if (t1 > t0) {
             #ifdef GRANA
-            vec3 gq = fract(vec3(gl_FragCoord.xyx) * 0.1031); gq += dot(gq, gq.yzx + 33.33); float jit = fract((gq.x + gq.y) * gq.z + 0.61803399 * mod(uFot, 64.0));
+            vec2 gc = gl_FragCoord.xy + vec2(147.13, 291.7) * mod(uFot, 61.0); vec3 gq = fract(gc.xyx * 0.1031);      // diversa a ogni fotogramma: se resta ferma, la storia che scorre la stira in righe
+            gq += dot(gq, gq.yzx + 33.33); float jit = fract((gq.x + gq.y) * gq.z + 0.61803399 * mod(uFot, 64.0));
             #else
             float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803399 * mod(uFot, 64.0));
             #endif
             float cs = dot(D, uSole), fase = mix(hg(cs, 0.72), hg(cs, -0.22), 0.55) * 1.0, faseM = mix(hg(cs, 0.35), 0.0796, 0.5);
-            float passo = clamp((t1 - t0) / 150.0, 20.0, 80.0) * FITTO, t = t0 + passo * jit;
+            float passo = max(clamp((t1 - t0) / 150.0, 20.0, 80.0), t0 * 0.0095) * FITTO, t = t0 + passo * 2.1 * jit;      // lo scarto copre anche il passo lungo del vuoto: coprendone metà restavano strati paralleli
             vec3 cA = uAmb * 1.05 + uLampo * 1.1, cB = uAmb * 0.42 + uLampo * 0.5;
             for (int i = 0; i < PASSI; i++) {
-              if (t > t1 || T < 0.02) break; vec3 p = uCam + D * t; float d = densita(p, smoothstep(26000.0, 9000.0, t));
+              if (t > t1 || T < 0.02) break; vec3 p = uCam + D * t; fin2 = smoothstep(16000.0, 5000.0, t); fin3 = smoothstep(5500.0, 1500.0, t); float d = densita(p, smoothstep(26000.0, 9000.0, t));
               if (d > 0.004) {
                 float od = 0.0, s = 45.0 + 40.0 * fract(jit * 7.13); vec3 q = p; for (int j = 0; j < LUCI; j++) { q += uSole * s; od += densita(q, j < LUCI / 3 + 1 ? 1.0 : 0.0) * s; s *= LUCI > 4 ? 1.55 : 1.9; }
                 float e = od * 0.030, beer = exp(-e), polv = 1.0 - exp(-d * 9.0 - 0.35);
@@ -62,7 +77,7 @@ export class NubiVolume {
           float a = min((1.0 - T) / 0.975, 1.0) * smoothstep(23000.0, 11000.0, pesoD > 0.0 ? dist / pesoD : 0.0); L *= a / max(1.0 - T, 1e-3);
           vec4 ora = vec4(L, a); float dd = pesoD > 0.01 ? dist / pesoD : 9000.0;
           vec4 pr = uPrima * vec4(uCam + D * dd, 1.0); vec2 su = pr.xy / pr.w * 0.5 + 0.5; float k = uPeso * step(0.0, pr.w) * step(0.0, su.x) * step(su.x, 1.0) * step(0.0, su.y) * step(su.y, 1.0);
-          gl_FragColor = mix(ora, texture2D(uStoria, su), k);
+          gl_FragColor = mix(ora, storia(su), k);
         }`,
     })
     this.scena = new THREE.Scene(); const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; this.scena.add(m); this.camera = new THREE.Camera()
@@ -107,7 +122,7 @@ export class NubiVolume {
     u.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); u.uCam.value.copy(cam.position)
     // la vista precedente nel sistema di adesso: il mondo è scorso sotto di noi
     this.pos.copy(u.uScorriN.value).sub(this.scorriP); u.uPrima.value.copy(this.vp).multiply(TR.makeTranslation(this.pos.x, this.pos.y, this.pos.z)); this.scorriP.copy(u.uScorriN.value)
-    this.visti = this.fresco ? 0 : Math.min(this.visti + 1, this.cine ? 11 : 14); u.uPeso.value = this.visti / (this.visti + 1); u.uStoria.value = a.texture; u.uFot.value = this.fot++; this.fresco = false
+    this.visti = this.fresco ? 0 : Math.min(this.visti + 1, this.cine ? 15 : 14); u.uPeso.value = this.visti / (this.visti + 1); u.uStoria.value = a.texture; u.uFot.value = this.fot++; this.fresco = false
     const pr = R.getRenderTarget(); R.setRenderTarget(b); R.render(this.scena, this.camera); R.setRenderTarget(pr); this.uq.uT.value = b.texture
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
     const e = cam.projectionMatrix.elements; this.uq.uZ.value = (-260 * e[10] + e[14]) / 260

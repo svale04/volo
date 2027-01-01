@@ -10,7 +10,8 @@ const TEMPO_POSA = 1 / 48          // otturatore a 180 gradi a 24 fotogrammi: la
 const mat = (fs, uniforms, altro = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...altro })
 
 export class Lente {
-  constructor(R) {
+  constructor(R, cine = false) {
+    this.cine = cine
     this.R = R; const gl = R.getContext()
     this.pronta = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))
     this.scena = new THREE.Scene(); this.cam = new THREE.Camera()
@@ -90,7 +91,8 @@ export class Lente {
     this.A = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, depthTexture: z, samples: 4 })
     this.B = new THREE.WebGLRenderTarget(w, h, o)
     this.P = []; let a = w, b = h; for (let i = 0; i < (alto ? 6 : 5); i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.P.push(new THREE.WebGLRenderTarget(a, b, o)) }
-    const c = alto ? 13 : 8; if (this.scia.defines.CAMPIONI !== c) { this.scia.defines.CAMPIONI = c; this.scia.needsUpdate = true }
+    const c = this.cine ? 40 : alto ? 13 : 8;      // con pochi campioni una carrellata veloce sfalsa le righe e pettina i bordi
+    if (this.scia.defines.CAMPIONI !== c) { this.scia.defines.CAMPIONI = c; this.scia.needsUpdate = true }
   }
 
   passa(m, dove) { this.quadro.material = m; this.R.setRenderTarget(dove); this.R.render(this.scena, this.cam) }

@@ -60,7 +60,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   const pista = new Pista(U, tex, uOmbra); scena.add(pista.gruppo)
   const ostacolo = new Ostacolo(U, tex); scena.add(ostacolo.gruppo)
   const scia = new Scia(U, tex); aereo.gruppo.add(scia.mesh); const volume = new NubiVolume(U, R, debug && debug.cine); scena.add(volume.quadro)
-  const regia = new Regia(cam), lente = new Lente(R), dopo = new Dopo(R)
+  const regia = new Regia(cam), lente = new Lente(R, !!(debug && debug.cine)), dopo = new Dopo(R)
 
   const luce = new THREE.DirectionalLight(0xffffff, 1); scena.add(luce, luce.target)
   luce.shadow.mapSize.set(1024, 1024); const oc = luce.shadow.camera; oc.left = oc.bottom = -24; oc.right = oc.top = 24; oc.near = 10; oc.far = 130; luce.shadow.bias = -0.0006; luce.shadow.normalBias = 0.05
