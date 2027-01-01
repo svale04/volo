@@ -10,7 +10,7 @@ export const TRATTE = [
   { nome: 'Alba', tempo: 8000, comandi: 6, gag: ['sugo', 'scambio', 'buio'] },
 ];
 export const DUR = { intro: 20000, volo: 85000, scalo: 13000, voto: 26000, esito: 8000, pre: 3000, pista: 5000, atterraggio: 12000 };
-export const EMERGENZE = { turbolenza: 5000, motore: 7000, ostacolo: 6000, ispettore: 7000, passa: 9000 };
+export const EMERGENZE = { turbolenza: 5000, motore: 7000, ostacolo: 6000, ispettore: 7000 };
 export const GRAZIA = 800;       /* ritardo di rete concesso prima di dichiarare scaduto un ordine */
 export const MAX_GIOCATORI = 10;
 const MAX_COMANDI = 8, CARICO_MAX = 3, RICARICA_SPIE = 13000;
@@ -155,7 +155,6 @@ export function creaMotore(S, emetti = () => {}) {
   }
   function tipoEmergenza() {
     const tipi = ['turbolenza', 'motore', 'ostacolo', 'ispettore'];
-    if (S.modo === 'insieme' && !S.allen && piloti().length >= 3) tipi.push('passa');
     S.emQ = S.emQ.filter(x => tipi.indexOf(x) >= 0);
     if (!S.emQ.length) S.emQ = mischia(tipi);
     return S.emQ.shift();

@@ -353,9 +353,10 @@ export function creaPannello(root, opzioni) {
     let corpo = 19;
     celle.forEach((c) => { const posto = c.lt - 20; [c.k, c.scritta].forEach((k) => { while (corpo > 15 && larghezza(k.toUpperCase(), corpo) * 1.03 > posto) corpo -= .5; }); });
     celle.forEach((c) => {
-      const q = larghezza(c.scritta.toUpperCase(), corpo) * 1.03;
-      c.targa.style.fontSize = corpo + 'px';
-      c.targa.firstChild.style.transform = q > c.lt - 12 ? 'scaleX(' + ((c.lt - 12) / q).toFixed(3) + ')' : '';
+      // se il nome riempie la targa spariscono filetti e spaziatura prima di stringere le lettere
+      const q = larghezza(c.scritta.toUpperCase(), corpo), piena = q * 1.05 > c.lt - 44;
+      c.targa.style.fontSize = corpo + 'px'; c.targa.classList.toggle('piena', piena);
+      c.targa.firstChild.style.transform = piena && q > c.lt + 4 ? 'scaleX(' + ((c.lt + 4) / q).toFixed(3) + ')' : '';
     });
   }
 
@@ -390,13 +391,13 @@ export function creaPannello(root, opzioni) {
       let lato, sx;       // altezza visibile dell'oggetto, centro orizzontale
       if (c.s) {
         // le finestrelle stanno a destra; quanto basta alla scritta più lunga
-        const corpo = w > 230 ? 17 : 13.5, testo = Math.max.apply(null, c.s.map((t) => larghezza(t.toUpperCase(), corpo)));
+        const corpo = Math.min(w > 230 ? 17 : 13.5, Math.max(13, (h / c.s.length - 2) * .6)), testo = Math.max.apply(null, c.s.map((t) => larghezza(t.toUpperCase(), corpo)));
         let ln = Math.min(testo + 18, w > 230 ? w * .5 : w * .58); const aria = w > 230 ? 16 : 5;
         const quanti = c.s.length, max = c.t === 'l' ? 185 : 150;
         lato = Math.min(h, max, (w - ln - aria) / (c.t === 'l' ? .56 : 1));
         const lo = lato * (c.t === 'l' ? .56 : 1), tot = lo + aria + ln, x0 = Math.max(0, (w - tot) / 2);
         sx = x0 + lo / 2;
-        const hc = Math.min(h, Math.max(lato, quanti * 44)), passo = hc / quanti, hf = Math.min(passo - 4, w > 230 ? 46 : 40);
+        const hc = Math.min(h, Math.max(lato, quanti * 44)), passo = hc / quanti, hf = Math.min(passo - 2, w > 230 ? 46 : 40);
         px(c.box, { left: w - x0 - ln, top: (h - hc) / 2, width: ln, height: hc });
         c.nomi.forEach((n, k) => {
           px(n, { top: passo * k, height: passo, fontSize: corpo });
@@ -421,8 +422,8 @@ export function creaPannello(root, opzioni) {
     const lw = im.naturalWidth / 4, lh = im.naturalHeight;
     celle.forEach((c, i) => {
       if (!c.centro) return;          // pannello ancora nascosto: le macchie arrivano con le misure
-      const m = macchie[i % macchie.length], larg = Math.min(300, Math.max(c.lt * 1.42, 190)), alt = larg * lh / lw * 1.12;
-      pennello.save(); pennello.translate(c.centro.x + m.x, c.centro.y + 3 + m.y); pennello.rotate(m.a);
+      const m = macchie[i % macchie.length], larg = Math.min(300, Math.max(c.lt * 1.42, 190)), alt = larg * lh / lw * 1.12, giu = alt * .1;
+      pennello.save(); pennello.translate(c.centro.x + m.x, c.centro.y + giu + m.y); pennello.rotate(m.a); pennello.scale(m.v, 1);      // l'olio cola sempre in giù: si specchia, non si capovolge
       pennello.drawImage(im, m.k * lw, 0, lw, lh, -larg / 2, -alt / 2, larg, alt); pennello.restore();
     });
   }
@@ -445,7 +446,7 @@ export function creaPannello(root, opzioni) {
     clearTimeout(attese[tipo]);
     if (tipo === 'sugo') {
       const caso = (a) => (Math.random() * 2 - 1) * a;
-      macchie = celle.map((c, i) => ({ k: i % 4, x: caso(7), y: caso(3), a: caso(.09) + (i % 3 === 2 ? Math.PI : 0) }));
+      macchie = celle.map((c, i) => ({ k: i % 4, x: caso(7), y: caso(3), a: caso(.07), v: Math.random() < .5 ? -1 : 1 }));
       if (!macchie.length) macchie = null;
       precarica().then(() => { if (macchie && !finito) { spargi(); sugo.classList.add('vivo'); } });
     } else if (tipo === 'buio') { root.classList.remove('riaccende'); root.classList.add('buio'); } else return;
@@ -472,7 +473,7 @@ export function creaPannello(root, opzioni) {
       const c = { i, t: d.t, k: d.k, s: d.t === 'l' || d.t === 'm' ? d.s : null, v: d.v | 0, dito: null, passo: 1, inizio: 0, lt: 120 };
       if (d.t === 'b') c.tinta = (spost + nb++) % TINTE.length;
       c.el = el('div', 'pn-cella', piano, { 'data-tipo': d.t });
-      for (let q = 0; q < 4; q++) { const s = el('i', 'pn-vite pn-vite' + q, c.el); s.style.backgroundPosition = ((i * 3 + q * 5) % 3) * 50 + '% 0'; }
+      for (let q = 0; q < 4; q++) { const s = el('i', 'pn-vite pn-vite' + q, c.el); if (q > 1 && c.t === 'c') s.style.visibility = 'hidden'; s.style.backgroundPosition = ((i * 3 + q * 5) % 3) * 50 + '% 0'; }
       c.targa = el('div', 'pn-targa', c.el); el('span', '', c.targa);
       c.corpo = el('div', 'pn-corpo', c.el);
       TIPI[d.t](c, c.corpo); scrivi(c, d.k); return c;

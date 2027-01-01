@@ -14,7 +14,7 @@ await E(() => { document.querySelector('[data-modo=sabotatore]').click(); docume
 const sab = await E(() => window.__volo.M.tutti().find(p => p.ro).id), ts = tel.find(t => t.pid === sab);
 await ts.evaluate(() => document.querySelector('.ruolo').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await foto('tel-05-sabotatore', ts);
 await E(() => window.__volo.M.avanti()); await asp(3200); await foto('tv-05-volo'); await foto('tel-06-volo-spie', tel[1]);
-for (const [i, t] of ['turbolenza', 'motore', 'ostacolo', 'ispettore', 'passa'].entries()) {
+for (const [i, t] of ['turbolenza', 'motore', 'ostacolo', 'ispettore'].entries()) {
   await E(t => { const S = window.__volo.S; S.em = { k: ++S.k, t, ph: 'pre', l: 3000, d: 1, fa: 0 }; }, t); await asp(450); if (i === 0) { await foto('tv-06-preavviso'); await foto('tel-07-preavviso', tel[0]); }
   await asp(2900); await foto(`tv-07-${t}`); await foto(`tel-08-${t}`, tel[0]); await E(() => { window.__volo.S.em = null; }); await asp(300);
 }

@@ -10,5 +10,6 @@ const resto = COMANDI.slice(); const prendi = (t) => {
 const tipi = q.get('t') ? q.get('t').split('') : Array.from({ length: +(q.get('n') || 4) });
 for (let i = 0; i < 20; i++) caso();
 window.lista = tipi.map((t) => { const c = prendi(t); return { t: c.t, k: c.k, s: c.s, v: c.t === 'c' ? Math.floor(caso() * 5) : c.t === 'm' ? Math.floor(caso() * 3) : c.t === 'l' ? +(caso() > .5) : 0 }; });
-window.p = creaPannello(document.getElementById('pn'), { onValore: (i, v) => reg.push(['v', i, v, performance.now()]), onTocco: (t) => reg.push(['t', t, performance.now()]) });
+if (q.get('k')) window.lista = q.get('k').split(',').map((k) => { const c = COMANDI.find((x) => x.k === k); if (!c) throw new Error('manca ' + k); return { t: c.t, k: c.k, s: c.s, v: 0 }; });
+window.p = creaPannello(document.getElementById('pn'), { onValore: (i, v) => reg.push(['v', i, v, performance.now()]), onTocco: (t, tipo) => reg.push(['t', t, performance.now(), tipo]) });
 window.p.comandi(window.lista);

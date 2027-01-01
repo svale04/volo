@@ -10,7 +10,7 @@ TINTE = {      # bordo e cuore della luce
     'verde': ((.006, .80, .11), (.14, 1, .24)), 'avorio': ((1, .70, .36), (1, .90, .68)),
 }
 CORSA = (.62, .44, .26, .10, .40)      # alzato, 1/3, 2/3, fondo, ritorno
-LUCE = (.42, .42, 1.7, 3.4, 2.3)
+LUCE = (.05, .05, 1.7, 3.4, 2.3)
 def bottone(t, i):
     scena(); piano(2.8, 2.8); em, ca = TINTE[t]; liv = LUCE[i]; z = CORSA[i]
     loft('flangia', rett(3.16, 3.16, .16), [(0, 0), (0, .06), (.015, .085), (.05, .095), (.3, .095)], nero(), chiudi=False)
@@ -23,7 +23,8 @@ def bottone(t, i):
         loft(nome, rett(2.25, h, .07), [(0, z - .10), (0, z - .05), (.02, z - .025), (.06, z - .012), (.25, z + .002), (.45, z + .006)], m, (0, y, 0), ang=70)
     vetro('sopra', 1.15, .55, luminoso(f's{t}{i}', em, ca, liv * .12, 1., .05, 0, -.68, morb=.3, alone=.5, largo=.3, riposo=0))
     vetro('sotto', 1.06, -.585, luminoso(f'v{t}{i}', em, ca, liv, .94, .35, morb=.05, alone=.16, largo=.20))
-    testo('ON', 0, -.61, z + .008, .50, mat('inciso', (.006, .006, .006), 0, .5))
+    # a riposo la lente è fumé e la scritta bianco sporco; premuta si accende e la scritta diventa scura
+    testo('PREMI', 0, -.61, z + .008, .46, mat('inciso', (.006, .006, .006), 0, .5) if LUCE[i] > 1 else mat('incisob', (.80, .78, .71), 0, .5, emis=(1, .95, .85), forza=.10))
 def maestro(t, i):
     # luce d'allarme: tutta la lente si accende, scritta incisa nel vetro
     scena(); piano(2.8, 2.8); em, ca = TINTE[t]; z = CORSA[i]; liv = (.30, .30, 1., 2.0, 1.5)[i]
@@ -146,7 +147,7 @@ def leva_t(i):
     loft('stelo', rett(.7, .5, .15), smusso(z, .05, base=.1), cromo(), (0, y * .5, 0))
     ro = mat('tirante', (.42, .008, .006), 0, .36, .12, 110, vernice=.2, sotto=.15, usura=.45, col2=(.24, .02, .015), sporco=.5)
     loft('T', rett(3.0, 1.05, .42), [(.10, z - .1), (0, z + .1), (0, z + .35), (.04, z + .48), (.14, z + .58), (.30, z + .62), (.42, z + .60)], ro, (0, y, 0), ang=70)
-    testo('TIRA', 0, y - .02, z + .61, .42, mat('incisob', (.85, .82, .75), 0, .5, emis=(1, .9, .75), forza=.12))
+    testo('TIENI', 0, y - .02, z + .61, .40, mat('incisob', (.85, .82, .75), 0, .5, emis=(1, .9, .75), forza=.12))
 def fai_funghi():
     for i in range(3):
         if vuoi(f'h-leva-{i}'): leva_t(i); ripresa(f'h-leva-{i}', 4.8, 4.8, 460)

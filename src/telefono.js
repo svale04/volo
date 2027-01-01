@@ -65,7 +65,7 @@ function cabina() {
     <button class="lancio tasto" hidden><i></i><span></span></button></main><div class="foglio" hidden></div><div class="avviso" hidden></div>`;
   pan = creaPannello($('.pannello'), {
     onValore(i, v) { T.v = T.v.slice(); T.v[i] = v; manda(); },
-    onTocco(t, tipo) { suona(t, tipo); vibra(t === 'giu' ? (tipo === 'h' ? 22 : tipo === 'b' ? 14 : 5) : t === 'scatto' ? 20 : t === 'tacca' ? 7 : t === 'tenuto' ? [30, 40, 30] : 5); },
+    onTocco(t, tipo) { suona(t, tipo); vibra(t === 'giu' ? (tipo === 'h' ? 22 : tipo === 'b' ? 14 : 5) : t === 'scatto' ? 20 : t === 'scorri' ? [8, 30, 8, 30, 8] : t === 'aggancio' ? 16 : t === 'tacca' ? 7 : t === 'tenuto' ? [30, 40, 30] : 5); },
   });
   $('.spie').addEventListener('pointerdown', e => { const b = e.target.closest('[data-spia]'); if (!b || $('.spie').classList.contains('scariche')) return; suona('giu'); vibra(12); const i = +b.dataset.spia; T.sp = T.sp.slice(); T.sp[i]++; manda(); $('.spie').classList.add('scariche'); setTimeout(() => $('.spie').classList.remove('scariche'), 13500); });
   tieni($('.lancio'), 1100, () => { T.ju++; vibra([60, 40, 200]); suona('salto'); manda(); });
@@ -144,7 +144,6 @@ setInterval(() => {
       if (E.t === 'motore') E.prog = Math.max((sens.scosse - E.scosse0) / 30, E.tap * 0.7);
       if (E.t === 'ostacolo' && ((s && sens.gamma * E.d > 17) || E.pol)) E.prog += 0.6;
       if (E.t === 'ispettore' && ((s && sens.giu) || E.pol)) E.prog += 0.42;
-      if (E.t === 'passa' && E.tap) E.prog = 10;
       if (E.t !== 'turbolenza' && E.prog >= 10) { E.fatto = true; E.prog = 10; suona('tenuto'); vibra([60, 50, 60, 50, 120]); }
     }
     inviaEm(); mostra();
@@ -203,7 +202,7 @@ function sotto(vola) {
   const l = $('.lancio'); l.hidden = !(vola && A.md === 'butta' && m.ju); if (!l.hidden) $('span', l).textContent = `Tieni premuto: ti lanci con ${m.bk.toLocaleString('it-IT')} €`;
 }
 function emergenza() {
-  const E = EMERGENZA[em.t], tel = Array.isArray(E.tel) ? E.tel[em.d > 0 ? 1 : 0] : E.tel, on = em.ph === 'on', s = sensoriVivi() && !em.dito && em.t !== 'passa', quando = Math.max(0, Math.ceil((em.ms - (Date.now() - em.ini)) / 1000));
+  const E = EMERGENZA[em.t], tel = Array.isArray(E.tel) ? E.tel[em.d > 0 ? 1 : 0] : E.tel, on = em.ph === 'on', s = sensoriVivi() && !em.dito, quando = Math.max(0, Math.ceil((em.ms - (Date.now() - em.ini)) / 1000));
   foglio('em' + em.k + em.ph + s + em.fatto, `<h3>${E.nome}</h3><h2>${em.fatto ? E.ok : tel}</h2>${on ? `<div class="prog"><i></i></div>${em.fatto ? '<p>Aspetta gli altri.</p>' : s ? '<button class="tasto usa">Uso il dito</button>' : `<button class="tasto forte dito" data-t="${em.t}" data-d="${em.d}">${E.dito}</button>`}` : `<div class="conto">${quando}</div>`}`, 'emergenza ' + (on ? 'via' : 'pre'), f => {
     const u = $('.usa', f), d = $('.dito', f); if (u) u.onclick = () => { em.dito = true; mostra(); };
     if (d) { d.addEventListener('pointerdown', e => { e.preventDefault(); try { d.setPointerCapture(e.pointerId); } catch (x) {} if (!em) return; em.pol = true; em.tap++; suona('giu'); vibra(10); d.classList.add('giu'); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(x => d.addEventListener(x, () => { if (em) em.pol = false; d.classList.remove('giu'); })); }

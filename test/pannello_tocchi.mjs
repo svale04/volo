@@ -7,7 +7,7 @@ const pg = await a.apri(390, 844, 't=blmcchb&seme=5'); const cdp = await pg.cont
 const dito = (type, ...p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p.map(([x, y, id]) => ({ x, y, id: id || 0 })) });
 const mezzo = async (s) => { const b = await pg.locator(s).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const att = (ms) => pg.waitForTimeout(ms);
-const prendi = () => pg.evaluate(() => { const r = reg.splice(0); return { v: r.filter((x) => x[0] === 'v').map((x) => [x[1], x[2]]), t: r.filter((x) => x[0] === 't').map((x) => x[1]) }; });
+const prendi = () => pg.evaluate(() => { const r = reg.splice(0); return { v: r.filter((x) => x[0] === 'v').map((x) => [x[1], x[2]]), t: r.filter((x) => x[0] === 't').map((x) => x[1]), di: r.filter((x) => x[0] === 't').map((x) => x[3]) }; });
 const tocca = async (s, ms = 50) => { const p = await mezzo(s); await dito('touchStart', p); await att(ms); await dito('touchEnd'); await att(250); };
 const pari = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 await pg.evaluate(() => p.valori([7, 0, 0, 2, 0, 0, 0])); await att(200); await prendi();
@@ -24,6 +24,10 @@ await tocca('[data-i="3"][data-det="4"]'); r = await prendi(); ok(pari(r.v, [[3,
   await pg.evaluate(() => p.valori([null, null, null, 0])); r = await prendi(); ok(r.v.length === 0, 'cursore: niente valore durante il trascinamento', r);
   ok(await pg.getAttribute('[data-i="3"][data-t="c"]', 'aria-valuenow') === '1', 'valori() non tocca il comando sotto il dito');
   await dito('touchEnd'); await att(200); r = await prendi(); ok(pari(r.v, [[3, 1]]), 'cursore: valore al rilascio', r); }
+{ await pg.evaluate(() => p.valori([null, null, null, 0])); await att(250); await prendi(); const p = await mezzo('[data-i="3"][data-det="0"]'), q = await mezzo('[data-i="3"][data-det="4"]');
+  await dito('touchStart', p); for (let k = 1; k <= 16; k++) { await dito('touchMove', [p[0] + (q[0] - p[0]) * k / 16, p[1]]); await att(16); } await dito('touchEnd'); await att(250);
+  r = await prendi(); ok(r.t.filter((x) => x === 'tacca').length === 4 && r.di.every((x) => x === 'c') && pari(r.v, [[3, 4]]), 'cursore: una tacca per posizione, col tipo', r); }
+await pg.evaluate(() => p.luce(1, -1)); await att(900); { const l1 = await pg.evaluate(() => document.querySelector('.pn-luce').style.transform); await pg.evaluate(() => p.luce(-1, 1)); await att(900); const l2 = await pg.evaluate(() => document.querySelector('.pn-luce').style.transform); ok(l1 && l2 && l1 !== l2, 'luce(x, y) sposta il riflesso', [l1, l2]); }
 await tocca('[data-i="5"]', 600); r = await prendi(); ok(r.v.length === 0, 'tenuto: rilascio anticipato', r);
 await tocca('[data-i="5"]', 1120); r = await prendi(); ok(pari(r.v, [[5, 1]]) && r.t.includes('tenuto'), 'tenuto: 1 s', r);
 { const h = await mezzo('[data-i="5"]'), b = await mezzo('[data-i="6"]'); await dito('touchStart', [...h, 0]); await att(200); await dito('touchStart', [...h, 0], [...b, 1]); await att(60); await dito('touchMove', [...h, 0]); await att(900); await dito('touchEnd'); await att(200); r = await prendi(); ok(pari(r.v, [[6, 1], [5, 2]]), 'due dita insieme', r); }

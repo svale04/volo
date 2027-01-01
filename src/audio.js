@@ -52,6 +52,8 @@ const S = {
   su(t) { colpo(PEZZI[t || 'b'].su, 0.7); },
   scatto(t) { colpo(PEZZI[t || 'l'].scatto || PEZZI.l.scatto, 1); },
   tacca(t) { colpo(PEZZI[t || 'c'].tacca || PEZZI.c.tacca, 0.75); },
+  scorri() { for (let i = 0; i < 13; i++) { const q = 0.022 * i + 0.0016 * i * i; soffio('bandpass', 1900 + Math.random() * 500, 1300, 7, 0.022, 0.3, q); } soffio('lowpass', 420, 190, 1.2, 0.5, 0.35); },   // ingranaggi del rullo
+  aggancio() { colpo(PEZZI.l.scatto, 0.8); tono(120, 62, 0.07, 0.35, 'triangle'); },
   tenuto() { tono(620, 620, 0.09, 0.2); tono(930, 930, 0.16, 0.2, 'sine', 0.09); },
   ordine() { tono(880, 880, 0.07, 0.12, 'triangle'); },
   fatto() { tono(660, 660, 0.09, 0.2, 'triangle'); tono(990, 990, 0.2, 0.2, 'triangle', 0.08); },

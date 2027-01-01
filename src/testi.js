@@ -18,7 +18,6 @@ export const EMERGENZA = {
   motore: { nome: 'Motore spento', tv: 'Scuotete i telefoni!', tel: 'Scuoti il telefono', dito: 'Pompa: tocca veloce', ok: 'Motore ripartito' },
   ostacolo: { nome: 'Ostacolo', tv: ['Inclinate tutti a sinistra!', 'Inclinate tutti a destra!'], tel: ['Inclina a sinistra', 'Inclina a destra'], dito: 'Tieni premuta la freccia', ok: 'Schivato' },
   ispettore: { nome: 'Ispettore a bordo', tv: 'Telefoni a faccia in giù!', tel: 'Telefono a faccia in giù', dito: 'Copri lo schermo col pollice', ok: 'Non ha visto niente' },
-  passa: { nome: 'Cambio di posto', tv: 'Passate il telefono a destra!', tel: 'Passa il telefono a destra', dito: 'Chi lo riceve tocca qui', ok: 'Ben arrivato' },
 };
 export const GIORNALE = {
   testata: "L'Eco della Pista",

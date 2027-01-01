@@ -31,6 +31,15 @@ def apri(nome, sfuma=.09, spento=None, alone=.55):
         pre = a[..., :3] * a[..., 3:]; pre = 1 - (1 - pre) * (1 - np.clip(g, 0, 1)); na = np.maximum(a[..., 3], 1 - (1 - a[..., 3]) * (1 - np.clip(g.max(-1), 0, 1)))
         a = np.concatenate([pre / np.maximum(na, 1e-4)[..., None], na[..., None]], -1)
     return Image.fromarray((a.clip(0, 1) * 255).round().astype(np.uint8), 'RGBA')
+def ambra(im):
+    # la curva filmica porta l'ambra forte verso il rosa: qui torna ambra di lampadina
+    a = np.asarray(im).astype(np.float32) / 255; k = np.clip((a[..., 0] - a[..., 2] - .15) / .3, 0, 1); a[..., 1] = np.clip(a[..., 1] * (1 + .07 * k), 0, 1); a[..., 2] *= 1 - .48 * k
+    return Image.fromarray((a * 255).round().astype(np.uint8), 'RGBA')
+def smorza(im):
+    # lente d'allarme a riposo: vetro rosso scuro, la scritta resta
+    a = np.asarray(im).astype(np.float32) / 255; h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w]; d = np.hypot((x / w - .44) / .42, (y / h - .42) / .42)
+    k = np.clip((a[..., 0] - a[..., 1:3].max(-1) - .15) / .25, 0, 1); a[..., :3] *= (1 - k * (.34 + .26 * np.clip(d, 0, 1)))[..., None]
+    return Image.fromarray((a * 255).round().astype(np.uint8), 'RGBA')
 def striscia(ims, out, q=84):
     w, h = ims[0].size; s = Image.new('RGBA', (w * len(ims), h))
     for i, f in enumerate(ims): s.paste(f, (i * w, 0))
@@ -39,7 +48,11 @@ c = lambda *n: all(os.path.exists(f'{SRC}/{x}.png') for x in n)
 
 for t in ('ambra', 'rosso', 'verde', 'avorio', 'allarme', 'carrello'):
     n = [f'b-{t}-{i}' for i in range(5)]
-    if c(*n): striscia([apri(f, spento=n[0] if i > 1 else None) for i, f in enumerate(n)], f'b-{t}')
+    if c(*n):
+        im = [apri(f, spento=n[0] if i > 1 else None) for i, f in enumerate(n)]
+        if t == 'ambra': im = [ambra(x) for x in im]
+        if t == 'allarme': im[:2] = [smorza(x) for x in im[:2]]
+        striscia(im, f'b-{t}')
 for o, k, f in (('l', 7, 'l-{}'), ('m', 13, 'm-{:02}'), ('h', 3, 'h-{}'), ('vite', 3, 'vite-{}'), ('sugo', 4, 'sugo-{}'), ('pompa', 3, 'pompa-{}'), ('maniglia', 4, 'c-maniglia-{}')):
     n = [f.format(i) for i in range(k)]
     if c(*n): striscia([apri(x) for x in n], o, 86)
@@ -52,22 +65,29 @@ if c('h-leva-0', 'h-leva-2'):      # una maniglia sola, tre vernici
             if t: lu = np.clip((a[..., 0] - mi) * 1.45, 0, 1)[..., None]; a[..., :3] = a[..., :3] * (1 - k) + np.clip(np.array(t) * lu + mi[..., None], 0, 1) * k
             o.append(Image.fromarray((a * 255).round().astype(np.uint8), 'RGBA'))
         striscia(o, 'h-' + n)
-if c('spia-0', 'spia-2'): striscia([apri('spia-0'), apri('spia-1', spento='spia-0'), apri('spia-2', spento='spia-0')], 'spia', 88)
-if c('freccia-dx-1', 'freccia-sx-1'): striscia([apri('freccia-dx-0'), apri('freccia-dx-1', spento='freccia-dx-0'), apri('freccia-sx-0'), apri('freccia-sx-1', spento='freccia-sx-0')], 'freccia', 80)
-for n in ('c-binario', 'display', 'finestra-0', 'lente-rossa', 'ottone', 'cloche', 'orizzonte', 'tv-quota', 'tv-carta', 'tv-piastra-su', 'tv-rotta-aereo'):
-    if c(n): salva(apri(n, .03), n, 86, alpha_quality=88)
+if c('spia-0', 'spia-2'): striscia([ambra(x) for x in (apri('spia-0'), apri('spia-1', spento='spia-0'), apri('spia-2', spento='spia-0'))], 'spia', 88)
+if c('freccia-dx-1', 'freccia-sx-1'): striscia([ambra(x) for x in (apri('freccia-dx-0'), apri('freccia-dx-1', spento='freccia-dx-0'), apri('freccia-sx-0'), apri('freccia-sx-1', spento='freccia-sx-0'))], 'freccia', 80)
+for n in ('c-binario', 'display', 'finestra-0', 'lente-rossa', 'cloche', 'orizzonte', 'tv-quota', 'tv-piastra-su', 'tv-rotta-aereo'):
+    if c(n): salva(ambra(apri(n, .03)) if n == 'tv-piastra-su' else apri(n, .03), n, 86, alpha_quality=88)
 if c('finestra-0', 'finestra-1'):
-    salva(apri('finestra-1', .03, 'finestra-0', .35), 'finestra-1', 88, alpha_quality=90)
+    salva(ambra(apri('finestra-1', .03, 'finestra-0', .35)), 'finestra-1', 88, alpha_quality=90)
     # le altre tinte vere degli annunciatori nascono dalla stessa foto: si rimappa solo la luce della lente
     o = np.asarray(apri('finestra-1', .03, 'finestra-0', .35)).astype(np.float32) / 255; lum = o[..., :3].max(-1); sat = (lum - o[..., :3].min(-1)) / np.maximum(lum, .02)
-    k = (np.clip((sat - .18) / .25, 0, 1) * (lum > .12))[..., None]; cal = np.clip((o[..., 1] / np.maximum(o[..., 0], .02) - .45) / .35, 0, 1)[..., None]
+    den = np.zeros_like(lum); den[19:106, 20:315] = 1; k = (np.maximum(np.clip((sat - .18) / .25, 0, 1), den) * np.clip((lum - .10) / .10, 0, 1))[..., None]; cal = np.clip((o[..., 1] / np.maximum(o[..., 0], .02) - .45) / .35, 0, 1)[..., None]
     for n, bo, cu in (('bianca', (.80, .80, .74), (1, 1, .96)), ('verde', (.10, .72, .30), (.62, 1, .68)), ('azzurra', (.25, .62, .92), (.80, .95, 1))):
         t = (np.array(bo) * (1 - cal) + np.array(cu) * cal) * lum[..., None]; u = o.copy(); u[..., :3] = o[..., :3] * (1 - k) + t * k
         salva(Image.fromarray((u * 255).clip(0, 255).astype(np.uint8), 'RGBA'), 'finestra-' + n, 88, alpha_quality=90)
+if c('ottone'):
+    a = np.asarray(apri('ottone', .03)).astype(np.float32) / 255; a[..., :3] = a[..., :3] ** .72; salva(Image.fromarray((a * 255).round().astype(np.uint8), 'RGBA'), 'ottone', 86, alpha_quality=88)
+if c('tv-carta'):      # la carta è il bianco della scena: esposta un po' di più, il blu resta pieno
+    a = np.asarray(apri('tv-carta', .03)).astype(np.float32) / 255; a[..., :3] = 1 - (1 - a[..., :3]) ** (1 + .75 * a[..., :3].min(-1, keepdims=True)); salva(Image.fromarray((a * 255).clip(0, 255).astype(np.uint8), 'RGBA'), 'tv-carta', 88, alpha_quality=90)
 if c('tv-piastra-no'): salva(apri('tv-piastra-no', .03), 'tv-piastra', 86, alpha_quality=88)
 if c('tv-rotta-binario'): salva(apri('tv-rotta-binario', .05), 'tv-rotta', 86, alpha_quality=88)
 for n in ('modulo-0', 'modulo-1', 'fondo', 'allarme', 'cosciale'):
-    if c(n): salva(Image.fromarray((leggi(n)[..., :3] * 255).round().astype(np.uint8)), n, 84)
+    if c(n):
+        a = leggi(n)[..., :3]
+        if n == 'cosciale': a = 1 - (1 - a) ** (1 + .75 * a.min(-1, keepdims=True))      # carta esposta come tv-carta
+        salva(Image.fromarray((a * 255).round().astype(np.uint8)), n, 84)
 if c('allarme-luce'):      # solo la luce rossa che bagna la lamiera: si somma e pulsa in opacità
     a = leggi('allarme-luce')[..., :3].max(-1); im = np.zeros((*a.shape, 4), np.float32); im[..., 0] = 1; im[..., 1] = .07 + .25 * a ** 3; im[..., 2] = .03 + .15 * a ** 3; im[..., 3] = np.clip(a * 1.1, 0, .92)
     salva(Image.fromarray((im * 255).clip(0, 255).astype(np.uint8), 'RGBA'), 'allarme-luce', 76, alpha_quality=75)

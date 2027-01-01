@@ -71,7 +71,7 @@ export async function creaScena({canvas, qualita:'auto'|'alto'|'medio'|'basso', 
 {
   tratta(i),          // 0 mattino, 1 pomeriggio, 2 tramonto, 3 temporale notturno, 4 alba
   facce([{e:'🤠', stato:'a'|'t'|'s'}]),   // emoji nei finestrini
-  stato({fase, quota:0..1, danno:0..1, motore:bool, emergenza:null|'turbolenza'|'motore'|'ostacolo'|'ispettore'|'passa', allinea:-1..1, avvicina:0..1, rollio:-1..1}),
+  stato({fase, quota:0..1, danno:0..1, motore:bool, emergenza:null|'turbolenza'|'motore'|'ostacolo'|'ispettore', allinea:-1..1, avvicina:0..1, rollio:-1..1}),
   evento(nome),       // 'ok' 'errore' 'pezzo' 'fulmine' 'decollo' 'salto' 'atterrato' 'schianto'
   qualita(nome), ridimensiona(), attiva(bool), statistiche(),   // {fps, livello, scala}
   distruggi()
