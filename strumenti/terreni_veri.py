@@ -5,7 +5,7 @@ from rasterio.vrt import WarpedVRT
 from PIL import Image
 B='https://sentinel-cogs.s3.us-west-2.amazonaws.com/'; N=4096
 E=dict(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR',GDAL_HTTP_TIMEOUT=40,GDAL_HTTP_MAX_RETRY=3)
-L={'bari':(16.80,41.08,['33/T/XF'],32633),'foggia':(15.95,41.66,['33/T/WG'],32633),'napoli':(14.42,40.76,['33/T/VF','33/T/VE'],32633),'gransasso':(13.45,42.47,['33/T/UH','33/T/UG'],32633),'romagna':(12.55,44.05,['33/T/UJ','33/T/TJ'],32633),'milano':(8.70,45.72,['32/T/MR','32/T/MS'],32632)}
+L={'bari':(16.80,41.08,['33/T/XF'],32633),'foggia':(15.95,41.66,['33/T/WG'],32633),'napoli':(14.42,40.76,['33/T/VF','33/T/VE'],32633),'gransasso':(13.45,42.47,['33/T/UH','33/T/UG'],32633),'romagna':(12.45,44.0,['32/T/QP'],32632),'milano':(8.70,45.72,['32/T/MR','32/T/MS'],32632)}
 def lista(t,m):
   x=subprocess.run(['curl','-s','-m','20',f'{B}?list-type=2&prefix=sentinel-s2-l2a-cogs/{t}/2024/{m}/&delimiter=/'],capture_output=True,text=True).stdout
   return re.findall(r'<CommonPrefixes><Prefix>([^<]*)',x)
