@@ -21,7 +21,7 @@ export class Dopo {
         void main(){ vec2 sp = vec2(0.0); float a = 0.0;
           if (uCalore > 0.01) { float z = texture2D(uZ, vU).r; z = uPiani.x * uPiani.y / (uPiani.y - z * (uPiani.y - uPiani.x));
             for (int i = 0; i < 2; i++) { vec2 A = uM[i].xy, B = uM[i].zw, k = vec2(uAsp, 1.0), ab = (B - A) * k, p = (vU - A) * k; float q = clamp(dot(p, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0), r = uMz[i] * (0.55 + 1.3 * q), m = smoothstep(r, r * 0.2, length(p - ab * q)) * (1.0 - q * q) * smoothstep(uMz[i + 2] + 14.0, uMz[i + 2] + 30.0, z) * uCalore;
-              float n = vU.x * uAsp / uMz[i], w = vU.y / uMz[i]; sp += m * uMz[i] * 0.045 * vec2(sin(w * 5.1 + n * 2.3 - uTempo * 31.0) + 0.6 * sin(w * 11.7 - uTempo * 47.0), sin(n * 4.3 - uTempo * 37.0) + 0.6 * sin(n * 9.1 + w * 6.0 - uTempo * 53.0)); a = max(a, smoothstep(0.0, 0.05, m)); } }
+              float n = vU.x * uAsp / uMz[i], w = vU.y / uMz[i]; sp += m * uMz[i] * 0.011 * vec2(sin(w * 9.1 + n * 2.3 - uTempo * 31.0 + 2.1 * sin(n * 3.7 + w * 2.9 - uTempo * 11.0)) + 0.6 * sin(w * 23.7 - n * 5.0 - uTempo * 47.0), sin(n * 7.3 + w * 3.1 - uTempo * 37.0 + 1.9 * sin(w * 4.3 - uTempo * 13.0)) + 0.6 * sin(n * 19.1 + w * 8.0 - uTempo * 53.0)); a = max(a, smoothstep(0.0, 0.05, m)); } }
           if (a < 0.004) discard; gl_FragColor = vec4(texture2D(uT, clamp(vU + sp, 0.002, 0.998)).rgb, 1.0); }` })
     this.v = new THREE.Vector3()
   }

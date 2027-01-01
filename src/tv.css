@@ -171,7 +171,7 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 .film.trema .mosso{animation:trema .32s linear infinite!important}
 @keyframes botta{0%{transform:translate3d(0,0,0)}15%{transform:translate3d(-1.1%,.9%,0)}35%{transform:translate3d(.9%,-.8%,0)}60%{transform:translate3d(-.5%,.4%,0)}100%{transform:none}}
 @keyframes trema{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(.5%,-.6%,0)}50%{transform:translate3d(-.5%,.5%,0)}75%{transform:translate3d(.3%,.7%,0)}}
-@keyframes lampo{0%{opacity:.85;visibility:visible}30%{opacity:.1}45%{opacity:.6}100%{opacity:0;visibility:visible}}
+@keyframes lampo{0%{opacity:0;visibility:visible}12%{opacity:.7}100%{opacity:0;visibility:visible}}
 
 .giornale .vince{font-size:4.4rem;line-height:1.1;font-weight:700;color:#ffc24a;text-shadow:0 .3rem 1rem #000;margin:0 0 1.2rem}
 .cartello .conta,#intro .conta,.conta{font-size:3rem;color:#fff;text-shadow:0 .2rem .8rem #000,0 0 .3rem #000}

@@ -119,7 +119,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     cielo.material.uniforms.uCirri.value = T.cirri
     uVelo.uC.value.copy(c.ambiente).multiplyScalar(0.9).lerp(tmpC.copy(c.coloreSole).multiplyScalar(0.10), 0.5)
     terra.imposta(T); terra.cima.visible = !!(T.cime && terra.alpiPronte); nuvole.semina(T, livello); volume.imposta(T); L.nebbia = T.nebbia || 0; tempesta.pioggia.visible = !!T.pioggia
-    aereo.u.uNotteA.value = T.notte ? 0.16 : 0; aereo.uF.uAcceso.value = (T.notte ? 1.9 : 0.62) / T.esposizione; aereo.uF.uCabina.value.setRGB(1, 0.72, 0.40).multiplyScalar(T.notte ? 2.4 : 1)
+    aereo.u.uNotteA.value = T.notte ? 0.16 : 0; if (aereo.capitano) aereo.capitano.material.color.setScalar(T.notte ? 0.14 : 0.8); aereo.uF.uAcceso.value = (T.notte ? 1.9 : 0.62) / T.esposizione; aereo.uF.uCabina.value.setRGB(1, 0.72, 0.40).multiplyScalar(T.notte ? 2.4 : 1)
     if (nomiTerra.c !== nomeTerra(i)) caricaTerra(i)
     ambMat.uniforms.uCop.value = T.mareNubi > 1000 ? 0.15 : T.nubi.coperta; ambMat.uniforms.uNt.value = T.notte ? 1 : 0; uOmbra.uBagnato.value = T.bagnato || 0; rifaiAmbiente()
   }

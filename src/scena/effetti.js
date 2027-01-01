@@ -173,7 +173,7 @@ export class Tempesta {
   aggiorna(dt, lampo) {
     if (!this.attiva) return
     this.t += dt; const t = this.t
-    const f = t < 0.07 ? 1 : t < 0.13 ? 0.15 : t < 0.22 ? 0.9 : Math.max(0, 0.7 - (t - 0.22) * 2.2)
+    const f = t < 0.06 ? t / 0.06 : Math.max(0, 1 - (t - 0.06) * 1.9)      // un solo lampo: i lampi doppi disturbano chi è fotosensibile
     lampo.setRGB(f * 0.55, f * 0.66, f * 0.95, THREE.LinearSRGBColorSpace)
     this.saetta.visible = t < 0.42; this.uS.uA.value = Math.min(1, f * 1.3)
     if (t > 0.6) { this.attiva = false; lampo.setRGB(0, 0, 0) }

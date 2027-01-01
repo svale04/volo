@@ -13,7 +13,7 @@ await p.route('**/vuota.html', r => r.fulfill({ contentType: 'text/html', body: 
 await p.goto(B.url + 'vuota.html');
 await p.evaluate(async ([tr, qual, cosa]) => { const s = window.s = await window.VoloScena.creaScena({ canvas: document.querySelector('#c'), qualita: qual, base: 'assets/volo/', debug: { fermo: true, foto: true, tratta: tr } }), D = s.debug, avanti = n => { for (let i = 0; i < n; i++) D.passo(1 / 30); };
   s.facce([]); const st = { quota: 0.72, danno: 0, motore: false, emergenza: null, rollio: 0, allinea: 0, avvicina: 0 };
-  s.stato(Object.assign(st, { fase: cosa === 'lobby' ? 'lobby' : 'volo' })); D.L.passaT = 1e9; avanti(90);
+  s.stato(Object.assign(st, { fase: cosa === 'lobby' ? 'lobby' : 'volo' })); D.L.passaT = 1e9; D.L.lampT = 1e9; avanti(90);      /* i fulmini li mette il gioco, al momento giusto: nella ripresa tornerebbero a orologio */
   if (cosa === 'decollo') s.evento('decollo');
   if (cosa === 'atterraggio') s.stato(Object.assign(st, { fase: 'atterraggio' }));
   if (cosa === 'atterrato' || cosa === 'fuoripista' || cosa === 'schianto') { s.stato(Object.assign(st, { fase: 'fine', avvicina: 1, allinea: cosa === 'fuoripista' ? 0.7 : 0 })); if (cosa === 'schianto') D.inizia('schianto'); else { D.L.allinea = st.allinea; s.evento(cosa); } }

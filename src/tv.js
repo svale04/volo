@@ -103,9 +103,9 @@ function suEvento(nome, d) {
   }
   if (nome === 'ok') { suona('ok'); ev('ok'); if (d.o.l < 2000) radio(`<b>Per un pelo!</b> ${di(d.chi)}: ${esc(testoOrdine(d.o.x, d.o.v))}`, 'bene', 1800); }
   if (nome === 'errore') { suona('errore'); ev('errore'); if (Date.now() - erroreT > 5000) { erroreT = Date.now(); radio(`${di(d.p)} ha toccato <b>${esc(COMANDI[d.x].k)}</b> senza motivo`, 'male', 1800); } }
-  if (nome === 'scaduto') { suona('pezzo'); ev('pezzo'); radio(`<b>${MANCATO[S.k % MANCATO.length]}:</b> ${esc(testoOrdine(d.o.x, d.o.v))}${d.di ? `<small>${d.di === d.p ? `${di(d.p)} ce l’aveva sotto il naso` : `Il tasto era di ${di(d.di)}`}</small>` : ''}`, 'male', 3400); }
+  if (nome === 'scaduto') { suona('pezzo'); ev('pezzo'); radio(`<b>${MANCATO[S.k % MANCATO.length]}:</b> ${esc(testoOrdine(d.o.x, d.o.v))}${d.di ? `<small>${d.di === d.p ? `${di(d.p)} ce l’aveva sotto il naso` : `Lo leggeva ${di(d.p)}, il tasto era di ${di(d.di)}`}</small>` : ''}`, 'male', 3400); }
   if (nome === 'serie') { suona('sollievo'); ev('ok'); radio(`<b>${d} di fila!</b> L’aereo riprende quota`, 'bene', 2600); }
-  if (nome === 'bassa') { suona('allarme'); radio('<b>Quota bassa!</b> Ancora qualche errore e si precipita', 'male', 3600); }
+  if (nome === 'bassa') { suona('allarme'); radio(`<b>Quota bassa!</b> ${S.modo === 'butta' ? 'Troppo bassi per lanciarsi' : 'Ancora qualche errore e si precipita'}`, 'male', 3600); }
   if (nome === 'emergenza') suona('allarme');
   if (nome === 'falso') { suona('pernacchia'); radio('<b>Falso allarme.</b> Qualcuno si diverte.', 'male', 3000); }
   if (nome === 'emFine') { if (d.f >= 0.95) { suona('sollievo'); ev('ok'); radio(`<b>Emergenza superata.</b> ${esc(EMERGENZA[d.em.t].ok)}.`, 'bene'); } else { suona('pezzo'); ev('pezzo'); radio(`Non collaborano: <b>${d.male.slice(0, 4).map(di).join(', ')}${d.male.length > 4 ? ' e altri' : ''}</b>`, 'male', 3600); } }
@@ -240,7 +240,7 @@ function fine() {
     <h2 class="titolo">${pick(G[F.esito])}</h2><p class="sommario">${G.sotto[F.esito]}</p>
     <div class="corpo"><figure><div><img src="assets/svale.webp" alt=""></div><figcaption>${pick(G.svale)}</figcaption></figure><div class="premi">
     ${F.premi.map(([k, id, n]) => P(id) ? `<div class="premio"><small>${PREMI[k].nome}</small><b>${P(id).e} ${esc(P(id).n)}</b><span>${PREMI[k].d(n)}</span></div>` : '').join('')}${esito}</div></div></div>
-    <div class="azioni"><button class="btn forte" id="ancora">Altro volo</button><button class="btn" id="cambia">Cambia modalità</button>${S.sera && S.sera.voli > 1 ? `<p class="sera">Stasera: ${S.sera.giu === 1 ? '1 atterraggio' : S.sera.giu + ' atterraggi'} su ${S.sera.voli} voli. Serie migliore: ${S.sera.serie} ordini.</p>` : ''}</div></section>`;
+    <div class="azioni"><button class="btn forte" id="ancora">Altro volo</button>${S.fin.esito !== 'atterrati' && S.diff !== 'facile' ? '<button class="btn" id="facile">Riprova in Facile</button>' : ''}<button class="btn" id="cambia">Cambia modalità</button>${S.sera && S.sera.voli > 1 ? `<p class="sera">Stasera: ${S.sera.giu === 1 ? '1 atterraggio' : S.sera.giu + ' atterraggi'} su ${S.sera.voli} voli. Serie migliore: ${S.sera.serie} ordini.</p>` : ''}</div></section>`;
   /* titoli lunghi: si rimpicciolisce finché il foglio sta nello schermo */
   const f = $('.foglio'), t = $('.titolo'); for (let s = 8.4; s > 4 && f.scrollHeight > innerHeight * 0.76; s -= 0.3) t.style.fontSize = s + 'rem';
   setTimeout(() => { const b = $('#ancora'); if (b) b.focus(); }, 600);
@@ -283,6 +283,7 @@ document.addEventListener('click', e => {
   if (b.id === 'via') { chiediSveglia(); M.inizia(opz.modo); pubblica(); }
   if (b.id === 'imp') cassetto();
   if (b.id === 'ancora') { M.lobby(); M.inizia(opz.modo); pubblica(); }
+  if (b.id === 'facile') { opz.diff = S.diff = 'facile'; M.lobby(); M.inizia(opz.modo); pubblica(); }
   if (b.id === 'cambia') { M.lobby(); pubblica(); }
 });
 addEventListener('keydown', e => {

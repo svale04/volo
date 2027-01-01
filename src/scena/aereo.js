@@ -227,7 +227,7 @@ export class Aereo {
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, toneMapped: false, depthWrite: true }))
     // accasciato di lato sul sedile di sinistra, rivolto al parabrezza
     m.position.set(-0.50, 0.66, -14.02); m.rotation.set(0.10, Math.PI + 0.42, -0.34, 'YXZ'); m.renderOrder = 1
-    this.capitano = m; this.gruppo.add(m)
+    m.material.color.setScalar(this.u.uNotteA.value > 0 ? 0.14 : 0.8); this.capitano = m; this.gruppo.add(m)      // in penombra: di notte non deve brillare
   }
 
   facce(lista) {

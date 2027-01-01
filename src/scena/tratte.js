@@ -15,7 +15,7 @@ export const TRATTE = [
   { nome: 'temporale', bagnato: 1, tinta: { alza: [0, 0.003, 0.008], gamma: [0.97, 1, 1.04], guadagna: [0.97, 1, 1.04], satura: 0.92 }, sole: [34, -104], forza: 0.55, torbido: 3.0, esposizione: 2.3, notte: 1,
     terra: 'romagna', parte: [0.76, 0.60], rotta: 314, base: 0, mare: [0.002, 0.005, 0.009],
     neb: [4.2e-5, 4.4e-5, 4.8e-5], cirri: 0.5, nubi: { n: 1, coperta: 0.75, tinta: 0.5 }, mareNubi: 0, pioggia: 1, chiuso: [1, 0, 0, -1.869] },
-  { nome: 'alba', bagnato: 0.16, tinta: { alza: [0.004, 0.003, 0.005], gamma: [1.02, 1, 1.01], guadagna: [1.03, 1, 0.99], satura: 1.02 }, sole: [8, 34], forza: 20, torbido: 1.3, esposizione: 0.56, opposto: 0.8, tinte: [[1.22, 0.84, 0.74], [1.02, 0.95, 0.98], [0.74, 0.97, 1.20]],
+  { nome: 'alba', bagnato: 0, tinta: { alza: [0.004, 0.003, 0.005], gamma: [1.02, 1, 1.01], guadagna: [1.03, 1, 0.99], satura: 1.02 }, sole: [8, 34], forza: 20, torbido: 1.3, esposizione: 0.56, opposto: 0.8, tinte: [[1.22, 0.84, 0.74], [1.02, 0.95, 0.98], [0.74, 0.97, 1.20]],
     terra: 'milano', parte: [0.57, 0.93], rotta: 346, scalo: [0.545, 0.735, 348, 225], chiuso: [0, 0, 1, 0], base: 200, mare: [0.006, 0.022, 0.034], cime: 1,
     neb: [1.5e-5, 1.9e-5, 2.5e-5], cirri: 1.0, nubi: { n: 0.35, coperta: 0.30, tinta: 1, vuoto: 3600, spes: 800 }, mareNubi: 0 },
 ]

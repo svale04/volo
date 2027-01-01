@@ -4,7 +4,7 @@ import { COMANDI, quanti, testoOrdine } from './comandi.js';
 
 export const TRATTE = [
   { nome: 'Mattino', tempo: 16000, comandi: 4, gag: [] },
-  { nome: 'Pomeriggio', tempo: 14000, comandi: 4, gag: ['sugo'] },
+  { nome: 'Pomeriggio', tempo: 13000, comandi: 4, gag: ['sugo'] },
   { nome: 'Tramonto', tempo: 12000, comandi: 5, gag: ['scambio'] },
   { nome: 'Temporale', tempo: 10000, comandi: 5, gag: ['buio'] },
   { nome: 'Alba', tempo: 8000, comandi: 6, gag: ['sugo', 'scambio', 'buio'] },
@@ -34,7 +34,9 @@ export function creaMotore(S, emetti = () => {}) {
   const tutti = () => Object.keys(S.P).map(id => S.P[id]);
   const piloti = () => tutti().filter(p => p.st === 'a' && p.on && p.c.length);
   const aBordo = () => tutti().filter(p => p.st === 'a' && !p.attesa);
-  const lettori = () => tutti().filter(p => p.on && ((p.st === 'a' && p.c.length) || p.st === 't'));
+  /* chi è stato scoperto a sabotare non legge più ordini: tacendo farebbe cadere l'aereo lo stesso */
+  const scoperto = p => p.st === 't' && p.ro === 'sab';
+  const lettori = () => tutti().filter(p => p.on && ((p.st === 'a' && p.c.length) || (p.st === 't' && !scoperto(p))));
   /* all'inizio l'aereo è basso: un tetto di quota fa sentire gli errori anche nelle prime fasi */
   const tetto = () => (S.allen ? 100 : [80, 84, 90, 100, 100][S.tratta]);
   const quota = d => { S.quota = lim(S.quota + d, S.allen ? 12 : 0, Math.max(tetto(), Math.min(S.quota, 100))); };
@@ -42,8 +44,8 @@ export function creaMotore(S, emetti = () => {}) {
   const ultima = () => (S.allen ? 1 : 4);
   /* i primi 25 secondi servono a capire: ordini più lunghi e nessuna punizione per i tocchi a caso */
   const scuola = () => !S.allen && S.tratta === 0 && S.ft < 25000;
-  const durIntro = () => (S.visti && S.visti[S.modo] > 1 ? 10000 : DUR.intro);
-  const tempoOrdine = () => (scuola() ? 1.35 : 1) * (S.allen ? [18000, 15000][S.tratta] || 15000 : TRATTE[S.tratta].tempo) * (DIFF[S.diff] || 1);
+  const durIntro = () => (S.visti && S.visti[S.modo] > 1 && S.modo !== 'sabotatore' ? 10000 : DUR.intro);
+  const tempoOrdine = () => (scuola() ? 1.35 : 1) * (S.allen ? [18000, 15000][S.tratta] || 15000 : TRATTE[S.tratta].tempo) * (DIFF[S.diff] || 1) * (S.modo === 'butta' && aBordo().length === 1 ? 0.7 : 1);      /* da soli non c'è nessuno da ascoltare: meno tempo */
 
   function fase(f) { S.fase = f; S.ft = 0; emetti('fase', f); }
   const nuoveStat = () => ({ letti: 0, fatti: 0, err: 0, scad: 0, salva: 0, emg: 0, ms: 0 });
@@ -97,21 +99,25 @@ export function creaMotore(S, emetti = () => {}) {
   }
   /* in pochi a bordo, con un traditore o dopo i lanci, ogni errore pesa meno: altrimenti non si atterra mai */
   const dolce = () => { const n = piloti().length; return S.modo === 'insieme' ? (n <= 3 ? 0.8 : n === 4 ? 0.92 : 1) : n <= 2 ? 0.66 : n === 3 ? 0.74 : n === 4 ? 0.88 : 1.02; };
+  /* lanciarsi presto deve valere qualcosa: il bottino cresce poco da una fase all'altra */
+  const bottino = () => 24 + 4 * S.tratta;
   const peso = () => Math.max(1, lettori().length);
 
   function riuscito(p, chi) {
-    const o = p.o; p.o = null; p.es = [o.k, 1]; p.pross = S.t + 550;
+    const o = p.o; p.o = null; p.es = [o.k, 1]; p.pross = S.t + 550; p.zi = 0;
     quota(PESI.ok / peso()); S.serie = (S.serie || 0) + 1;
     if (S.sera && S.serie > S.sera.serie) S.sera.serie = S.serie;
     if (S.serie % 10 === 0) { quota(4); emetti('serie', S.serie); }
     p.stat.letti++; chi.stat.fatti++; chi.stat.ms += o.d - o.l; if (o.l < 2000) chi.stat.salva++;
-    if (S.modo === 'butta') { const premio = 40 * (S.tratta + 1); p.bk += premio; if (chi !== p) chi.bk += premio; }
+    if (S.modo === 'butta') { const premio = 4 * bottino(); p.bk += premio; if (chi !== p) chi.bk += premio; }
     if (chi !== p) chi.tc = [chiave(), 1];
     emetti('ok', { p, chi, o });
   }
   function scaduto(p) {
     const o = p.o, w = dove(o.x); p.o = null; p.es = [o.k, 0]; p.pross = S.t + 900; S.serie = 0;
-    quota(-PESI.scaduto * dolce() / peso()); p.stat.scad++; S.pezzi++;
+    /* una sola persona che non urla non deve far cadere tutti: i suoi ordini persi di fila pesano sempre meno */
+    const pz = [1, 0.75, 0.5][Math.min(2, p.zi || 0)]; p.zi = (p.zi || 0) + 1;
+    quota(-PESI.scaduto * dolce() * pz / peso()); p.stat.scad++; S.pezzi++;
     S.danno = lim(S.danno + 0.5 / (peso() * 3.2), 0, 1);
     emetti('scaduto', { p, o, di: w && w[0] });
   }
@@ -157,9 +163,9 @@ export function creaMotore(S, emetti = () => {}) {
     if (!chi.length) return false;
     S.allen = chi.length < 3;
     S.modo = S.allen ? 'insieme' : modo === 'sabotatore' && chi.length < 4 ? 'insieme' : modo;
-    Object.assign(S, { g: S.g + 1, tratta: 0, quota: 70, pezzi: 0, danno: 0, em: null, gag: null, voto: null, smasch: false, atr: null, fin: null, recenti: [], spT: 0, emQ: [], tocchi: 0, serie: 0, bassa: false, ferma: false });
+    Object.assign(S, { g: S.g + 1, tratta: 0, quota: 70, pezzi: 0, danno: 0, em: null, gag: null, voto: null, smasch: false, atr: null, fin: null, recenti: [], spT: 0, spF: -1, emQ: [], tocchi: 0, serie: 0, bassa: false, ferma: false });
     S.visti = S.visti || {}; S.visti[S.modo] = (S.visti[S.modo] || 0) + (S.allen ? 0 : 1); S.sera = S.sera || { voli: 0, giu: 0, serie: 0 };
-    chi.forEach(p => Object.assign(p, { st: 'a', ro: '', attesa: false, bk: 0, o: null, gag: null, vo: null, tc: null, sk: 0, stat: nuoveStat() }));
+    chi.forEach(p => Object.assign(p, { st: 'a', ro: '', attesa: false, bk: 0, o: null, gag: null, vo: null, tc: null, sk: 0, zi: 0, sc: 0, stat: nuoveStat() }));
     if (S.modo === 'sabotatore') chi[intero(chi.length)].ro = 'sab';
     distribuisci(); fase('intro');
     return true;
@@ -180,7 +186,7 @@ export function creaMotore(S, emetti = () => {}) {
   function prossimaTratta() { S.tratta++; S.voto = null; distribuisci(); decolla(); }
   function fineTratta() {
     tutti().forEach(p => { p.o = null; p.gag = null; });
-    S.em = null; quota(6);
+    S.em = null; quota(S.tratta === 3 && S.quota < 50 ? 16 : 6);      /* chi arriva basso all'ultima fase ha ancora una possibilità */
     if (S.tratta >= ultima()) { S.atr = { x: 0, v: 0, u: 0, f: caso() * 6.28, s: caso() < 0.5 ? -1 : 1 }; tutti().forEach(p => { p.ti = 0; }); fase('atterraggio'); } else fase('scalo');
   }
 
@@ -188,7 +194,7 @@ export function creaMotore(S, emetti = () => {}) {
   const siVota = () => S.modo === 'sabotatore' && !S.smasch && aBordo().length > 2;
   function chiudiVoto() {
     const c = {}; let max = 0, chi = null, pari = false;
-    aBordo().forEach(p => { const v = p.vo && p.vo[0] === S.voto.k ? p.vo[1] : '-'; c[v] = (c[v] || 0) + 1; });
+    aBordo().filter(p => p.on || (p.vo && p.vo[0] === S.voto.k)).forEach(p => { const v = p.vo && p.vo[0] === S.voto.k ? p.vo[1] : '-'; c[v] = (c[v] || 0) + 1; });
     for (const id in c) { if (c[id] > max) { max = c[id]; chi = id; pari = false; } else if (c[id] === max) pari = true; }
     const p = !pari && max >= 2 && chi !== '-' ? S.P[chi] : null;
     S.voto.conta = c; S.voto.fuori = p ? p.id : ''; S.voto.era = !!(p && p.ro === 'sab');
@@ -198,12 +204,12 @@ export function creaMotore(S, emetti = () => {}) {
 
   /* ---- emergenze ---- */
   function avviaEm(tipo, falsa) {
-    S.em = { k: chiave(), t: tipo, ph: 'pre', l: falsa ? 4200 : DUR.pre, d: caso() < 0.5 ? -1 : 1, fa: falsa ? 1 : 0 };
+    S.em = { k: chiave(), t: tipo, ph: 'pre', l: DUR.pre, d: caso() < 0.5 ? -1 : 1, fa: falsa ? 1 : 0 };
     emetti('emergenza', S.em);
   }
   function chiudiEm() {
     const em = S.em; S.em = null;
-    if (em.fa) { emetti('falso', em); return; }
+    if (em.fa) { tutti().forEach(p => { if (p.o) p.o.n++; }); quota(-6); emetti('falso', em); return; }
     const chi = lettori(); let somma = 0; const male = [];
     chi.forEach(p => { const pr = p.em[0] === em.k ? lim(p.em[1], 0, 10) / 10 : 0; somma += pr; if (pr < 0.95) { male.push(p); p.stat.emg++; } });
     const f = chi.length ? somma / chi.length : 1;
@@ -231,12 +237,13 @@ export function creaMotore(S, emetti = () => {}) {
     if (S.modo !== 'sabotatore' || p.ro !== 'sab' || p.st !== 'a' || S.fase !== 'volo' || S.em || S.t < S.spT) return;
     const altri = mischia(piloti().filter(q => q !== p)); if (!altri.length) return;
     if (i === 1 && !altri.some(z => z.o)) i = 0;                          /* nessun ordine da accorciare: il colpo non va sprecato */
+    if (i === 2) { if (S.spF === S.tratta) return; S.spF = S.tratta; }      /* una finta emergenza per tratta, non di più */
     S.spT = S.t + RICARICA_SPIE; p.sk = chiave();
     if (i === 0 && altri.length) { const q = altri[0], ks = q.c.map(c => COMANDI[c.x].k); ks.push(ks.shift()); daiGag(q, 'etichette', 9000, ks); emetti('sabota', { tipo: 'etichette', q }); }
     if (i === 1) { const q = altri.filter(z => z.o)[0]; if (q) { q.o.l = Math.max(1500, q.o.l * 0.45); q.o.n++; emetti('sabota', { tipo: 'tempo', q }); } }
     if (i === 2) { avviaEm(['turbolenza', 'motore', 'ostacolo', 'ispettore'][intero(4)], true); }
   }
-  const puoSaltare = p => S.modo === 'butta' && p.st === 'a' && !p.attesa && S.fase === 'volo' && S.tratta > 0 && !S.em;
+  const puoSaltare = p => S.modo === 'butta' && p.st === 'a' && !p.attesa && S.fase === 'volo' && S.tratta > 0 && !S.em && S.quota >= 25;      /* sotto quota 25 è troppo tardi per lanciarsi */
   function salta(p) {
     if (!puoSaltare(p)) return false;
     p.st = 's'; p.o = null; const c = p.c; p.c = []; p.r = chiave(); p.gag = null;
@@ -258,7 +265,7 @@ export function creaMotore(S, emetti = () => {}) {
     let vince = [];
     if (S.modo === 'sabotatore') vince = chi.filter(p => (p.ro === 'sab') !== ok);
     else if (S.modo === 'butta') {
-      chi.forEach(p => { p.fin = p.st === 's' ? p.bk : ok ? p.bk * 3 : 0; });
+      chi.forEach(p => { p.fin = p.st === 's' ? Math.round(p.bk * (p.sc && (p.sc === 1) === ok ? 1.5 : 1)) : ok ? p.bk * 3 : 0; });
       const m = Math.max(0, ...chi.map(p => p.fin)); vince = m > 0 ? chi.filter(p => p.fin === m) : [];
     } else vince = ok ? chi : [];
     /* quattro premi, possibilmente a quattro persone diverse */
@@ -304,9 +311,10 @@ export function creaMotore(S, emetti = () => {}) {
         const chi = lettori(), k = S.em.k;
         if (chi.length && chi.every(p => p.em[0] === k && p.em[1] >= 10)) chiudiEm();
       }
-      if (S.em && !S.em.fa) return;
+      /* nella finta si ferma anche la tratta: fa perdere il ritmo e un po' di quota, non la partita */
+      if (S.em) { if (S.em.fa) S.ft -= dt; return; }
     }
-    if (S.modo === 'butta') aBordo().forEach(p => { p.bk += dt / 1000 * 10 * (S.tratta + 1); });
+    if (S.modo === 'butta') aBordo().forEach(p => { p.bk += dt / 1000 * bottino(); });
     quota(-PESI.calo[S.tratta] * dt / 1000 * (S.allen ? 0.4 : 1));
     for (const p of lettori()) {
       if (p.o) { p.o.l -= dt; if (p.o.l <= -GRAZIA) scaduto(p); } else if (S.t >= p.pross && S.ft < durTratta() - 4000) { if (!assegna(p)) p.pross = S.t + 600; }
@@ -319,7 +327,7 @@ export function creaMotore(S, emetti = () => {}) {
   }
   function atterra(dt) {
     const a = S.atr, s = dt / 1000;
-    const chi = tutti().filter(p => p.on && p.st !== 's' && !p.attesa);
+    const chi = tutti().filter(p => p.on && p.st !== 's' && !p.attesa && !scoperto(p));
     a.u = chi.length ? chi.reduce((t, p) => t + lim(p.ti, -20, 20) / 20, 0) / chi.length : 0;
     if (S.ft < DUR.pista) return;
     const t = (S.ft - DUR.pista) / 1000;
@@ -337,11 +345,12 @@ export function creaMotore(S, emetti = () => {}) {
     if (typeof msg.s === 'string' && msg.s !== p.ses) { const prima = p.ses; p.ses = msg.s.slice(0, 12); if (prima) { p.rev++; if (p.o) p.o.n++; } p.ju = +msg.ju || 0; p.sp = Array.isArray(msg.sp) ? msg.sp.slice(0, 3).map(x => +x || 0) : [0, 0, 0]; }
     p.go = !!msg.go;
     if (Array.isArray(msg.em)) { const k = +msg.em[0], v = +msg.em[1]; if (k === k && v === v) p.em = [k, v]; }
+    if (p.st === 's' && S.fase !== 'fine' && !p.sc && (+msg.sc === 1 || +msg.sc === 2)) p.sc = +msg.sc;
     p.ti = lim(Math.round(+msg.ti) || 0, -20, 20);
     if (Array.isArray(msg.vo) && S.voto && S.fase === 'voto' && +msg.vo[0] === S.voto.k && p.st === 'a' && !p.attesa && (msg.vo[1] === '-' || (S.P[msg.vo[1]] && S.P[msg.vo[1]].st === 'a'))) p.vo = [S.voto.k, String(msg.vo[1])];
     if (!S.ferma && +msg.r === p.r && Array.isArray(msg.v)) { const r = p.r; for (let i = 0; i < p.c.length && p.r === r; i++) if (msg.v[i] !== undefined && msg.v[i] !== p.c[i].v) tocco(p, i, msg.v[i]); }
     if (Array.isArray(msg.sp)) for (let i = 0; i < 3; i++) { const n = +msg.sp[i] || 0; if (n > (p.sp[i] || 0)) { p.sp[i] = n; spia(p, i); } }
-    if ((+msg.ju || 0) > p.ju) { p.ju = +msg.ju; if (p.st === 's') emetti('pernacchia', p); else salta(p); }
+    if ((+msg.ju || 0) > p.ju) { p.ju = +msg.ju; if (p.st === 's' || scoperto(p)) emetti('pernacchia', p); else salta(p); }
   }
 
   /* ---- messaggi verso i telefoni ---- */
@@ -349,7 +358,7 @@ export function creaMotore(S, emetti = () => {}) {
     const m = { v: 1, g: S.g, ph: S.fase, md: S.modo, lg: S.tratta, al: Math.round(S.quota / 10) * 10, pl: tutti().map(p => [p.id, p.n, p.e, p.attesa ? 'w' : p.st, p.on ? 1 : 0, p.go ? 1 : 0]) };
     if (S.allen) m.tr = 1;
     if (S.ferma) m.pz = 1;
-    if (S.em) { m.em = { k: S.em.k, t: S.em.t, ph: S.em.ph, d: S.em.d, ms: S.em.ph === 'on' ? EMERGENZE[S.em.t] : S.em.fa ? 4200 : DUR.pre }; if (S.em.fa) m.em.fa = 1; }
+    if (S.em) { m.em = { k: S.em.k, t: S.em.t, ph: S.em.ph, d: S.em.d, ms: S.em.ph === 'on' ? EMERGENZE[S.em.t] : DUR.pre }; if (S.em.fa) m.em.fa = 1; }
     if (S.voto) { m.vt = { k: S.voto.k }; if (S.fase === 'esito') { m.vt.f = S.voto.fuori; m.vt.era = S.voto.era ? 1 : 0; } }
     if (S.fase === 'atterraggio') m.at = S.ft < DUR.pista ? 0 : 1;
     if (S.fin) m.fin = { e: S.fin.esito, p: S.fin.premi, w: S.fin.vince, s: S.fin.sab, c: S.fin.cl ? S.fin.cl.map(x => [x[0], Math.round(x[1])]) : 0 };
@@ -362,6 +371,7 @@ export function creaMotore(S, emetti = () => {}) {
     if (p.es) m.es = p.es;
     if (p.tc) m.tc = p.tc;
     if (p.sk) m.sk = p.sk;
+    if (p.sc) m.sc = p.sc;
     if (p.gag) m.gag = p.gag;
     return m;
   }

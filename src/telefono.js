@@ -30,7 +30,7 @@ let rete = null, pan = null;
 
 /* ---------- messaggi ---------- */
 function messaggio() {
-  const o = { id, n: T.n, e: T.e, s: T.s, em: T.em, sp: T.sp, ju: T.ju };
+  const o = { id, n: T.n, e: T.e, s: T.s, em: T.em, sp: T.sp, ju: T.ju, sc: T.sc || 0 };
   if (T.r) { o.r = T.r; o.v = T.v; } if (T.ti) o.ti = T.ti; if (T.vo) o.vo = T.vo; if (document.hidden) o.z = 1;
   return o;
 }
@@ -81,7 +81,7 @@ function tieni(b, ms, fatto) {
 /* ---------- messaggio privato: comandi, ordine, complicazioni ---------- */
 let ordK = '', gagK = 0, chiaro = 0;
 function suMio(o) {
-  const prima = T.mio; T.mio = o;
+  const prima = T.mio; T.mio = o; if (o.st !== 's') T.sc = 0;
   if (o.tc && (!prima || !prima.tc || prima.tc[0] !== o.tc[0])) { if (prima) tocco(o.tc[1]); }
   if (o.sk && prima && prima.sk !== o.sk) vibra([30, 40, 30]);          /* solo il sabotatore: colpo riuscito */
   if (o.r !== T.r) {
@@ -167,7 +167,7 @@ setInterval(() => {
 
 /* ---------- cosa si vede ---------- */
 /* i due testi occupano sempre lo stesso posto: l'altezza del foglio non deve tradire il sabotatore */
-const RUOLI = ['<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>', '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la 1 confonde le targhette di un altro, la 2 ruba tempo, la 3 lancia una finta emergenza.</p>'];
+const RUOLI = ['<b>Sei un passeggero perbene</b><p>Vinci se si atterra. Le spie sotto il pannello si accendono anche a te, ma non fanno niente.</p>', '<b>Sei il sabotatore</b><p>Vinci se l’aereo cade. Le 3 spie sotto il pannello funzionano solo a te: la 1 confonde le targhette di un altro, la 2 ruba tempo, la 3 lancia una finta emergenza, una volta per fase.</p>'];
 const P = pid => (T.all.pl || []).find(p => p[0] === pid);
 const di = p => `${esc(p[2])} ${esc(p[1])}`;
 let foglioK = '';
@@ -193,29 +193,35 @@ function mostra() {
   if (ph === 'lobby') return foglio('lobby' + A.md + sens.negato, `<div class="imbarco"><small>Passeggero</small><h2>${T.e} ${esc(T.n)}</h2><div class="dati"><span><small>Volo</small><b>SV104</b></span><span><small>Posto</small><b>${(i => i % 5 + 1 + (i < 5 ? 'A' : 'B'))(A.pl.findIndex(p => p[0] === id))}</b></span><span><small>Imbarco</small><b>ORA</b></span></div><div class="barre"></div></div><p>Guarda la TV. Si parte quando siete tutti.</p><p class="piccolo">${sens.negato ? 'Movimento non concesso: nelle emergenze userai il dito.' : 'Togli il blocco rotazione e alza il volume.'}</p>`);
   if (ph === 'intro') {
     if (A.md === 'sabotatore' && m.g !== A.g) return foglio('ruoloattesa' + A.g, '<h2>Il tuo ruolo</h2><p>Un attimo solo.</p>');      /* il ruolo della partita prima non deve mai comparire */
-    if (A.md === 'sabotatore') return foglio('ruolo' + A.g + m.ro, `<div class="doppio"><div class="palese"><h2>Il tuo ruolo</h2><p>Gira lo schermo verso di te. Nessuno deve vedere.</p></div><div class="segreto">${RUOLI[+(m.ro === 'sab')]}</div><div class="peso" aria-hidden="true">${RUOLI[+(m.ro !== 'sab')]}</div></div><button class="tasto forte ruolo">Tieni premuto per leggere</button>`, '', f => { const b = $('.ruolo', f), s = $('.doppio', f); b.addEventListener('pointerdown', () => { s.classList.add('aperto'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.classList.remove('aperto'); })); });
+    if (A.md === 'sabotatore') return ruolo('ruolo' + A.g + m.ro, m);
     return foglio('intro' + A.g, `<h2>${A.tr ? 'Volo di prova' : MODI[A.md].nome}</h2><p>In alto leggi un ordine per gli altri: urlalo.</p><p>Se senti il nome di un tuo tasto, usalo.</p>`);
   }
+  if (ph === 'scalo' && A.md === 'sabotatore' && m.st === 'a') return ruolo('ruolos' + A.lg + m.ro, m, 'Comandi nuovi tra poco. Se serve, rileggi il ruolo.');
   if (ph === 'scalo') return foglio('scalo' + A.lg, `<h2>Pilota automatico</h2><p>Comandi nuovi tra poco. Riprendi fiato.</p>${butta ? `<p>Bottino: <b>${m.bk.toLocaleString('it-IT')} €</b></p>` : ''}`);
   if (ph === 'voto') {
     if (m.st !== 'a') return foglio('votot', '<h2>Votano quelli a bordo</h2><p>Tu puoi solo commentare dalla torre.</p>');
     return foglio('voto' + A.vt.k + (T.vo && T.vo[0] === A.vt.k ? T.vo[1] : ''), `<h2>Chi buttiamo giù?</h2><div class="urne">${A.pl.filter(p => p[3] === 'a' && p[0] !== id).map(p => `<button data-voto="${p[0]}" class="tasto ${T.vo && T.vo[0] === A.vt.k && T.vo[1] === p[0] ? 'forte' : ''}">${di(p)}</button>`).join('')}<button data-voto="-" class="tasto ${T.vo && T.vo[0] === A.vt.k && T.vo[1] === '-' ? 'forte' : ''}">Nessuno</button></div>`, '', f => { $('.urne', f).onclick = e => { const b = e.target.closest('[data-voto]'); if (!b) return; suona('scatto'); vibra(18); T.vo = [A.vt.k, b.dataset.voto]; manda(); mostra(); }; });
   }
-  if (ph === 'esito') { const f = A.vt.f; return foglio('esito' + A.vt.k, f === id ? '<h2>Ti hanno buttato giù</h2><p>Ora sei la torre di controllo: leggi ordini da urlare, ma non hai comandi.</p>' : f ? `<h2>${di(P(f) || ['', '', 'qualcuno'])} ${A.vt.era ? 'era il sabotatore' : 'era innocente'}</h2><p>${A.vt.era ? 'Ora pensate ad atterrare.' : 'Il sabotatore è ancora a bordo.'}</p>` : '<h2>Nessuno scende</h2><p>Voti pari o troppo pochi.</p>'); }
+  if (ph === 'esito') { const f = A.vt.f; return foglio('esito' + A.vt.k, f === id && A.vt.era ? '<h2>Ti hanno scoperto</h2><p>Il tuo sabotaggio finisce qui.</p>' : f === id ? '<h2>Ti hanno buttato giù</h2><p>Ora sei la torre di controllo: leggi ordini da urlare, ma non hai comandi.</p>' : f ? `<h2>${di(P(f) || ['', '', 'qualcuno'])} ${A.vt.era ? 'era il sabotatore' : 'era innocente'}</h2><p>${A.vt.era ? 'Ora pensate ad atterrare.' : 'Il sabotatore è ancora a bordo.'}</p>` : '<h2>Nessuno scende</h2><p>Voti pari o troppo pochi.</p>'); }
+  const preso = m.st === 't' && m.ro === 'sab';
   if (ph === 'atterraggio') {
-    if (m.st === 's') return foglio('salto', salto(m), '', pernacchia);
+    if (preso) return foglio('preso', PRESO, '', pernacchia);
+    if (m.st === 's') return foglio('salto' + (m.sc || 0), salto(m), '', pernacchia);
     if (m.st === 'w') return foglio('guarda', '<h2>Guarda l’atterraggio</h2><p>Il prossimo volo è anche tuo.</p>');
     const dito = !sensoriVivi() || T.ditoB, titolo = A.at ? 'Guarda la TV e inclina' : 'Telefono dritto davanti a te', h = foglioK === 'atterra' + dito && $('.foglio h2');
     if (h && h.textContent !== titolo) h.textContent = titolo;       /* si cambia solo la scritta: la leva sotto il dito non va toccata */
     return foglio('atterra' + dito, `<h2>${titolo}</h2><p>La media di tutti tiene l’aereo sulla pista.</p><div class="cloche"></div>${dito ? '<input class="leva" type="range" min="-100" max="100" value="0" aria-label="Inclinazione"><p class="piccolo">Trascina a destra o a sinistra</p>' : '<button class="tasto usa">Uso il dito</button>'}`, 'scuro', f => { const l = $('.leva', f); if (l) { l.oninput = () => { T.barra = l.value / 100; }; l.onchange = () => { l.value = 0; T.barra = 0; }; } else T.barra = null; const u = $('.usa', f); if (u) u.onclick = () => { T.ditoB = true; mostra(); }; });
   }
   if (ph === 'fine') return fine(A, m);
-  if (m.st === 's') return foglio('salto', salto(m), '', pernacchia);
+  if (m.st === 's') return foglio('salto' + (m.sc || 0), salto(m), '', pernacchia);
+  if (preso) return foglio('preso', PRESO, '', pernacchia);
   if (m.st === 'w') return foglio('dopo', '<h2>Il volo è già partito</h2><p>Entri alla prossima fase.</p>');
   foglio('', '');
 }
-const salto = m => `<h2>Sei col paracadute</h2><p>In tasca hai <b>${m.bk.toLocaleString('it-IT')} €</b>. Se gli altri atterrano, loro triplicano.</p><button class="tasto forte pern">Fai una pernacchia</button>`;
-const pernacchia = f => { const b = $('.pern', f); if (b) b.onclick = () => { T.ju++; suona('pernacchia'); manda(); b.disabled = true; setTimeout(() => { b.disabled = false; }, 4000); }; };
+const salto = m => `<h2>Sei col paracadute</h2><p>In tasca hai <b>${m.bk.toLocaleString('it-IT')} €</b>. Se gli altri atterrano, loro triplicano.</p>${m.sc ? `<p>Hai scommesso: <b>${m.sc === 1 ? 'atterrano' : 'precipitano'}</b>. Se indovini, metà bottino in più.</p>` : '<p>Scommetti come va a finire: se indovini, metà bottino in più.</p><div class="urne"><button class="tasto" data-sc="1">Atterrano</button><button class="tasto" data-sc="2">Precipitano</button></div>'}<button class="tasto forte pern">Fai una pernacchia</button>`;
+const ruolo = (k, m, sotto) => foglio(k, `<div class="doppio"><div class="palese"><h2>Il tuo ruolo</h2><p>${sotto || 'Gira lo schermo verso di te. Nessuno deve vedere.'}</p></div><div class="segreto">${RUOLI[+(m.ro === 'sab')]}</div><div class="peso" aria-hidden="true">${RUOLI[+(m.ro !== 'sab')]}</div></div><button class="tasto forte ruolo">Tieni premuto per leggere</button>`, '', f => { const b = $('.ruolo', f), s = $('.doppio', f); b.addEventListener('pointerdown', () => { s.classList.add('aperto'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => b.addEventListener(x, () => { s.classList.remove('aperto'); })); });
+const PRESO = '<h2>Ti hanno scoperto</h2><p>Niente più ordini e niente più spie. Vinci ancora se l’aereo cade, ma puoi solo sperarci.</p><button class="tasto forte pern">Fai una pernacchia</button>';
+const pernacchia = f => { f.querySelectorAll('[data-sc]').forEach(x => { x.onclick = () => { suona('scatto'); vibra(18); T.sc = +x.dataset.sc; manda(); f.querySelectorAll('[data-sc]').forEach(z => { z.classList.toggle('forte', z === x); z.disabled = true; }); }; }); const b = $('.pern', f); if (b) b.onclick = () => { T.ju++; suona('pernacchia'); manda(); b.disabled = true; setTimeout(() => { b.disabled = false; }, 4000); }; };
 function sotto(vola) {
   const A = T.all, m = T.mio; $('.spie').hidden = !(vola && A.md === 'sabotatore');
   const l = $('.lancio'); l.hidden = !(vola && A.md === 'butta' && m.ju); if (!l.hidden) $('span', l).textContent = `Tieni e ti lanci: ${(m.bk || 0).toLocaleString('it-IT')} €`;
