@@ -178,3 +178,5 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 .corridoio .noi.oltre{animation:lampeggia .5s steps(2,jump-none) infinite}
 /* ogni strato fermo resta una figura già pronta: lo schermo non va ridisegnato a ogni fotogramma del filmato */
 .emergenza .tempo i,.rotta .linea i,.rotta .linea u{will-change:transform}
+.giornale .azioni .btn.forte{padding:1.9rem 3.4rem}.giornale .azioni{align-items:center}
+p,.titolo{text-wrap:balance}
