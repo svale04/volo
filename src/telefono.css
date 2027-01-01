@@ -433,3 +433,10 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 /* nome della targhetta e valore: scritti come sul pannello */
 .display p b { color: #ffc24a; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; } .display p span { white-space: nowrap; }
 .display.urgente p b { color: inherit; }
+
+/* ----- telefoni piccolissimi, chiusi a metà o girati ----- */
+.fitta > .display { height: clamp(104px, 20.5dvh, 150px); }
+@media (max-height: 560px) and (orientation: portrait) { .spie { height: 46px; } .spie button { height: 46px; } .spie i { width: 46px; height: 46px; } .lancio { min-height: 48px; } .imbarco .barre { display: none; } }
+@media (max-width: 340px) { .foglio:not(.scuro):not(.emergenza) p { font-size: 15px; } .foglio:not(.scuro) h2 { font-size: 23px; } .foglio .ruolo { min-height: 60px; } .foglio::after { font-size: 9px; letter-spacing: 0; } }
+@media (max-width: 340px) { .display .voce { font-size: 13px; } }
+@media (orientation: landscape) and (max-height: 500px) { .display .voce { font-size: 12.5px; white-space: nowrap; } .display .voce svg { width: 15px; height: 15px; } .lancio { font-size: 17px; } }

@@ -70,7 +70,7 @@ function bonta(t, w, h) {
   return Math.min((b - 26) / 4 / 40, a / 78, 1.5);
 }
 function disponi(tipi, W, H) {
-  const n = tipi.length, col = limita(W > H * 1.25 ? Math.floor(W / 168) : 2, 2, 4);
+  const n = tipi.length, col = limita(W > H * 1.25 ? Math.floor(W / (H < 345 ? 132 : 168)) : 2, 2, 4);
   const ordine = tipi.map((t, i) => i).sort((a, b) => LARGO[tipi[b]] - LARGO[tipi[a]] || a - b);
   let meglio = null;
   const prova = (righe) => {
@@ -352,8 +352,8 @@ export function creaPannello(root, opzioni) {
   }
   function corpoTarghe() {
     // un solo corpo per tutto il pannello: sembra inciso dalla stessa macchina
-    let corpo = 19;
-    celle.forEach((c) => { const posto = c.lt - 20; [c.k, c.scritta].forEach((k) => { while (corpo > 15 && larghezza(k.toUpperCase(), corpo) * 1.03 > posto) corpo -= .5; }); });
+    let corpo = root.classList.contains('mini') ? 16 : 19;
+    celle.forEach((c) => { const posto = c.lt - 20; [c.k, c.scritta].forEach((k) => { while (corpo > 14 && larghezza(k.toUpperCase(), corpo) * 1.03 > posto) corpo -= .5; }); });
     celle.forEach((c) => {
       // se il nome riempie la targa spariscono filetti e spaziatura prima di stringere le lettere
       const q = larghezza(c.scritta.toUpperCase(), corpo), piena = q * 1.05 > c.lt - 44;
@@ -363,11 +363,15 @@ export function creaPannello(root, opzioni) {
   }
 
   /* ----- misure ----- */
+  function infittisci() {
+    if (root.parentElement) root.parentElement.classList.toggle('fitta', innerHeight > innerWidth && innerHeight < (celle.length > 6 ? 760 : celle.length > 5 ? 690 : celle.length > 4 ? 560 : 0));
+  }
+  window.addEventListener('resize', infittisci);
   function impagina() {
     W = root.clientWidth; H = root.clientHeight;
     if (!W || !H || !celle.length) return;
-    const posti = disponi(celle.map((c) => c.t), W, H), basso = posti.some((p) => p.h < 126), BO = basso ? 4 : BORDO, TA = basso ? 27 : TARGA;
-    root.classList.toggle('basso', basso);
+    const posti = disponi(celle.map((c) => c.t), W, H), basso = posti.some((p) => p.h < 126), mini = posti.some((p) => p.h < 96), BO = mini ? 2 : basso ? 4 : BORDO, TA = mini ? 21 : basso ? 27 : TARGA;
+    root.classList.toggle('basso', basso); root.classList.toggle('mini', mini);
     celle.forEach((c, i) => {
       const p = posti[i], b = BO, w = p.w - b * 2, sopra = b + TA + 2, h = p.h - sopra - b;
       px(c.el, { left: p.x, top: p.y, width: p.w, height: p.h });
@@ -377,7 +381,7 @@ export function creaPannello(root, opzioni) {
       c.centro = { x: p.x + p.w / 2, y: p.y + b + TA / 2, w: p.w };
       const f = FOGLI[c.t];
       if (c.t === 'c') {
-        const hn = h > 104 ? 32 : 26, u = Math.min((h - hn) / 3.3, 30, (w - 10) / 9), hb = 2.6 * u, hm = 3.7 * u, tot = Math.min(h, hm * .94 + hn), y0 = (h - tot) / 2;
+        const hn = h > 104 ? 32 : h > 62 ? 26 : 20, u = Math.max(4.5, Math.min((h - hn) / 3.3, 30, (w - 10) / 9)), hb = 2.6 * u, hm = 3.7 * u, tot = Math.min(h, hm * .94 + hn), y0 = (h - tot) / 2;
         px(c.com, { left: 0, top: 0, width: w, height: h });
         const yb = y0 + (hm * .94 - hb) / 2 - 1;
         px(c.binario, { top: yb, height: hb }); c.binario.style.borderWidth = '0 ' + Math.round(1.2 * u) + 'px';
@@ -386,7 +390,7 @@ export function creaPannello(root, opzioni) {
         c.numeri.forEach((n, k) => {
           px(n, { left: c.inizio + (k - .5) * c.passo, width: c.passo, top: 0, height: h });
           px(n.firstChild, { top: yb + hb / 2 + .68 * u, height: .42 * u });
-          px(n.lastChild, { top: y0 + tot - hn, height: hn, lineHeight: hn - 2 + 'px', fontSize: hn > 26 ? 22 : 18 });
+          px(n.lastChild, { top: y0 + tot - hn, height: hn, lineHeight: hn - 2 + 'px', fontSize: hn > 26 ? 22 : hn > 20 ? 18 : 15 });
         });
         c.ferma();
         return;
@@ -394,7 +398,7 @@ export function creaPannello(root, opzioni) {
       let lato, sx;       // altezza visibile dell'oggetto, centro orizzontale
       if (c.s) {
         // le finestrelle stanno a destra; quanto basta alla scritta più lunga
-        const corpo = Math.min(w > 230 ? 17 : 13.5, Math.max(13, (h / c.s.length - 2) * .6)), testo = Math.max.apply(null, c.s.map((t) => larghezza(t.toUpperCase(), corpo)));
+        const corpo = Math.min(w > 230 ? 17 : 13.5, Math.max(10.5, (h / c.s.length - 2) * .66)), testo = Math.max.apply(null, c.s.map((t) => larghezza(t.toUpperCase(), corpo)));
         let ln = Math.min(testo + 18, w > 230 ? w * .5 : w * .58); const aria = w > 230 ? 16 : 5;
         const quanti = c.s.length, max = c.t === 'l' ? 185 : 150;
         lato = Math.min(h, max, (w - ln - aria - 8) / (c.t === 'l' ? .56 : 1));
@@ -488,7 +492,7 @@ export function creaPannello(root, opzioni) {
       TIPI[d.t](c, c.corpo); scrivi(c, d.k); return c;
     });
     // tanti comandi su uno schermo basso: l'ordine diventa una fascia e la testata lascia il posto
-    if (root.parentElement) root.parentElement.classList.toggle('fitta', celle.length > 6 && innerHeight < 760 && innerHeight > innerWidth);
+    infittisci();
     impagina();
     if (subito || !celle.length || !W || !H || !piano.animate) { vecchio.remove(); return; }
     cambio = { vecchio, prima, tempi: [], moti: [] }; celle.forEach((c) => { c.arriva = true; }); piano.style.visibility = 'hidden';
@@ -599,7 +603,7 @@ export function creaPannello(root, opzioni) {
       finisci(); finito = true; clearTimeout(attese.sugo); clearTimeout(attese.buio);
       celle.forEach((c) => { clearInterval(c.glitch); if (c.sp) c.sp.ferma(); if (c.pulisci) c.pulisci(); });
       cancelAnimationFrame(giroLuce);
-      if (oss) oss.disconnect(); else window.removeEventListener('resize', rifai);
+      window.removeEventListener('resize', infittisci); if (oss) oss.disconnect(); else window.removeEventListener('resize', rifai);
       FERMI.forEach((n) => root.removeEventListener(n, ferma));
       ['pointerdown', 'pointermove'].forEach((n) => root.removeEventListener(n, passata, true));
       ['pointerup', 'pointercancel'].forEach((n) => root.removeEventListener(n, mollaDito, true));

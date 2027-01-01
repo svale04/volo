@@ -129,7 +129,7 @@ function ordine() {
   void bar.offsetWidth; bar.style.transition = `transform ${resta}ms linear`; bar.style.transform = 'scaleX(0)';
   T.urg = setTimeout(() => { D.classList.add('urgente'); vibra([25, 60, 25]); }, Math.max(0, resta - 3000));
 }
-function adatta(p) { const box = p.parentNode; let s = 44; if (box.clientHeight > 260) s = 64; p.style.fontSize = s + 'px'; const vo = $('.voce', box), hh = () => p.scrollHeight > box.clientHeight - 14 - (vo ? vo.offsetHeight + 4 : 0) || p.scrollWidth > p.clientWidth + 1; while (s > 20 && hh()) { s -= 2; p.style.fontSize = s + 'px'; } }
+function adatta(p) { const box = p.parentNode; if (!box.__o && window.ResizeObserver) { box.__o = new ResizeObserver(() => { const q = $('p', box); if (q) adatta(q); }); box.__o.observe(box); } let s = 44; if (box.clientHeight > 260) s = 64; p.style.fontSize = s + 'px'; const vo = $('.voce', box), hh = () => p.scrollHeight > box.clientHeight - 16 - (vo ? vo.offsetHeight + 4 : 0) || p.scrollWidth > p.clientWidth + 1; while (s > 15 && hh()) { s -= 2; p.style.fontSize = s + 'px'; } }
 
 /* ---------- messaggio comune ---------- */
 let emK = '', em = null;
