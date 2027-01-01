@@ -9,7 +9,7 @@ const FOGLI = {
   m: { n: 7, r: 1, pieno: .90 }, h: { n: 2, r: 1, pieno: .93 },
 };
 const IMMAGINI = ['b-ambra', 'b-avorio', 'b-rosso', 'b-verde', 'l', 'm', 'h', 'spia', 'vite', 'maniglia', 'sugo',
-  'c-binario', 'c-tacca', 'targhetta', 'finestra-0', 'finestra-1', 'modulo-0', 'modulo-1', 'lamiera', 'display', 'riflesso', 'fondo', 'allarme', 'lastra-0', 'lastra-1', 'cloche'];
+  'c-binario', 'c-tacca', 'targhetta', 'finestra-0', 'finestra-1', 'modulo-0', 'modulo-1', 'lamiera', 'display', 'riflesso', 'fondo', 'allarme', 'lastra-0', 'lastra-1', 'cloche', 'orizzonte'];
 const TENUTA = 1000;            // ms per i comandi da tenere premuti
 const RITARDO_GIRO = 170;       // ms: la manopola toccata più volte manda solo la posizione finale
 const DET = [0, 1, 2, 3, 4];

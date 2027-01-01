@@ -1,5 +1,5 @@
 /* I comandi di bordo, divisi in cinque capitoli: uno per tratta, tutti dentro la stessa storia
-   (la famiglia vola al matrimonio di Rosetta, il comandante è svenuto per la parmigiana di zia Pina).
+   (la famiglia vola al matrimonio di Rosetta, il comandante è svenuto per la parmigiana di zia Anna).
    t: b bottone, l levetta, c cursore, m manopola, h da tenere premuto.
    k è la targhetta: compare sempre, identica, dentro l'ordine. */
 const b = (k, o) => ({ t: 'b', k, o });
@@ -39,7 +39,7 @@ const CAPITOLI = [
     h('Freno', 'Tieni il Freno a mano'),
     h('Passeggino', 'Tieni il Passeggino'),
   ],
-  /* 2. Il pranzo: zia Pina ha aperto la cucina di bordo */
+  /* 2. Il pranzo: zia Anna ha aperto la cucina di bordo */
   [
     b('Forno', 'Accendi il Forno'),
     b('Parmigiana', 'Allontana la Parmigiana'),
@@ -49,7 +49,7 @@ const CAPITOLI = [
     b('Bis', 'Porta il Bis allo zio'),
     b('Caffè', 'Servi il Caffè'),
     b('Cappa', 'Accendi la Cappa, fa fumo'),
-    b('Zia Pina', 'Ringrazia Zia Pina'),
+    b('Zia Anna', 'Ringrazia Zia Anna'),
     l('Mozzarella', 'Metti la Mozzarella su {s}', ['Bufala', 'Fiordilatte']),
     l('Acqua', "Metti l'Acqua su {s}", ['Liscia', 'Gassata']),
     l('Tovaglia', 'Metti la Tovaglia su {s}', ['Buona', 'Di plastica']),

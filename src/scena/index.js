@@ -12,6 +12,16 @@ import { Pista, Ostacolo } from './pista.js'
 import { NubiVolume } from './volume.js'
 import { Governo, LIVELLI } from './governo.js'
 
+// Curva da pellicola: contrasto pieno, tinte che non virano al giallo, ombre fredde e luci calde
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', /* glsl */`
+vec3 pellicola(vec3 x){ x *= 0.72; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+vec3 CustomToneMapping(vec3 color){
+  vec3 c = max(color * toneMappingExposure, 0.0); float m = max(c.r, max(c.g, max(c.b, 1e-4)));
+  vec3 o = mix(pellicola(c), c / m * pellicola(vec3(m)).x, 0.42); float l = dot(o, vec3(0.2126, 0.7152, 0.0722));
+  o = mix(vec3(l), o, 1.10); o *= mix(vec3(0.90, 0.985, 1.13), vec3(1.025, 1.0, 0.97), smoothstep(0.02, 0.55, l));
+  return clamp(o, 0.0, 1.0);
+}`)
+
 const lim = (x, a, b) => Math.min(b, Math.max(a, x))
 const ciclo = (x) => x - Math.floor(x)
 // quota dell'aereo sul terreno, da "sta cadendo" a "tutto bene", e quota delle nuvole
@@ -21,7 +31,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!(debug && debug.foto) })
   if (!gl) throw new Error('WebGL 2 non disponibile')
   const R = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true })
-  R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = debug && debug.toni ? THREE[debug.toni] : THREE.AgXToneMapping; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false
+  R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = debug && debug.toni ? THREE[debug.toni] : THREE.CustomToneMapping; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false
   R.setClearColor(0x8899aa)
   if (!(debug && debug.controlli)) R.debug.checkShaderErrors = false
   const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.5, 140000)

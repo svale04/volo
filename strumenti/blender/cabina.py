@@ -388,9 +388,9 @@ def parete(rossa):
     # lamiera della cabina a tutto schermo: pannelli rivettati, giunti, nervature
     scena(); lontana(); W, H = 13., 28.14
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -.3)); bpy.context.object.data.materials.append(buio())
-    v = mat('parete', (.36, .012, .008) if rossa else VERNICE, 0, .42, .5, 14, usura=.3, col2=(.4, .41, .41), sporco=.55, vernice=.2)
+    v = mat('parete', (.36, .012, .008) if rossa else VERNICE, 0, .42, .5, 14, usura=.45, col2=(.42, .43, .43), sporco=.5, vernice=.2)
     if rossa: strisce(v, H / 2 - 1.05)
-    tagli = [-H / 2, -H / 2 + 1.05, H / 2 - 1.05, H / 2] if rossa else [-H / 2, -8.2, 7.4, H / 2]
+    tagli = [-H / 2, -H / 2 + 1.05, H / 2 - 1.05, H / 2] if rossa else [-H / 2, H / 2]
     for a, b in zip(tagli, tagli[1:]):
         o = loft('p', rett(W - .1, b - a - .09, .16), [(0, -.3), (0, .0), (.03, .06), (.09, .09), (.2, .1)], v, (0, (a + b) / 2, 0))
         if b - a < 2: continue
@@ -401,7 +401,30 @@ def parete(rossa):
             for y in np.linspace(a + .42, b - .42, k + 1)[1:-1]: riv(x, y)
 def riv(x, y):
     loft('riv', cerchio(.13, 7), [(-.03, .08), (0, .11), (.02, .15), (.06, .18), (.10, .19)], mat('rivetto', (.2, .24, .27), .7, .4), (x, y, 0), ang=70)
+def orizzonte():
+    # orizzonte artificiale: l'aereo picchia e pende
+    scena(); ne = nero(); rot = math.radians(-17); piano()
+    loft('flangia', rett(5.4, 5.4, 1.3), smusso(.3, .12), ne)
+    for i, (x, y) in enumerate(((-1, -1), (-1, 1), (1, -1), (1, 1))): vite(x * 2.18, y * 2.18, .22, 25 * i + 10, .29)
+    loft('ghiera', cerchio(2.45, 48), [(0, .2), (0, .7), (.06, .82), (.2, .86), (.34, .8), (.42, .6), (.5, .3)], satin(), chiudi=False)
+    def mezzo(su, col, n):
+        t = [math.pi * i / 64 for i in range(65)]; h = -.0 if su else 0
+        R = 2.02; lim = .55
+        a0 = math.asin(lim / R); ang = [a0 + (math.pi - 2 * a0) * i / 64 for i in range(65)] if su else [math.pi - a0 + (math.pi + 2 * a0) * i / 64 for i in range(65)]
+        loft(n, lambda d: [((R - d) * math.cos(a), (R - d) * math.sin(a)) for a in ang], [(0, .2), (0, .32)], mat(n, col, 0, .4, sporco=.25), rot=(0, 0, rot))
+    mezzo(True, (.035, .17, .42), 'cielo'); mezzo(False, (.16, .07, .022), 'terra'); b = bianco()
+    def segno(w, h, x, y, z=.33, m=None, a=rot): 
+        loft('s', rett(w, h, .02, 3), [(0, z - .02), (0, z + .02)], m or b, (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), 0), (0, 0, a))
+    segno(3.86, .06, 0, .55)
+    for k, w in ((-1.9, 1.0), (-1.3, .5), (-.65, 1.0), (.0, .5), (1.05, .5), (1.5, .8)): segno(w, .045, 0, k + .0)
+    gia = mat('sagoma', (.85, .42, .01), 0, .4, emis=(1, .5, .02), forza=.3)
+    for s in (-1, 1): segno(.85, .13, s * 1.15, 0, .55, gia, 0); segno(.13, .3, s * .78, -.1, .55, gia, 0)
+    segno(.17, .17, 0, 0, .55, gia, 0)
+    for k in range(-4, 5):
+        a = math.radians(k * 15); segno(.07 if k else .12, .2 if k % 2 else .28, 0, 1.84, .34, None, a)
+    g = mat('cristallo', (1, 1, 1), 0, .03); g.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = 1; g.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.12
 def fai_grandi():
+    if vuoi('orizzonte'): orizzonte(); ripresa('orizzonte', 6.4, 6.4, 300)
     if vuoi('modulo-0'): modulo(6.5, 6.); ripresa('modulo-0', 6.5, 6., 400)
     if vuoi('modulo-1'): modulo(13., 5.2); ripresa('modulo-1', 13., 5.2, 780)
     if vuoi('fondo'): parete(False); ripresa('fondo', 13., 28.14, 480)

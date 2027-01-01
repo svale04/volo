@@ -1,6 +1,6 @@
 # Volo Svale 104
 
-La famiglia vola da Brindisi a Milano per il matrimonio della cugina Rosetta. Il comandante Svale ha assaggiato la parmigiana di zia Pina ed è svenuto. La TV è l'aereo, i telefoni sono la cabina. Da 3 a 10 persone che urlano, 10 minuti.
+La famiglia vola da Brindisi a Milano per il matrimonio della cugina Rosetta. Il comandante Svale ha assaggiato la parmigiana di zia Anna ed è svenuto. La TV è l'aereo, i telefoni sono la cabina. Da 3 a 10 persone che urlano, 10 minuti.
 
 1. Apri il sito sulla TV (o su un computer collegato).
 2. Ognuno inquadra il QR col telefono.

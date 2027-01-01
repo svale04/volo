@@ -8,7 +8,7 @@ export const TRATTE = [
   { nome: 'pomeriggio', sole: [36, -66], forza: 20, torbido: 2.2, esposizione: 0.20,
     terra: 'campi', tessera: 11000, rilievo: 420, livelloMare: -1, mare: [0.02, 0.05, 0.05],
     neb: [2.6e-5, 3.2e-5, 4.2e-5], cirri: 0.3, nubi: { n: 1, coperta: 0.55, tinta: 1 }, mareNubi: 0 },
-  { nome: 'tramonto', sole: [2.6, -24], forza: 20, torbido: 1.6, esposizione: 0.74,
+  { nome: 'tramonto', sole: [3.2, -27], forza: 20, torbido: 1.5, esposizione: 0.62, tinte: [[1.25, 0.86, 0.62], [1.02, 0.86, 1.02], [0.72, 0.92, 1.30]],
     terra: 'alpi', tessera: 19000, rilievo: 3300, livelloMare: -1, mare: [0.01, 0.03, 0.05],
     neb: [1.7e-5, 2.1e-5, 2.7e-5], cirri: 0.9, nubi: { n: 0.55, coperta: 0.4, tinta: 1 }, mareNubi: 1 },
   { nome: 'temporale', sole: [34, -104], forza: 0.55, torbido: 3.0, esposizione: 2.3, notte: 1,

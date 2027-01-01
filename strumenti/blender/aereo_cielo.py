@@ -47,11 +47,11 @@ def salva(a, nome, q):
 def sfere(tipo, r):
     """Cavolfiore: bolle grandi, e sulle bolle altre bolle più piccole."""
     L = []
-    if tipo == 0: base = [(r.uniform(-.55, .55), r.uniform(-.3, .3), r.uniform(.17, .30)) for _ in range(15)]
-    elif tipo == 1: base = [(r.uniform(-.34, .34), r.uniform(-.25, .25), r.uniform(.20, .34)) for _ in range(13)]
-    elif tipo == 2: base = [(r.uniform(-.74, .74), r.uniform(-.2, .2), r.uniform(.08, .17)) for _ in range(26)]
-    else: base = [(r.uniform(-.45, .45), r.uniform(-.4, .4), r.uniform(.14, .26)) for _ in range(12)]
-    alto = {0: .55, 1: 1.0, 2: .22, 3: .75}[tipo]
+    if tipo == 0: base = [(r.uniform(-.60, .60), r.uniform(-.3, .3), r.uniform(.12, .25)) for _ in range(26)]
+    elif tipo == 1: base = [(r.normal() * .27, r.uniform(-.25, .25), r.uniform(.12, .26)) for _ in range(30)]
+    elif tipo == 2: base = [(r.uniform(-.72, .72), r.uniform(-.2, .2), r.uniform(.06, .15)) for _ in range(34)]
+    else: base = [(r.uniform(-.5, .5), r.uniform(-.4, .4), r.uniform(.10, .24)) for _ in range(18)]
+    alto = {0: .52, 1: .92, 2: .18, 3: .6}[tipo]
     for x, z, R in base:
         quota = max(0, 1 - (abs(x) / .8) ** 1.6) * alto
         L.append((x, r.uniform(0.0, max(.02, quota)) + R * .35, z, R * (1 if tipo != 1 else r.uniform(.7, 1))))
@@ -77,20 +77,21 @@ def nuvola(tipo, nx=448, ny=448, nz=288):
         q = np.sqrt((X[ix][None, :, None] - x) ** 2 + (Y[iy][:, None, None] - y) ** 2 + (Z[iz][None, None, :] - z) ** 2) - R
         d[iy, ix, iz] = np.minimum(d[iy, ix, iz], q)
     F = (ny, nx, nz)
-    n1 = fbm(F, (6, 6, 4), 3, 70 + tipo, .55, True); n2 = fbm(F, (40, 40, 26), 2, 90 + tipo, .55)
-    sf = 1. if tipo != 3 else 2.2
-    d -= (n1 * .055 + n2 * .020) * sf
-    bordo = .030 if tipo != 3 else .16
+    n1 = fbm(F, (5, 5, 3), 2, 70 + tipo, .5); n2 = fbm(F, (44, 44, 28), 2, 90 + tipo, .6); n3 = fbm(F, (14, 14, 9), 3, 110 + tipo, .58, True)
+    sf = 1. if tipo != 3 else 1.9
+    d -= (n1 * .11 + (n3 - .35) * .075 + n2 * .034) * sf
+    # orlo sfrangiato: in certe zone la nuvola si scioglie, in altre è soda
+    bordo = np.clip(.055 + .11 * (n1 + .15), .03, .16) if tipo != 3 else .22
     dens = np.clip(-d / bordo, 0, 1); dens = dens * dens * (3 - 2 * dens)
     yy = Y[:, None, None]
-    fondo = np.clip((yy + .02 + .05 * n1) / .13, 0, 1)                # base piatta e sfumata
+    fondo = np.clip((yy + .03 + .12 * n1 + .04 * n2) / .17, 0, 1)                # base piatta e sfumata
     if tipo == 3: fondo = 1
     dens *= fondo * (.75 + .25 * n2)
     # margine: niente bordi tagliati
     for A, ax in ((X, 1),):
         dens *= np.clip((1 - np.abs(A)) / .08, 0, 1).reshape(1, -1, 1)
     dens = np.clip(dens, 0, 1); dens[:6] = 0; dens[-6:] = 0
-    k = {0: 26, 1: 26, 2: 22, 3: 7}[tipo]; passo = 2 / nx
+    k = {0: 21, 1: 21, 2: 17, 3: 6}[tipo]; passo = 2 / nx
     def luce(asse, verso):
         a = np.flip(dens, asse) if verso else dens
         tau = (np.cumsum(a, asse) - a * .5) * k * passo

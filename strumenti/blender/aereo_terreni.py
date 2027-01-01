@@ -104,9 +104,10 @@ def costa():
     scogli = liscio(.03, .0, e) * liscio(.22, .4, sl); c = misto(c, rgb('b3a890') * .9, scogli * .8)
     # paesi: puntini chiari di tetti e muri vicino alla riva
     r = np.random.default_rng(3); dens = liscio(.25, .6, fbm((N, N), (7, 7), 2, 900) + liscio(.07, .01, e) * .55) * liscio(.005, .012, e) * liscio(.5, .25, sl) * liscio(.17, .08, e)
-    casa = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2))) < dens * .55
-    tinta = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2)))
-    muri = np.where((tinta < .45)[..., None], rgb('b06a48'), np.where((tinta < .8)[..., None], rgb('d9cbb0'), rgb('efe9dc'))); c = np.where(casa[..., None], muri, c)
+    # tetti: coppi spenti, calce, intonaci; isolati orientati con strade chiare e giardini
+    casa = (r.random((N, N)) < dens * .46); tinta = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2))) * .6 + r.random((N, N)) * .4
+    grana = (.72 + .5 * r.random((N, N)))[..., None]; muri = np.where((tinta < .45)[..., None], rgb('8c6a55'), np.where((tinta < .62)[..., None], rgb('a89a84'), np.where((tinta < .8)[..., None], rgb('cfc8b9'), rgb('7c7468')))) * grana
+    c = misto(c, rgb('8d8672') * .9, dens * .5); c = np.where(casa[..., None], muri, c)
     ao = np.clip(1 + (h - sfoca(h, 10)) * 7, .5, 1.12); c *= ao[..., None]
     fond = liscio(.2, .06, h); mare = e < 0; c = np.where(mare[..., None], rgb('c9b98f') * (1 - fond * .9)[..., None] * (1 + n1 * .5)[..., None] * .8, c)
     scrivi('costa', c, h, 1150, 15000)
@@ -161,7 +162,7 @@ def campi():
     r = np.random.default_rng(8); paese = liscio(.30, .55, fbm((N, N), (6, 6), 3, 640, .5) + liscio(30, 0, strada) * .16) * (1 - riva)
     fattoria = (fbm((N, N), (60, 60), 1, 660) > .62) * .3
     casa = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2))) < (paese * .55 + fattoria) * (1 - bosco); t = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2)))
-    c = np.where((casa & (acqua < .1))[..., None], np.where((t < .6)[..., None], rgb('a8603f'), rgb('d8cdb8')), c)
+    c = np.where((casa & (acqua < .1))[..., None], np.where((t < .6)[..., None], rgb('8f6550'), rgb('bfb6a3')), c)
     c *= np.clip(1 + (h - sfoca(h, 20)) * 5, .7, 1.1)[..., None]
     scrivi('campi', c, h, 420, 11000)
 

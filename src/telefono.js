@@ -83,7 +83,7 @@ function suMio(o) {
     if (tipo === 'sugo' || tipo === 'buio') { pan.gag(tipo, ms); vibra(tipo === 'buio' ? [80, 40, 80] : 60); if (tipo === 'sugo') suona('splash'); else suona('tuono'); }
     if (tipo === 'etichette') { pan.etichette(par); clearTimeout(chiaro); chiaro = setTimeout(() => pan.etichette(null), ms); }
     if (tipo === 'scambio') avviso(`Comandi scambiati con ${esc(par)}`, ms);
-    if (tipo === 'eredita') avviso(`${esc(par)} si è buttato: i suoi comandi ora sono tuoi`, ms);
+    if (tipo === 'eredita') avviso(`${esc(par)} si lancia: i suoi comandi ora sono tuoi`, ms);
   } else if (!o.gag && prima && prima.gag) { pan.gag(null); pan.etichette(null); clearTimeout(chiaro); }
   ordine();
 }
@@ -182,7 +182,7 @@ function mostra() {
   if (m.st === 'w') return foglio('dopo', '<h2>Il volo è già partito</h2><p>Sali a bordo al prossimo scalo.</p>');
   foglio('', '');
 }
-const salto = m => `<h2>Ti sei lanciato</h2><p>In tasca hai <b>${m.bk.toLocaleString('it-IT')} €</b>. Se gli altri atterrano, loro triplicano.</p><button class="tasto forte pern">Fai una pernacchia</button>`;
+const salto = m => `<h2>Sei col paracadute</h2><p>In tasca hai <b>${m.bk.toLocaleString('it-IT')} €</b>. Se gli altri atterrano, loro triplicano.</p><button class="tasto forte pern">Fai una pernacchia</button>`;
 const pernacchia = f => { const b = $('.pern', f); if (b) b.onclick = () => { T.ju++; suona('pernacchia'); manda(); b.disabled = true; setTimeout(() => { b.disabled = false; }, 4000); }; };
 function sotto(vola) {
   const A = T.all, m = T.mio; $('.spie').hidden = !(vola && A.md === 'sabotatore');
