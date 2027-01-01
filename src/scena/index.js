@@ -180,7 +180,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   const governo = new Governo({ scegli: qualita, async cambia(nome) { if (nome !== 'basso') { await arricchisci(nome); if (nome === 'alto') await volume.prepara(mag) } if (!vivo) return; configura(nome); try { await compila() } catch (e) { /* si compila al volo */ } onLivello(nome) }, scala(s) { scala = s; ridimensiona() }, inVolo: () => S.fase === 'volo' || S.fase === 'atterraggio', troppo() { onLivello('lento') } })
 
   function ridimensiona() {
-    const w = canvas.clientWidth || canvas.width || 1280, h = canvas.clientHeight || canvas.height || 720, Q = LIVELLI[livello]
+    const w = canvas.clientWidth || canvas.width || 1280, h = canvas.clientHeight || canvas.height || 720, Q = debug && debug.cine ? { righe: 1440 } : LIVELLI[livello]
     const dpr = Math.min(window.devicePixelRatio || 1, 2), k = Math.min(dpr, Q.righe / h, Q.righe * 16 / 9 / w * 1.1) * scala
     const W = Math.max(64, Math.round(w * k)), H = Math.max(36, Math.round(h * k))
     if (W === larghezza && H === altezza) return

@@ -17,8 +17,8 @@ export class Scia {
           float w = 0.55 + 7.5 * (1.0 - exp(-z / 260.0)); vec3 v = normalize(p - cameraPosition), s = normalize(cross(vec3(0.0, 0.0, 1.0), v));
           vS = vec2(z, position.y); vLato = position.x; vP = p + s * position.y * w; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
       fragmentShader: GLSL_CIELO + /* glsl */`uniform float uTempo, uForza; uniform sampler2D uRumori; varying vec3 vP; varying vec2 vS; varying float vLato;
-        void main(){ float z = vS.x - uTempo * 90.0, r = texture2D(uRumori, vec2(z / 95.0, vS.y * 0.11 + vLato * 0.3)).b, r2 = texture2D(uRumori, vec2(z / 31.0, vS.y * 0.23 - vLato * 0.2)).b;
-          float e = abs(vS.y) + (r - 0.5) * 0.75 + (r2 - 0.5) * 0.35, a = smoothstep(0.95, 0.15, e) * smoothstep(0.0, 26.0, vS.x) * smoothstep(${LUNGA}.0, 500.0, vS.x) * 0.62 * uForza;
+        void main(){ float z = vS.x - uTempo * 90.0, r = texture2D(uRumori, vec2(z / 62.0, vS.y * 0.30 + vLato * 0.3)).b, r2 = texture2D(uRumori, vec2(z / 17.0, vS.y * 0.62 - vLato * 0.2)).b;
+          float bordo = smoothstep(1.0, 0.55, abs(vS.y)), e = abs(vS.y) * 1.25 + ((r - 0.5) * 0.9 + (r2 - 0.5) * 0.6) * (0.35 + abs(vS.y)), a = exp(-e * e * 3.2) * bordo * (0.62 + 0.76 * r2) * smoothstep(0.0, 26.0, vS.x) * smoothstep(${LUNGA}.0, 500.0, vS.x) * mix(0.50, 0.20, smoothstep(30.0, 420.0, vS.x)) * uForza;
           vec3 D = vP - cameraPosition; float d = length(D); D /= d; a *= smoothstep(3.0, 14.0, d); if (a < 0.004) discard;
           float cs = max(dot(D, uSole), 0.0); vec3 c = uColSole * (0.16 + 0.9 * pow(cs, 8.0)) * (0.72 + 0.28 * (1.0 - abs(vS.y))) + uAmb * 0.85;
           gl_FragColor = vec4(conAria(c, D, d), a);

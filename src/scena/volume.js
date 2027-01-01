@@ -91,7 +91,7 @@ export class NubiVolume {
   attiva(si) { this.attivo = si; this.quadro.visible = si && this.pronto; if (!si && this.rt) { this.rt.forEach(r => r.dispose()); this.rt = null } else if (si && this.pronto) this.misura(this.W || 1280, this.H || 720) }
   misura(W, H) {
     this.W = W; this.H = H; if (!this.attivo || !this.pronto) return
-    const w = Math.max(32, Math.round(W / (this.cine ? 1.15 : 2.1))), h = Math.max(18, Math.round(H / (this.cine ? 1.15 : 2.1)))
+    const w = Math.max(32, Math.round(W / (this.cine ? 1.45 : 2.1))), h = Math.max(18, Math.round(H / (this.cine ? 1.45 : 2.1)))
     if (this.rt) this.rt.forEach(r => r.setSize(w, h)); else this.rt = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }))
     this.uq.uPx.value.set(1 / w, 1 / h); this.fresco = true
   }

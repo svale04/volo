@@ -67,7 +67,7 @@ export class Lente {
         vec3 b = texture2D(uB, vU).rgb, lar = texture2D(uL, vU).rgb;
         c += b * uBagliore + lar * vec3(1.0, 0.62, 0.38) * uBagliore * 0.35;
         // riflessi interni delle lenti: la luce forte torna, debole, dal lato opposto
-        vec2 f = 0.5 - r; vec3 g = texture2D(uL, 0.5 + (f - 0.5) * 0.62).rgb * vec3(0.5, 0.9, 0.75) + texture2D(uL, 0.5 + (f - 0.5) * 1.55).rgb * vec3(0.9, 0.55, 0.35); c += g * 0.018 * smoothstep(0.75, 0.1, length(r));
+        vec2 f = 0.5 - r; vec3 g = texture2D(uL, 0.5 + (f - 0.5) * 0.62).rgb * vec3(0.5, 0.9, 0.75) + texture2D(uL, 0.5 + (f - 0.5) * 1.55).rgb * vec3(0.9, 0.55, 0.35); c += g * 0.006 * smoothstep(0.75, 0.1, length(r));
         c *= 1.0 / pow(1.0 + r2 * 0.17, 2.0);                               // caduta di luce naturale (coseno alla quarta)
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
