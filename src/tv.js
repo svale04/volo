@@ -151,15 +151,13 @@ function intro() {
   $('.conta').textContent = `Si parte tra ${tempo(DUR.intro - S.ft)}. Invio per partire subito.`;
 }
 function hud() {
-  if (cambiaVista('hud')) tv.innerHTML = `<section id="hud"><div class="velo"></div><div class="quota"><div class="nastro"><div class="pieno"></div><div class="tacche"></div></div><div class="indice"><div class="num"></div></div></div>
-      <div class="radio"></div><div class="assenti"></div><div class="corridoio" hidden><b></b><div class="pista"><div class="buona"></div><div class="noi"></div></div></div><div class="rotta"><b></b><span></span><div class="linea"></div></div><div class="sopra"></div></section>`;
+  if (cambiaVista('hud')) tv.innerHTML = `<section id="hud"><div class="velo"></div><div class="quota"><div class="ombra"><i></i></div><i class="ago"></i><i class="vetro"></i><div class="num"></div></div>
+      <div class="radio"></div><div class="assenti"></div><div class="corridoio" hidden><b></b><div class="pista"><div class="buona"></div><div class="noi"></div></div></div><div class="rotta"><b></b><span></span><div class="linea"><i></i><u></u></div></div><div class="sopra"></div></section>`;
   const k = S.quota / 100, Q = $('.quota'); Q.className = 'quota ' + (k > 0.5 ? '' : k > 0.25 ? 'media' : 'bassa');
-  $('.pieno').style.transform = `scaleY(${k.toFixed(3)})`; const ind = $('.indice'); ind.style.transform = `translateY(${(-k * (Q.clientHeight - 4 * parseFloat(document.documentElement.style.fontSize))).toFixed(0)}px)`;
   const nT = S.allen ? 2 : 5, atterra = S.fase === 'atterraggio';
   /* in decollo e in atterraggio il numero parte da terra o ci torna, come l'aereo */
-  const terra = atterra ? 1 - Math.min(1, S.ft / (DUR.pista + DUR.atterraggio)) : Math.min(1, Math.max(0, (S.ft - 3000) / 9000)), m = Math.round(S.quota * 1.1 * terra) * 100; metti($('.num'), `${m.toLocaleString('it-IT')}<small>m</small>`);
-  if (metti($('.linea'), Array.from({ length: nT }, () => '<i><u></u></i>').join(''))) { /* ricreata */ }
-  document.querySelectorAll('.linea u').forEach((u, i) => { u.style.transform = `scaleX(${i < S.tratta || atterra ? 1 : i === S.tratta ? Math.min(1, S.ft / M.durTratta()).toFixed(3) : 0})`; });
+  const terra = atterra ? 1 - Math.min(1, S.ft / (DUR.pista + DUR.atterraggio)) : Math.min(1, Math.max(0, (S.ft - 3000) / 9000)), m = Math.round(S.quota * 1.1 * terra) * 100; const giro = `rotate(${(-135 + 270 * Math.min(1, k * terra)).toFixed(1)}deg)`; $('.ago').style.transform = $('.ombra i').style.transform = giro; metti($('.num'), `${m.toLocaleString('it-IT')}<small>m</small>`);
+  const fatta = atterra ? 1 : (S.tratta + Math.min(1, S.ft / M.durTratta())) / nT; $('.linea i').style.transform = `scaleX(${fatta.toFixed(4)})`; $('.linea u').style.transform = `translateX(${(fatta * 100).toFixed(2)}%)`;
   metti($('.rotta b'), atterra ? 'Atterraggio' : S.allen ? `Prova ${S.tratta + 1} di 2` : `${S.tratta + 1} di 5. ${TRATTA[S.tratta].nome}`);
   const su = M.aBordo().length; metti($('.rotta span'), S.pausa ? 'In attesa dei telefoni' : S.modo === 'insieme' ? '' : `A bordo: ${su}`);
   metti($('.assenti'), M.tutti().filter(p => !p.on && p.st !== 's').map(p => `<div>${di(p)} non risponde</div>`).join(''));

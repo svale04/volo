@@ -37,11 +37,11 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 #lobby .azioni{display:flex;margin-top:2.2rem;align-items:center}
 #lobby .azioni>*{margin-right:1.4rem}
 #lobby .nota{font-size:2.1rem;color:var(--nebbia);line-height:1.3;max-width:40rem}
-.carta{position:absolute;right:0;top:0;width:37rem;background:#f4f1e8;color:#15202a;border-radius:1rem;padding:1.6rem;box-shadow:0 1.4rem 4rem rgba(0,0,0,.45)}
-.carta .qr{width:33.8rem;height:33.8rem;background:#fff}
+.carta{position:absolute;right:-.6rem;top:-1rem;width:43rem;height:57.33rem;background:url(../assets/cabina/tv-carta.webp) 0 0/100% 100%;color:#15202a;text-align:center}
+.carta .qr{position:absolute;left:50%;top:9.1rem;width:29.2rem;height:29.2rem;margin-left:-14.6rem;background:#fff}
 .carta .qr svg{display:block;width:100%;height:100%}
-.carta b{display:block;font-size:2.7rem;margin-top:1.3rem;line-height:1.15}
-.carta span{display:block;font-size:2.05rem;line-height:1.3;margin-top:.5rem;color:#44525c}
+.carta b{position:absolute;left:3rem;right:3rem;top:42.2rem;font-size:2.75rem;line-height:1.15}
+.carta span{position:absolute;left:3rem;right:3rem;top:46.6rem;font-size:2.15rem;line-height:1.3;color:#3a4650}
 .rete{position:absolute;right:0;bottom:0;font-size:1.9rem;color:var(--osso);background:rgba(11,18,24,.8);padding:.7rem 1.2rem;border-radius:.5rem}
 .rete i{display:inline-block;width:1.2rem;height:1.2rem;border-radius:50%;background:var(--rosso);margin-right:.8rem}
 .rete.ok i{background:var(--verde)}
@@ -54,21 +54,22 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 
 /* ---- in volo ---- */
 #hud .velo{background:linear-gradient(0deg,rgba(6,10,14,.72) 0,rgba(6,10,14,0) 20%,rgba(6,10,14,0) 84%,rgba(6,10,14,.45) 100%)}
-.quota{position:absolute;left:0;top:0;bottom:12rem;width:21rem}
-.quota .nastro{position:absolute;left:0;top:0;bottom:0;width:6.4rem;background:rgba(11,18,24,.85);border:.2rem solid var(--riga);border-radius:.5rem;overflow:hidden}
-.quota .pieno{position:absolute;left:0;right:0;bottom:0;top:0;background:var(--verde);transform-origin:50% 100%;transition:transform .5s ease-out}
-.quota .tacche{position:absolute;left:0;right:0;top:0;bottom:0;background:repeating-linear-gradient(0deg,rgba(6,10,14,.75) 0,rgba(6,10,14,.75) .22rem,transparent .22rem,transparent 10%)}
-.quota .indice{position:absolute;left:7rem;bottom:0;height:0;transition:transform .5s ease-out}
-.quota .num{position:absolute;left:0;bottom:-3.6rem;background:rgba(11,18,24,.92);border:.2rem solid var(--riga);border-radius:.5rem;padding:.6rem 1.2rem;font:700 4.4rem/1 "B612 Mono",monospace;white-space:nowrap}
+.quota{position:absolute;left:-.6rem;top:-.8rem;width:27rem;height:27rem;background:url(../assets/cabina/tv-quota.webp) 0 0/100% 100%}
+.quota i{position:absolute;left:0;top:0;width:100%;height:100%;background-size:100% 100%}
+.quota .ago{background-image:url(../assets/cabina/tv-lancetta.webp)}.quota .vetro{background-image:url(../assets/cabina/tv-vetro.webp)}
+.quota .ombra{position:absolute;left:.23rem;top:.31rem;width:100%;height:100%}.quota .ombra i{background-image:url(../assets/cabina/tv-lancetta-ombra.webp)}
+.quota .ago,.quota .ombra i{transition:transform .9s cubic-bezier(.3,1.25,.5,1);will-change:transform}
+.quota .num{position:absolute;left:50%;top:27rem;width:16rem;margin-left:-8rem;text-align:center;border-radius:.5rem;padding:.6rem 0;font:700 3.6rem/1 "B612 Mono",monospace;white-space:nowrap}
 .quota .num small{font-size:2rem;margin-left:.5rem;color:var(--nebbia)}
-.quota.media .pieno{background:var(--ambra)}.quota.bassa .pieno{background:var(--rosso)}.quota.bassa .num{border-color:var(--rosso);color:#ffb3aa}
+.quota.media .num{color:var(--ambra)}.quota.bassa .num{color:#ff9d8f;animation:lampeggia 1s steps(2,jump-none) infinite}
+@keyframes lampeggia{50%{opacity:.55}}
 .rotta{position:absolute;left:0;right:0;bottom:0;height:8rem}
-.rotta .linea{position:absolute;left:0;right:0;bottom:.4rem;display:flex}
-.rotta .linea i{flex:1;height:1.1rem;background:rgba(170,182,189,.35);margin-right:.7rem;border-radius:.3rem;overflow:hidden;position:relative}
-.rotta .linea i:last-child{margin-right:0}
-.rotta .linea u{position:absolute;left:0;top:0;bottom:0;right:0;background:var(--osso);transform-origin:0 50%;transform:scaleX(0)}
-.rotta b{position:absolute;left:0;bottom:2.4rem;font-size:3rem;text-shadow:0 .2rem .8rem #000}
-.rotta span{position:absolute;right:0;bottom:2.4rem;font-size:2.5rem;text-shadow:0 .2rem .8rem #000}
+.rotta .linea{position:absolute;left:50%;bottom:-1.4rem;width:86rem;height:9.43rem;margin-left:-43rem;background:url(../assets/cabina/tv-rotta.webp) 0 0/100% 100%}
+.rotta .linea i,.rotta .linea u{position:absolute;left:3.06%;right:2.66%;top:25.7%;bottom:26.5%}
+.rotta .linea i{background:linear-gradient(180deg,#ffd98a,#f0a01c 55%,#a8660a);opacity:.8;transform-origin:0 50%;mix-blend-mode:screen}
+.rotta .linea u:after{content:"";position:absolute;left:-4.6rem;top:50%;width:9.2rem;height:9.2rem;margin-top:-4.6rem;background:url(../assets/cabina/tv-rotta-aereo.webp) 0 0/100% 100%}
+.rotta b{position:absolute;left:0;bottom:1rem;font-size:3rem;text-shadow:0 .2rem .8rem #000}
+.rotta span{position:absolute;right:0;bottom:1rem;font-size:2.5rem;text-shadow:0 .2rem .8rem #000}
 .radio{position:absolute;left:26rem;right:26rem;top:0;text-align:center}
 .radio p{display:inline-block;background:rgba(11,18,24,.92);border:.2rem solid var(--riga);border-radius:.5rem;font-size:3.1rem;line-height:1.25;padding:1rem 2rem;animation:arriva .25s ease-out both;max-width:100%}
 .radio p.male{border-color:var(--rosso)}.radio p.male b{color:#ff8d80}.radio p.bene b{color:var(--verde)}
@@ -146,7 +147,10 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 .fps{position:absolute;right:0;bottom:9rem;font:700 1.9rem/1.3 "B612 Mono",monospace;background:rgba(0,0,0,.7);padding:.5rem .9rem}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 
-/* ---- lamiera: la stessa dei telefoni, scurita, con luce dall'alto a sinistra ---- */
-.btn,.modo,.posto,.passi div,.novita,.urna,.scheda,.radio p,.quota .num,.assenti div{background:linear-gradient(160deg,rgba(28,40,50,.86),rgba(10,16,22,.93)),url(../assets/cabina/lamiera.webp) 50%/60rem;box-shadow:inset .14rem .14rem 0 rgba(255,255,255,.16),inset -.14rem -.14rem 0 rgba(0,0,0,.5),0 .8rem 2.2rem rgba(0,0,0,.45)}
-.modo.su,.voce .btn.su{background:linear-gradient(160deg,rgba(92,66,14,.84),rgba(38,27,6,.93)),url(../assets/cabina/lamiera.webp) 50%/60rem}
-.btn.forte{background:linear-gradient(165deg,#ffc95c,#f0a01c 55%,#c97f0c);box-shadow:inset .16rem .16rem 0 rgba(255,255,255,.55),inset -.16rem -.16rem 0 rgba(90,50,0,.5),0 .8rem 2.2rem rgba(0,0,0,.45)}
+/* ---- pezzi veri, renderizzati: piastre con le viti, piastra accesa ---- */
+.modo,.passi div,.urna,.scheda,.novita,.cassetto>.scheda{background:none;border:0 solid transparent;border-image:url(../assets/cabina/tv-piastra.webp) 70 fill/4.4rem stretch;text-shadow:0 .15rem .3rem rgba(0,0,0,.7)}
+#lobby .sx{width:86rem}.modo{padding:3.4rem 3rem;min-height:19rem}.modo b{font-size:2.4rem;white-space:nowrap}.passi div{padding:3.6rem 3.4rem}.novita{padding:3rem 4.6rem}.urna{padding:2.6rem 3.2rem}.cassetto>.scheda{padding:4.4rem 5rem}
+.modo.su,.btn.forte{background:none;border:0 solid transparent;border-image:url(../assets/cabina/tv-piastra-su.webp) 60 fill/2.6rem stretch;color:#1a0d00;text-shadow:none}
+.modo.su span{color:#3a2000}.btn.forte{padding:1.9rem 3.4rem}
+.btn,.posto,.radio p,.quota .num,.assenti div{background:linear-gradient(160deg,#2b2f32,#121416);box-shadow:inset .14rem .14rem 0 rgba(255,255,255,.14),inset -.14rem -.14rem 0 rgba(0,0,0,.6),0 .8rem 2.2rem rgba(0,0,0,.45)}
+.btn.forte{background:none;box-shadow:none}.voce .btn.su{background:linear-gradient(165deg,#ffca7a,#f0a045);border-color:#3a2000;color:#1a0d00}
