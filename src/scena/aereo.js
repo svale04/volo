@@ -86,7 +86,7 @@ export class Aereo {
             #ifdef USE_CLEARCOAT
               material.clearcoat *= (1.0 - metalnessFactor) * (1.0 - smoothstep(0.30, 0.62, roughnessFactor)) * smoothstep(0.35, 0.8, vOmbra);   // niente lucido su metallo nudo, sporco e fuliggine
             #endif`)
-          .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vOmbra; reflectedLight.indirectSpecular *= vOmbra * vOmbra; reflectedLight.directDiffuse *= 0.35 + 0.65 * vOmbra; reflectedLight.directSpecular *= mix(0.4, 1.0, metalnessFactor); reflectedLight.indirectSpecular *= mix(0.75, 1.0, metalnessFactor);
+          .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vOmbra; reflectedLight.indirectSpecular *= vOmbra * vOmbra; reflectedLight.directDiffuse *= 0.35 + 0.65 * vOmbra; reflectedLight.directSpecular *= mix(0.8, 1.0, metalnessFactor);
             reflectedLight.indirectDiffuse += diffuseColor.rgb * uLampo * 0.5 * vOmbra;
             reflectedLight.indirectDiffuse += diffuseColor.rgb * uNotteA * vec3(1.0, 0.93, 0.80) * (smoothstep(2.0, 7.0, vLoc.y) * smoothstep(10.0, 17.0, vLoc.z) * 0.55 + 0.16 * smoothstep(3.0, 0.0, abs(vLoc.z + 1.0) - 4.0) * smoothstep(3.5, 1.9, abs(vLoc.x)));`)
       }
@@ -118,7 +118,7 @@ export class Aereo {
             vec2 c = (vec2(mod(posto, 5.0), floor(posto / 5.0)) + clamp(e, 0.02, 0.98)) * vec2(0.2, 0.5);
             vec4 f = texture2D(uEmoji, c); vec3 fc = pow(f.rgb / max(f.a, 0.001), vec3(2.2));
             float m = step(0.02, e.x) * step(e.x, 0.98) * step(0.02, e.y) * step(e.y, 0.98);
-            dentro = mix(dentro, fc * (uAcceso * 1.15 + uAmb * 0.15), f.a * m);
+            dentro = mix(dentro, fc * (uAcceso * 2.2 + uAmb * 0.25), f.a * m);
           } else if (q.y < tenda * 1.5 - 0.75) dentro = vec3(0.55, 0.53, 0.48) * (uAmb * 0.8 + uColSole * 0.12 + uAcceso * 0.05);
           float bordo = smoothstep(0.0, 0.10, q.x) * smoothstep(1.0, 0.90, q.x) * smoothstep(0.0, 0.08, q.y) * smoothstep(1.0, 0.92, q.y); dentro *= 0.35 + 0.65 * bordo;
           float F = 0.045 + 0.95 * pow(1.0 - max(-dot(N, V), 0.0), 5.0); vec3 R = reflect(V, N);
@@ -266,14 +266,15 @@ export class Aereo {
     const g = new THREE.RingGeometry(r * 0.30, r, 48, 1); g.rotateY(Math.PI)
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: /* glsl */`uniform float uGiri, uTempo; uniform vec3 uAmb; varying vec2 vQ; void main(){
-        float a = atan(vQ.y, vQ.x), q = length(vQ) / ${r.toFixed(3)}; float s = 0.5 + 0.5 * sin(a * 2.0 + q * 2.6 - uTempo * 7.0) * 0.5 + 0.12 * sin(a * 22.0 + q * 5.0 + uTempo * 3.0);
-        vec3 c = uAmb * mix(0.055, 0.22, s) * mix(0.55, 1.15, q); gl_FragColor = vec4(c, smoothstep(0.12, 0.8, uGiri) * 0.82);
+        // pale di titanio a regime: sfocate dal giro restano due ventagli di luce fermi e un'ombra delle singole pale
+        float a = atan(vQ.y, vQ.x), q = length(vQ) / ${r.toFixed(3)}; float s = pow(abs(cos(a - 1.15 + q * 0.35)), 7.0) + 0.45 * pow(abs(cos(a + 0.55 + q * 0.5)), 14.0), pale = 0.5 + 0.5 * sin(a * 24.0 + q * q * 9.0 + uTempo * 5.0);
+        vec3 c = uAmb * (0.045 + 0.30 * s * mix(0.5, 1.0, q)) * (0.86 + 0.14 * pale) * mix(0.45, 1.0, smoothstep(0.30, 0.55, q)) * mix(1.0, 0.55, smoothstep(0.93, 1.0, q)); gl_FragColor = vec4(c, smoothstep(0.12, 0.8, uGiri) * 0.97);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }))
     m.u = u; m.position.set(e[0], e[1], e[2] + b.min.z - 0.03); m.renderOrder = 6; this.dischi.push(m); this.gruppo.add(m)
   }
-  lucido(si) { const m = this.materiali.fus; m.clearcoat = si ? 0.75 : 0; m.needsUpdate = true }
+  lucido(si) { const m = this.materiali.fus; m.clearcoat = si ? 1 : 0; m.needsUpdate = true }
   aggiorna(dt, S) {
     for (let i = 0; i < 2; i++) {
       const mira = i === 0 && !S.motore ? 0.06 : S.rpm

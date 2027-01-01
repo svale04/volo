@@ -35,13 +35,14 @@ vec3 suoloScalo(vec2 p, vec2 f, vec3 foto, float d, out vec2 n, out float duro){
   n = vec2(0.0); float grana = (0.62 + 0.76 * e2) * (0.70 + 0.60 * e3) * (0.78 + 0.44 * e4), rec = cassa(p, vec2(100.0, -1325.0), vec2(325.0, 1447.0)); vec3 c;
   if (rec < 0.0) { // dentro la recinzione: erba tosata a strisce, chiara e scura secondo il verso della lama
     float s = clamp(sin(p.x * 0.2618) / max(f.x * 0.2618, 0.12), -1.0, 1.0) * smoothstep(9.0, 3.0, f.x);
-    c = mix(vec3(0.056, 0.078, 0.028), vec3(0.082, 0.106, 0.040), 0.5 + 0.38 * s); c = mix(c, vec3(0.150, 0.145, 0.060), smoothstep(0.56, 0.74, e1 * 0.5 + e2 * 0.5) * 0.55) * grana * 1.45;
-    n = vec2(s * 0.10, 0.0);
+    c = mix(vec3(0.056, 0.078, 0.028), vec3(0.082, 0.106, 0.040), 0.5 + 0.17 * s * (0.5 + e1)); c = mix(c, vec3(0.150, 0.145, 0.060), smoothstep(0.56, 0.74, e1 * 0.5 + e2 * 0.5) * 0.55) * grana * 1.45;
+    n = vec2(s * 0.035, 0.0);
   } else { // fuori: campi veri per misura, ognuno con coltura, verso dei solchi e carraie
     vec2 r = mat2(0.94, 0.34, -0.34, 0.94) * p, k = vec2(190.0, 130.0); float fila = floor(r.y / k.y); r.x += caso2(vec2(fila, 3.0)) * k.x; vec2 id = vec2(floor(r.x / k.x), fila), q = (fract(r / k) - 0.5) * k; float h = caso2(id), h2 = caso2(id + 17.0), bordo = min(k.x * 0.5 - abs(q.x), k.y * 0.5 - abs(q.y));
     c = h < 0.34 ? vec3(0.046, 0.066, 0.025) : h < 0.60 ? vec3(0.068, 0.090, 0.034) : h < 0.80 ? vec3(0.135, 0.120, 0.064) : vec3(0.088, 0.072, 0.050); c *= 0.80 + 0.45 * h2;
     float v = h2 < 0.5 ? q.x : q.y, fv = l * 1.2, so = sin(v * 2.094) * smoothstep(1.6, 0.4, fv), ca = riga(abs(fract(v / 18.0) - 0.5) * 18.0 - 0.9, 0.5, fv);
-    c *= (1.0 + 0.22 * so) * (0.55 + 0.9 * (e1 * 0.5 + e2 * 0.5)) * mix(grana, 1.0, 0.55) * 1.55; c = mix(c, vec3(0.120, 0.098, 0.066), ca * 0.6); n = (h2 < 0.5 ? vec2(0.94, 0.34) : vec2(-0.34, 0.94)) * so * 0.22;
+    c *= (1.0 + 0.10 * so * (0.3 + 1.4 * e2)) * (0.55 + 0.9 * (e1 * 0.5 + e2 * 0.5)) * mix(grana, 1.0, 0.35) * 1.55; c = mix(c, c * vec3(1.35, 1.22, 0.95), smoothstep(0.52, 0.70, texture2D(uRumori, p / 96.0).g) * 0.7);      // chiazze secche e zone più fitte
+    c = mix(c, vec3(0.120, 0.098, 0.066), ca * 0.6); n = (h2 < 0.5 ? vec2(0.94, 0.34) : vec2(-0.34, 0.94)) * so * 0.07;
     float siepe = smoothstep(4.0, 1.5, bordo) * step(0.45, caso2(id + 5.0)); c = mix(c, vec3(0.020, 0.036, 0.012) * (0.5 + e3), siepe); c = mix(c, vec3(0.145, 0.122, 0.086) * (0.7 + 0.5 * e3), riga(bordo - 5.5, 2.6, l) * step(0.5, h));
   }
   // asfalto: raccordi con curve larghe, strada di servizio e perimetrale; cemento: piazzale a lastre

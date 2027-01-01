@@ -2,7 +2,7 @@
    Non è un video che gira in tondo: è un unico flusso continuo in cui il gioco accoda una ripresa dopo l'altra, come fa la
    regia del 3D. Così non c'è mai un nero, un'attesa o uno stacco a vuoto, e alla TV basta un solo decodificatore.
    Si scarica una ripresa per volta: quella che serve adesso, poi la prossima. */
-const INQ = [['davanti', 'ala', 'inseguimento'], ['panorama', 'fianco', 'coda'], ['davanti', 'panorama', 'motore'], ['davanti', 'ala', 'frontale'], ['davanti', 'fianco', 'panorama']];
+const INQ = [['davanti', 'ala', 'inseguimento'], ['panorama', 'fianco', 'coda'], ['davanti', 'panorama', 'motore'], ['davanti', 'ala', 'inseguimento'], ['davanti', 'fianco', 'panorama']];
 const COLPO = ['ala', 'coda', 'motore', 'ala', 'fianco'];                       /* inquadratura quando si stacca un pezzo */
 const TINTA = ['#dfe6ea', '#dfe6ea', '#e3cdb4', '#39424e', '#ecd0ae'];        /* colore delle nuvole di passaggio, fase per fase */
 const TIPO = 'video/mp4; codecs="avc1.4d4028"', SCORTA = 7;                  /* secondi sempre pronti davanti */

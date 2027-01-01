@@ -107,10 +107,13 @@ export class Terra {
             vec3 o3 = texture2D(uOnde, vM / 61.0 + uTempo * vec2(-0.02, 0.03)).rgb - 0.5;
             float vento = texture2D(uRumori, vM / 9000.0 + uTempo * 0.0003).g;      // raffiche: chiazze lisce e increspate
             vec2 s = (o1 * mix(0.26, 0.0, smoothstep(0.0, 0.8, lon)) + o2 * mix(0.16, 0.015, smoothstep(5000.0, 22000.0, dist)) + o3.rg * 0.20 * smoothstep(1400.0, 100.0, dist)) * (0.55 + 0.9 * vento);
-            vec3 N = normalize(vec3(s.x, 1.0, s.y)); float nv = max(-dot(N, V), 0.02), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= mix(1.0, 0.62, lon);
+            // da lontano le onde non si distinguono una a una: resta una trama di creste, raffiche e strisce di vento
+            float tr1 = ru(vM, 330.0) * smoothstep(16000.0, 3000.0, dist), tr2 = ru(vM.yx, 118.0) * smoothstep(7000.0, 1200.0, dist), st = texture2D(uRumori, vec2(dot(vM, vec2(0.82, 0.57)) / 900.0, dot(vM, vec2(-0.57, 0.82)) / 9500.0)).b - 0.5; s += vec2(tr1 + tr2, tr2 - tr1) * 0.16;
+            float trama = 1.0 + (0.55 * tr1 + 0.5 * tr2 + 0.45 * st * smoothstep(30000.0, 6000.0, dist)) * (0.5 + vento);
+            vec3 N = normalize(vec3(s.x, 1.0, s.y)); float nv = max(-dot(N, V), 0.02), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= mix(1.0, 0.72, lon);
             vec3 Rf = reflect(V, N); Rf.y = abs(Rf.y) + 0.03;
             vec3 fondo = mix(alb * vec3(0.55, 1.05, 1.05) + uMare * 0.6, uMare * 3.1416, smoothstep(0.0, 0.85, prof)) * (0.85 + 0.3 * largo);
-            vec3 m = fondo * (uColSole * max(uSole.y, 0.0) * ombra * (1.0 - 0.6 * ombraAereo(vP).x) * 0.3183 + uAmb) * (1.0 - 0.5 * ombraAereo(vP).y);
+            vec3 m = fondo * (uColSole * max(uSole.y, 0.0) * ombra * (1.0 - 0.6 * ombraAereo(vP).x) * 0.3183 + uAmb) * (1.0 - 0.5 * ombraAereo(vP).y) * trama;
             vec3 H = normalize(uSole - V); float rug = mix(0.012, 0.085, lon) * (0.6 + 0.8 * vento), nh2 = max(dot(N, H), 0.0), D = rug / (3.1416 * pow(nh2 * nh2 * (rug - 1.0) + 1.0, 2.0));
             #ifdef LEGGERO
             float luSc = 0.7;

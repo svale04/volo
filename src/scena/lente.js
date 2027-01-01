@@ -76,7 +76,7 @@ export class Lente {
         gl_FragColor.rgb = clamp(mix(vec3(dot(t, vec3(0.2126, 0.7152, 0.0722))), t, uSat), 0.0, 1.0);
         float y = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)), n = h(gl_FragCoord.xy + uSeme * 61.7) + h(gl_FragCoord.xy * 1.37 + uSeme * 17.3) - 1.0;
         gl_FragColor.rgb += n * uGrana * (0.35 + 2.6 * y * (1.0 - y));       // spezza anche le bande nel cielo
-      }`, { uT: { value: null }, uB: { value: null }, uL: { value: null }, uLungo: { value: new THREE.Vector2() }, uAlza: { value: new THREE.Vector3() }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGuad: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uAsp: { value: 1.78 }, uSeme: { value: 0 }, uGrana: { value: 0.013 }, uBagliore: { value: 0.085 } }, { toneMapped: true })
+      }`, { uT: { value: null }, uB: { value: null }, uL: { value: null }, uLungo: { value: new THREE.Vector2() }, uAlza: { value: new THREE.Vector3() }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGuad: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uAsp: { value: 1.78 }, uSeme: { value: 0 }, uGrana: { value: 0.013 }, uBagliore: { value: 0.055 } }, { toneMapped: true })
   }
 
   tinta(t) { if (!t) return; const u = this.stampa.uniforms; u.uAlza.value.fromArray(t.alza); u.uGamma.value.fromArray(t.gamma); u.uGuad.value.fromArray(t.guadagna); u.uSat.value = t.satura }

@@ -29,7 +29,7 @@ vec3 CustomToneMapping(vec3 color){
 const lim = (x, a, b) => Math.min(b, Math.max(a, x))
 const ciclo = (x) => x - Math.floor(x)
 // quota dell'aereo sul terreno, da "sta cadendo" a "tutto bene", e quota delle nuvole
-const QUOTE = [[1900, 3200, 2300], [1750, 2500, 2650], [3300, 4100, 3300], [1900, 2900, 3100], [1900, 3100, 2000]]
+const QUOTE = [[1900, 3200, 2300], [1750, 2500, 2650], [3300, 4100, 3300], [1900, 2900, 2450], [1900, 3100, 2000]]
 
 export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/', onLivello = () => {}, debug = null }) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!(debug && debug.foto) })
@@ -59,7 +59,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   const tempesta = new Tempesta(U); scena.add(tempesta.pioggia, tempesta.saetta)
   const pista = new Pista(U, tex, uOmbra); scena.add(pista.gruppo)
   const ostacolo = new Ostacolo(U, tex); scena.add(ostacolo.gruppo)
-  const scia = new Scia(U, tex); aereo.gruppo.add(scia.mesh); const volume = new NubiVolume(U, R); scena.add(volume.quadro)
+  const scia = new Scia(U, tex); aereo.gruppo.add(scia.mesh); const volume = new NubiVolume(U, R, debug && debug.cine); scena.add(volume.quadro)
   const regia = new Regia(cam), lente = new Lente(R), dopo = new Dopo(R)
 
   const luce = new THREE.DirectionalLight(0xffffff, 1); scena.add(luce, luce.target)
@@ -119,7 +119,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
     cielo.material.uniforms.uCirri.value = T.cirri
     uVelo.uC.value.copy(c.ambiente).multiplyScalar(0.9).lerp(tmpC.copy(c.coloreSole).multiplyScalar(0.10), 0.5)
     terra.imposta(T); terra.cima.visible = !!(T.cime && terra.alpiPronte); nuvole.semina(T, livello); volume.imposta(T); L.nebbia = T.nebbia || 0; tempesta.pioggia.visible = !!T.pioggia
-    aereo.u.uNotteA.value = T.notte ? 0.16 : 0; if (aereo.capitano) aereo.capitano.material.color.setScalar(T.notte ? 0.14 : 0.8); aereo.uF.uAcceso.value = (T.notte ? 1.9 : 0.62) / T.esposizione; aereo.uF.uCabina.value.setRGB(1, 0.72, 0.40).multiplyScalar(T.notte ? 2.4 : 1)
+    aereo.u.uNotteA.value = T.notte ? 0.16 : 0; if (aereo.capitano) aereo.capitano.material.color.setScalar(T.notte ? 0.14 : 0.8); aereo.uF.uAcceso.value = (T.notte ? 1.9 : 0.20) / T.esposizione; aereo.uF.uCabina.value.setRGB(1, 0.72, 0.40).multiplyScalar(T.notte ? 2.4 : 1)
     if (nomiTerra.c !== nomeTerra(i)) caricaTerra(i)
     ambMat.uniforms.uCop.value = T.mareNubi > 1000 ? 0.15 : T.nubi.coperta; ambMat.uniforms.uNt.value = T.notte ? 1 : 0; uOmbra.uBagnato.value = T.bagnato || 0; rifaiAmbiente()
   }
@@ -163,7 +163,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
   function configura(nome) {
     livello = nome; const Q = LIVELLI[nome]
     if (aereo.materiali.fus) aereo.lucido(nome !== 'basso')
-    const lato = nome === 'alto' ? 2048 : 1024; if (luce.shadow.mapSize.x !== lato) { luce.shadow.mapSize.set(lato, lato); if (luce.shadow.map) { luce.shadow.map.dispose(); luce.shadow.map = null } } luce.shadow.radius = nome === 'alto' ? 2.6 : 1.8
+    const lato = debug && debug.cine ? 4096 : nome === 'alto' ? 2048 : 1024; if (luce.shadow.mapSize.x !== lato) { luce.shadow.mapSize.set(lato, lato); if (luce.shadow.map) { luce.shadow.map.dispose(); luce.shadow.map = null } } luce.shadow.radius = nome === 'alto' ? 2.6 : 1.8
     luce.castShadow = Q.ombre; R.shadowMap.enabled = Q.ombre
     terra.livello(nome); pista.scalo.livello(nome); parti.limite = Q.particelle; volume.attiva(nome === 'alto')
     if (tr >= 0) nuvole.semina(TRATTE[tr], nome)

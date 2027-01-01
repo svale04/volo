@@ -4,14 +4,14 @@
    I file sono a frammenti e senza fotogrammi B: la TV li accoda in un unico flusso senza stacchi (src/scenafilm.js). */
 import { banco } from '../test/banco.mjs'; import { spawn } from 'node:child_process'; import { mkdirSync, existsSync, renameSync } from 'node:fs';
 const [dir, cosa, lar = 1600, qual = 'alto', corto = 1] = process.argv.slice(2), W = +lar, H = Math.round(W * 9 / 16), FPS = 30; mkdirSync(dir, { recursive: true });
-const INQ = [['davanti', 'ala', 'inseguimento'], ['panorama', 'fianco', 'coda'], ['davanti', 'panorama', 'motore'], ['davanti', 'ala', 'frontale'], ['davanti', 'fianco', 'panorama']];
+const INQ = [['davanti', 'ala', 'inseguimento'], ['panorama', 'fianco', 'coda'], ['davanti', 'panorama', 'motore'], ['davanti', 'ala', 'inseguimento'], ['davanti', 'fianco', 'panorama']];
 const volo = /^[0-4](-|$)/.test(cosa), tr = volo ? +cosa[0] : cosa === 'lobby' || cosa === 'decollo' ? 0 : 4;
 /* nella sala d'attesa la ripresa è una sola: gli ultimi 1,5 secondi sfumano nei primi, così il giro non si vede */
 const riprese = volo ? INQ[tr].map(r => [tr + '-' + r, 6, r]).filter(r => cosa.length === 1 || r[0] === cosa) : [[cosa, { lobby: 15.5, decollo: 7, atterraggio: 17, atterrato: 9, fuoripista: 9, schianto: 9 }[cosa], null]];
 const B = await banco({ gl: true }), c = await B.br.newContext({ viewport: { width: W, height: H } }), p = await c.newPage(); p.on('pageerror', e => console.log('errore', e.message));
 await p.route('**/vuota.html', r => r.fulfill({ contentType: 'text/html', body: `<body style="margin:0"><canvas id="c" style="width:${W}px;height:${H}px;display:block"></canvas><script src="app/scena.js"></script>` }));
 await p.goto(B.url + 'vuota.html');
-await p.evaluate(async ([tr, qual, cosa]) => { const s = window.s = await window.VoloScena.creaScena({ canvas: document.querySelector('#c'), qualita: qual, base: 'assets/volo/', debug: { fermo: true, foto: true, tratta: tr } }), D = s.debug, avanti = n => { for (let i = 0; i < n; i++) D.passo(1 / 30); };
+await p.evaluate(async ([tr, qual, cosa]) => { const s = window.s = await window.VoloScena.creaScena({ canvas: document.querySelector('#c'), qualita: qual, base: 'assets/volo/', debug: { fermo: true, foto: true, cine: true, tratta: tr } }), D = s.debug, avanti = n => { for (let i = 0; i < n; i++) D.passo(1 / 30); };
   s.facce([]); const st = { quota: 0.72, danno: 0, motore: false, emergenza: null, rollio: 0, allinea: 0, avvicina: 0 };
   s.stato(Object.assign(st, { fase: cosa === 'lobby' ? 'lobby' : 'volo' })); D.L.passaT = 1e9; D.L.lampT = 1e9; avanti(90);      /* i fulmini li mette il gioco, al momento giusto: nella ripresa tornerebbero a orologio */
   if (cosa === 'decollo') s.evento('decollo');
