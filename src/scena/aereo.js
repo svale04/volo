@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GLSL_CIELO } from './cielo.js'
 import { daBlob, unita } from './risorse.js'
 
+const TMPC = new THREE.Color()
 const MAXP = 24, CARRELLO = 23, SCIVOLI = 22
 const TIPI = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }
 const SCALA = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535, 5126: 1 }
@@ -46,10 +47,10 @@ function leggiGLB(buf) {
 }
 
 const GLSL_MOSSA = /* glsl */`
-attribute float aPezzo; attribute float aOmbra; attribute vec3 aGiro; uniform float uVia[${MAXP}]; uniform float uFless, uFlessAs, uFlap; varying float vOmbra; varying vec3 vLoc;
+attribute float aPezzo; attribute float aOmbra; attribute vec3 aGiro; uniform float uVia[${MAXP}]; uniform float uFless, uFlessAs, uFlap, uTremo; varying float vOmbra; varying vec3 vLoc;
 vec3 mossa(vec3 p){
   p += aGiro * uFlap;
-  float q = max(abs(p.x) - 2.0, 0.0) / 15.0; p.y += (uFless + sign(p.x) * uFlessAs) * q * q;
+  float q = max(abs(p.x) - 2.0, 0.0) / 15.0; p.y += (uFless + sign(p.x) * uFlessAs) * q * q + uTremo * q * q * q * (1.0 + 0.3 * sign(p.x)) - 0.10 * uTremo * max(p.z - 1.0, 0.0) * q * q;   // le punte tremano e torcono
   return p;
 }`
 
@@ -57,15 +58,15 @@ export class Aereo {
   constructor(U, tex) {
     this.U = U
     this.gruppo = new THREE.Group()
-    this.u = { uVia: { value: new Float32Array(MAXP) }, uFless: { value: 0 }, uFlessAs: { value: 0 }, uFlap: { value: 0 }, uFuliggine: { value: 0 }, uNotteA: { value: 0 } }
+    this.u = { uVia: { value: new Float32Array(MAXP) }, uFless: { value: 0 }, uFlessAs: { value: 0 }, uTremo: { value: 0 }, uFlap: { value: 0 }, uFuliggine: { value: 0 }, uNotteA: { value: 0 } }
     this.u.uVia.value[CARRELLO] = 1; this.u.uVia.value[SCIVOLI] = 1
-    this.pezzi = []; this.volanti = []; this.ventole = []; this.giri = [1, 1]; this.angolo = [0, 0]
+    this.pezzi = []; this.volanti = []; this.ventole = []; this.dischi = []; this.giri = [1, 1]; this.angolo = [0, 0]
     this.motoreSx = new THREE.Vector3(-5.65, -2.2, 1.2); this.motoreDx = new THREE.Vector3(5.65, -2.2, 1.2)
     this.emoji = { value: unita(20, 20, 24) }
     this.uF = { uEmoji: this.emoji, uAcceso: { value: 0.5 }, uCabina: { value: new THREE.Color(1, 0.8, 0.55) } }
     this.materiali = {}
     const std = (nome) => {
-      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1, envMapIntensity: 1 })
+      const m = nome === 'fus' ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, metalness: 1, clearcoat: 0, clearcoatRoughness: 0.07 }) : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1 })
       m.map = unita(225, 224, 218, 255, true); m.roughnessMap = m.metalnessMap = unita(255, 110, 0); m.normalMap = null
       m.onBeforeCompile = s => {
         Object.assign(s.uniforms, this.u, { uLampo: U.uLampo })
@@ -76,11 +77,20 @@ export class Aereo {
           .replace('#include <map_fragment>', `#include <map_fragment>
             vec2 fq = (vLoc.xy - vec2(-5.65, -1.3)) * vec2(0.55, 0.45); float ful = uFuliggine * exp(-dot(fq, fq)) * smoothstep(-5.5, 1.0, vLoc.z);
             diffuseColor.rgb *= mix(vec3(1.0), vec3(0.07, 0.06, 0.055), clamp(ful, 0.0, 0.9));`)
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+            // lamiera vera: i pannelli non sono mai perfettamente piani
+            normal = normalize(normal + 0.011 * vec3(sin(vLoc.z * 5.9 + sin(vLoc.y * 3.1) * 1.7), sin(vLoc.y * 6.7 + vLoc.z * 1.3), sin(vLoc.z * 3.7 - vLoc.y * 4.3)));`)
+          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+            roughnessFactor = clamp(roughnessFactor + 0.045 * sin(vLoc.z * 1.9 + vLoc.y * 2.7) * sin(vLoc.z * 0.7 - vLoc.y * 4.1), 0.05, 1.0);`)
+          .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+            #ifdef USE_CLEARCOAT
+              material.clearcoat *= (1.0 - metalnessFactor) * (1.0 - smoothstep(0.30, 0.62, roughnessFactor)) * smoothstep(0.35, 0.8, vOmbra);   // niente lucido su metallo nudo, sporco e fuliggine
+            #endif`)
           .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vOmbra; reflectedLight.indirectSpecular *= vOmbra * vOmbra; reflectedLight.directDiffuse *= 0.35 + 0.65 * vOmbra; reflectedLight.directSpecular *= mix(0.4, 1.0, metalnessFactor); reflectedLight.indirectSpecular *= mix(0.75, 1.0, metalnessFactor);
             reflectedLight.indirectDiffuse += diffuseColor.rgb * uLampo * 0.5 * vOmbra;
             reflectedLight.indirectDiffuse += diffuseColor.rgb * uNotteA * vec3(1.0, 0.93, 0.80) * (smoothstep(2.0, 7.0, vLoc.y) * smoothstep(10.0, 17.0, vLoc.z) * 0.55 + 0.16 * smoothstep(3.0, 0.0, abs(vLoc.z + 1.0) - 4.0) * smoothstep(3.5, 1.9, abs(vLoc.x)));`)
       }
-      m.customProgramCacheKey = () => 'aereo'
+      m.customProgramCacheKey = () => 'aereo' + nome
       this.materiali[nome] = m; return m
     }
     std('fus'); std('ali')
@@ -174,7 +184,7 @@ export class Aereo {
       }
       if (n.nome.startsWith('ventola')) {
         this.completa(n.geo, 0); const e = n.extra.perno, m = new THREE.Mesh(n.geo, this.materiali.ali)
-        n.geo.translate(-e[0], -e[1], -e[2]); m.position.fromArray(e); this.ventole.push(m); this.gruppo.add(m); continue
+        n.geo.translate(-e[0], -e[1], -e[2]); m.position.fromArray(e); this.ventole.push(m); this.gruppo.add(m); this.disco(n.geo, e); continue
       }
       let k = 0
       if (n.nome === 'carrello') k = CARRELLO
@@ -190,7 +200,7 @@ export class Aereo {
     }
     const im = async (nome, srgb, mat, chiavi) => {
       const i = d.nomi.indexOf(nome); if (i < 0) return
-      const t = await daBlob(d.immagini[i], { srgb, ridotta, ripeti: false, aniso: ridotta ? 2 : 6 })
+      const t = await daBlob(d.immagini[i], { srgb, ridotta, ripeti: false, aniso: ridotta ? 4 : 8 })
       for (const k of chiavi) mat[k] = t
       mat.needsUpdate = true
     }
@@ -249,11 +259,26 @@ export class Aereo {
   quantiPersi() { let n = 0; for (const p of this.pezzi) if (p.t !== -1) n++; return n }
   ripara() { for (const p of this.pezzi) { p.t = -1; p.mesh.visible = false; this.u.uVia.value[p.id] = 0 } }
 
+  // a regime le pale non si distinguono: davanti alla ventola c'è un disco sfocato in rotazione
+  disco(geo, e) {
+    geo.computeBoundingBox(); const b = geo.boundingBox, r = Math.min(b.max.x, b.max.y) * 0.985, u = { uGiri: { value: 0 }, uAmb: this.U.uAmb, uTempo: this.U.uTempo }
+    const g = new THREE.RingGeometry(r * 0.30, r, 48, 1); g.rotateY(Math.PI)
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: /* glsl */`uniform float uGiri, uTempo; uniform vec3 uAmb; varying vec2 vQ; void main(){
+        float a = atan(vQ.y, vQ.x), q = length(vQ) / ${r.toFixed(3)}; float s = 0.5 + 0.5 * sin(a * 2.0 + q * 2.6 - uTempo * 7.0) * 0.5 + 0.12 * sin(a * 22.0 + q * 5.0 + uTempo * 3.0);
+        vec3 c = uAmb * mix(0.055, 0.22, s) * mix(0.55, 1.15, q); gl_FragColor = vec4(c, smoothstep(0.12, 0.8, uGiri) * 0.82);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }))
+    m.u = u; m.position.set(e[0], e[1], e[2] + b.min.z - 0.03); m.renderOrder = 6; this.dischi.push(m); this.gruppo.add(m)
+  }
+  lucido(si) { const m = this.materiali.fus; m.clearcoat = si ? 0.75 : 0; m.needsUpdate = true }
   aggiorna(dt, S) {
     for (let i = 0; i < 2; i++) {
       const mira = i === 0 && !S.motore ? 0.06 : S.rpm
       this.giri[i] += (mira - this.giri[i]) * Math.min(1, dt * 0.9); this.angolo[i] += this.giri[i] * dt * 23
       if (this.ventole[i]) this.ventole[i].rotation.z = this.angolo[i]
+      if (this.dischi[i]) { this.dischi[i].u.uGiri.value = this.giri[i]; this.dischi[i].visible = this.giri[i] > 0.12 }
     }
     for (const p of this.pezzi) {
       if (p.t < 0) continue
@@ -264,6 +289,13 @@ export class Aereo {
       const f = Math.min(1, p.t * 2); m.rotateX(p.w.x * dt * f); m.rotateY(p.w.y * dt * f); m.rotateZ(p.w.z * dt * f)
       if (p.t > 6) { p.t = -2; m.visible = false }
     }
+  }
+  // solo la sagoma nera, per l'ombra a terra
+  sagoma(R, rt, cam) {
+    if (!this.nero) { this.nero = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, depthTest: false, depthWrite: false, vertexShader: GLSL_MOSSA + 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(mossa(position), 1.0); if (uVia[int(aPezzo + 0.5)] > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }' }); this.scenaN = new THREE.Scene(); this.scenaN.matrixWorldAutoUpdate = false; this.nere = [] }
+    if (!this.nere.length) for (const m of this.corpo.children) { const n = new THREE.Mesh(m.geometry, this.nero); n.frustumCulled = false; n.matrixAutoUpdate = false; n.matrixWorldAutoUpdate = false; this.nere.push(n); this.scenaN.add(n) }
+    for (const n of this.nere) n.matrixWorld.copy(this.gruppo.matrixWorld)
+    R.getClearColor(TMPC); const pr = R.getRenderTarget(), so = R.shadowMap.enabled; R.shadowMap.enabled = false; R.setRenderTarget(rt); R.setClearColor(0x000000, 1); R.clear(); R.render(this.scenaN, cam); R.setRenderTarget(pr); R.setClearColor(TMPC, 1); R.shadowMap.enabled = so
   }
   carrello(giu) { this.u.uVia.value[CARRELLO] = giu ? 0 : 1 }
   scivoli(si) { this.u.uVia.value[SCIVOLI] = si ? 0 : 1 }

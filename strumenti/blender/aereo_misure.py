@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 LUNG = 37.57
-FUS = (4096, 1344)                                   # texture fusoliera: u = s / LUNG, v = teta / 2pi + .5 (sinistra in basso)
+FUS = (6144, 1792)                                   # texture fusoliera: u = s / LUNG, v = teta / 2pi + .5 (sinistra in basso)
 AL = 2048                                            # atlante ali e resto
 ATL = dict(ala_su=(0, 0, 2048, 700), ala_giu=(0, 704, 2048, 440), der_sx=(0, 1148, 560, 430), der_dx=(564, 1148, 560, 430), gondola=(1128, 1148, 920, 430), coda_o=(0, 1582, 620, 300), pancia=(624, 1582, 620, 300), winglet=(0, 1886, 620, 158))
 CAMPIONI = ['scuro', 'gomma', 'alluminio', 'caldo', 'primer', 'pneumatico', 'nero', 'bianco', 'titanio', 'spirale', 'giallo', 'strumenti', 'sedile', 'grigio', 'grigio_f', 'statore']

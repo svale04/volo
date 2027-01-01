@@ -20,10 +20,10 @@ export class Particelle {
     this.aCol = new THREE.InstancedBufferAttribute(f(3), 3).setUsage(THREE.DynamicDrawUsage)
     g.setAttribute('aPos', this.aPos); g.setAttribute('aDat', this.aDat); g.setAttribute('aCol', this.aCol); g.instanceCount = 0
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { ...U, uNubi: tex.nubi, uRumori: tex.rumori }, transparent: true, depthWrite: false,
+      uniforms: { ...U, uNubi: tex.nubi, uRumori: tex.rumori, uSuolo: this.uSuolo = { value: -1e9 } }, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */`
-        attribute vec4 aPos, aDat; attribute vec3 aCol; uniform vec3 uSole; varying vec2 vUv; varying vec3 vL, vC; varying vec4 vD; varying float vVic;
+        attribute vec4 aPos, aDat; attribute vec3 aCol; uniform vec3 uSole; varying vec2 vUv; varying vec3 vL, vC; varying vec4 vD; varying float vVic, vSu; uniform float uSuolo;
         void main(){
           vec3 C = cameraPosition - aPos.xyz; float dist = length(C); C /= max(dist, 0.01);
           vec3 R = normalize(cross(vec3(0.0, 1.0, 0.0), C)), S = cross(C, R); float an = aDat.z * 6.2832 + aDat.x * (aDat.z - 0.5) * 1.6;
@@ -31,7 +31,7 @@ export class Particelle {
           float c = cos(an), s = sin(an); vec3 R2 = R * c + S * s, S2 = S * c - R * s;
           vec2 al = vec2(1.0);
           if (aDat.y > 0.5 && aDat.y < 1.5) { S2 = vec3(0.0, 0.0, 1.0); R2 = normalize(cross(S2, C)); al = vec2(1.0, 2.9); }   // lingua di fuoco stesa nel vento
-          vec3 P = aPos.xyz + (R2 * position.x * al.x + S2 * position.y * al.y) * aPos.w;
+          vec3 P = aPos.xyz + (R2 * position.x * al.x + S2 * position.y * al.y) * aPos.w; vSu = (P.y - uSuolo) / (0.3 + aPos.w * 0.35);
           vL = normalize(vec3(dot(uSole, R2), dot(uSole, S2), dot(uSole, C))); vUv = position.xy; vD = aDat; vC = aCol;
           vVic = aDat.y > 2.5 ? 1.0 : smoothstep(0.7, 2.2, dist / aPos.w);
           gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
@@ -39,7 +39,7 @@ export class Particelle {
           if (aPos.w < 0.001 || vVic < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`,
       fragmentShader: GLSL_CIELO + GLSL_SEI + /* glsl */`
-        uniform sampler2D uRumori; uniform float uTempo; varying vec2 vUv; varying vec3 vL, vC; varying vec4 vD; varying float vVic;
+        uniform sampler2D uRumori; uniform float uTempo; varying vec2 vUv; varying vec3 vL, vC; varying vec4 vD; varying float vVic, vSu;
         void main(){
           float r = length(vUv), eta = vD.x; vec3 col; float a;
           if (vD.y > 3.5) {                                   // luce con alone
@@ -50,26 +50,26 @@ export class Particelle {
           } else if (vD.y > 0.5 && vD.y < 1.5) {              // fuoco
             float y = vUv.y * 0.5 + 0.5;                       // 0 = attacco, 1 = punta che si sfrangia
             vec2 q = vec2(vUv.x * 0.085 + vD.z * 7.0, y * 0.16 - uTempo * 1.25 + vD.z * 3.0);
-            float n = texture2D(uRumori, q).b * 0.62 + texture2D(uRumori, q * vec2(2.6, 2.1)).b * 0.38, n2 = texture2D(uRumori, q * 0.5 + 0.4).b - 0.5;
-            float x = abs(vUv.x + n2 * 1.5 * y), largo = (0.30 + 0.45 * smoothstep(0.0, 0.25, y)) * (1.0 - 0.72 * y);
+            float n = texture2D(uRumori, q * 0.55).g * 0.55 + texture2D(uRumori, q).b * 0.28 + texture2D(uRumori, q * vec2(2.6, 2.1)).b * 0.17, n2 = texture2D(uRumori, q * 0.35 + 0.4).g - 0.5;
+            float x = abs(vUv.x + n2 * 1.5 * y), largo = (0.42 + 0.50 * smoothstep(0.0, 0.25, y)) * (1.0 - 0.70 * y);
             float f = smoothstep(largo, largo * 0.15, x) * smoothstep(0.0, 0.10, y) * smoothstep(1.0, 0.35, y);
-            f = smoothstep(0.18, 0.95, f * 1.35 - (1.0 - n) * (0.35 + 0.9 * y)); f *= smoothstep(0.0, 0.15, eta) * (1.0 - eta * eta);
-            col = (vec3(1.0, 0.16, 0.015) * f + vec3(1.0, 0.42, 0.06) * f * f * 1.8 + vec3(1.0, 0.85, 0.55) * pow(f, 4.0) * (1.6 - y)) * 9.0 * vD.w; a = f * 0.25;
+            f = smoothstep(0.02, 0.85, f * 1.45 - (1.0 - n) * (0.30 + 0.85 * y)); f *= smoothstep(0.0, 0.15, eta) * (1.0 - eta * eta);
+            col = (vec3(1.0, 0.16, 0.015) * f + vec3(1.0, 0.42, 0.06) * f * f * 1.8 + vec3(1.0, 0.85, 0.55) * pow(f, 4.0) * (1.6 - y)) * 3.4 * vD.w; a = f * 0.55;
           } else {
             vec3 k = seiLuci(vec2(vUv.x * 0.5 + 0.5, 0.46 - vUv.y * 0.42), 3.0, vL);
             float n = texture2D(uRumori, vUv * 0.13 + vD.z * 5.0).b;
-            a = clamp(k.z * 1.25 - eta * eta * 0.5 - n * eta * 0.5, 0.0, 1.0) * smoothstep(0.0, 0.05, eta) * (1.0 - eta) * vD.w * vVic;
+            a = clamp(k.z * 1.25 - eta * eta * 0.5 - n * eta * 0.5, 0.0, 1.0) * smoothstep(0.0, 0.05, eta) * (1.0 - eta) * vD.w * vVic * smoothstep(0.0, 1.0, vSu);      // niente taglio netto contro il suolo
             col = vC * (uColSole * 0.3183 * (0.25 + 0.9 * k.x) + uAmb * (0.35 + 0.8 * k.y) + uLampo * 0.4);
-            if (vD.y < 0.5) col += vec3(2.2, 0.55, 0.08) * smoothstep(0.16, 0.0, eta) * k.z * 0.9;   // bagliore del fuoco
-            col *= a;
+                        col *= a;
           }
           if (a + col.r + col.g + col.b < 0.002) discard;
           // la somma premoltiplicata passa per la curva dei toni con il suo peso
-          vec3 base = a > 0.02 ? col / a : col;
+          bool luce = vD.y > 0.5 && vD.y < 1.5 || vD.y > 2.5;      // chi emette si somma, chi copre si pesa
+          vec3 base = !luce && a > 0.02 ? col / a : col;
           gl_FragColor = vec4(base, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-          gl_FragColor = vec4(a > 0.02 ? gl_FragColor.rgb * a : gl_FragColor.rgb, a);
+          gl_FragColor = vec4(!luce && a > 0.02 ? gl_FragColor.rgb * a : gl_FragColor.rgb, a);
         }`,
     })
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12
@@ -90,7 +90,7 @@ export class Particelle {
     c[a] = r; c[a + 1] = g; c[a + 2] = b
   }
   aggiorna(dt, suolo) {
-    const { p, v, k } = this, P = this.aPos.array, D = this.aDat.array
+    this.uSuolo.value = suolo; const { p, v, k } = this, P = this.aPos.array, D = this.aDat.array
     for (let i = 0; i < this.max; i++) {
       const a = i * 3, b = i * 6, q = i * 4
       const eta = k[b] / k[b + 1]

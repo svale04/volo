@@ -12,7 +12,7 @@ from aereo_misure import *
 QUI = os.path.dirname(os.path.abspath(__file__)); USC = sys.argv[1] if len(sys.argv) > 1 else '/tmp/claude-0/s/198760466124/scratchpad/grafica/tex'
 TT = os.path.join(QUI, '../../node_modules/@fontsource/playfair-display/files/playfair-display-latin-900-normal.woff'); TB = os.path.join(QUI, '../../node_modules/@fontsource/b612/files/b612-latin-700-normal.woff')
 hexa = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], f32) / 255
-AVORIO, PETROLIO, POMODORO, OCRA = hexa('ebe8df'), hexa('0e3a47'), hexa('cf3f24'), hexa('d9a441')
+AVORIO, PETROLIO, POMODORO, OCRA = hexa('f3f2ee'), hexa('0e3a47'), hexa('cf3f24'), hexa('d9a441')
 def liscio(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def R(h, w, px, py, o, s, k=.5): # rumore ritagliato da una tela ripetibile
     n = fbm((1024, 1024), (px, py), o, s, k); iy, ix = np.mgrid[0:h, 0:w]; return n[iy % 1024, ix % 1024]
@@ -38,7 +38,7 @@ def scritta(testo, font, alt, spazio=0):
 
 
 def fusoliera():
-    W, H = FUS; t = Tela(W, H); S, T = np.meshgrid((np.arange(W) + .5) / W * LUNG, ((np.arange(H) + .5) / H - .5) * 2 * math.pi); g = np.degrees(np.abs(T)); pm = W / LUNG; pt = H / 360
+    W, H = FUS; t = Tela(W, H); S, T = np.meshgrid((np.arange(W) + .5) / W * LUNG, ((np.arange(H) + .5) / H - .5) * 2 * math.pi); g = np.degrees(np.abs(T)); pm = W / LUNG; pt = H / 360; z0 = W / 4096
     P = pelle(S[::4, ::8], T[::4, ::8]); y = np.array(Image.fromarray(P[..., 1].astype(f32)).resize((W, H), Image.BILINEAR)); raggio = np.maximum(-np.cos(T), 0)
     aa = lambda d, px=1.: np.clip(.5 - d / px, 0, 1); n1 = R(H, W, 9, 7, 5, 1, .55); nl = R(H, W, 60, 3, 5, 9, .6); nf = R(H, W, 90, 90, 3, 15, .6)
     t.c[:] = AVORIO          # aa: d in pixel, negativo = dentro
@@ -52,7 +52,7 @@ def fusoliera():
             b = im.resize((max(1, int(larg * pm)), max(1, int(alt / r * 180 / math.pi * pt))), Image.LANCZOS)
             if l < 0: b = b.transpose(Image.ROTATE_180)
             a = np.array(b, f32) / 255 * k; yc = int((ang * l / 360 + .5) * H); x0 = int(s0 * pm); y0 = yc - a.shape[0] // 2; z = t.c[y0:y0 + a.shape[0], x0:x0 + a.shape[1]]; z[:] = z * (1 - a[..., None]) + col * a[..., None]
-    metti(scritta('SVALE AIR', TT, 1, .05), 7.3, 40, 1.02, PETROLIO); metti(scritta('Volo 104 · si vola finché si vola', TB, 1, .01), 7.3, 97, .17, PETROLIO * 1.0); metti(scritta('I-SVAL', TB, 1, .04), 27.2, 100, .42, AVORIO); metti(scritta('PARMIGIANA A BORDO', TB, 1, .02), 4.72, 30, .09, POMODORO)
+    metti(scritta('SVALE AIR', TT, 1, .06), 7.3, 48, .84, PETROLIO); metti(scritta('Volo 104 · si vola finché si vola', TB, 1, .01), 7.3, 97, .17, PETROLIO * 1.0); metti(scritta('I-SVAL', TB, 1, .04), 27.2, 100, .42, AVORIO); metti(scritta('PARMIGIANA A BORDO', TB, 1, .02), 4.72, 30, .09, POMODORO)
     # muso: radome con giunto e strisce antifulmine
     giunto = lambda s0, px=1.: aa(np.abs(S - s0) * pm - px * .5); t.solco(giunto(1.22, 1.6), 1.2, .6)
     # lamiere: ordinate e correnti
@@ -71,13 +71,13 @@ def fusoliera():
     # cornici dei finestrini
     for (s, yy) in finestrini():
         for l in (1, -1):
-            c = float(teta(s, yy)) * l; x0, x1 = int((s - .5) * pm), int((s + .5) * pm); yc = (c / 2 / math.pi + .5) * H; y0, y1 = int(yc - 45), int(yc + 45); sl = np.s_[y0:y1, x0:x1]
+            c = float(teta(s, yy)) * l; x0, x1 = int((s - .5) * pm), int((s + .5) * pm); yc = (c / 2 / math.pi + .5) * H; y0, y1 = int(yc - 62), int(yc + 62); sl = np.s_[y0:y1, x0:x1]
             dx = np.abs(S[sl] - s) / (FIN_L / 2); dy = np.abs(y[sl] - yy) / (FIN_H / 2); r = (dx ** 3.2 + dy ** 3.2) ** (1 / 3.2); k = aa((r - 1.20) * 21); t.c[sl] = t.c[sl] * (1 - k[..., None]) + hexa('9a9c9c') * k[..., None]; t.r[sl] = t.r[sl] * (1 - k) + .30 * k; t.m[sl] = np.maximum(t.m[sl], k * .85); t.a[sl] += np.clip(1.28 - r, 0, .1) * 9 * (r > 1)
     # parabrezza: mascherina scura
     for q in cabina():
         for l in (1, -1):
             L = [(s * pm, (l * a / 2 / math.pi + .5) * H) for s, a in q]
-            k = t.disegno(lambda d, z: d.line([(a * z, b * z) for a, b in L + L[:2]], fill=255, width=int(9 * z), joint='curve')); t.tinta(hexa('1c1f22'), k * .96); t.mat(.45, .1, k); t.a += k * .8
+            k = t.disegno(lambda d, z: d.line([(a * z, b * z) for a, b in L + L[:2]], fill=255, width=int(13 * z), joint='curve')); t.tinta(hexa('1c1f22'), k * .96); t.mat(.45, .1, k); t.a += k * .8
     # porte: contorno, cerniere, maniglia, oblò
     for (_, s0, s1, a, b), lati in ((('', *PORTA), (1,)), (('', *PORTA), (-1,)), (PORTE[0], (1, -1)), (('', 15.95, 16.45, .02, 1.02), (1, -1)), (('', 17.55, 18.05, .02, 1.02), (1, -1))):
         for l in lati:
@@ -90,12 +90,12 @@ def fusoliera():
         k = aa(np.abs(np.maximum(np.abs(S - (s0 + s1) / 2) - (s1 - s0) / 2, (np.abs(np.degrees(T) - (a0 + a1) / 2) - (a1 - a0) / 2) * .035)) * pm - .8); t.solco(k, 1.4, .55)
     r = np.random.default_rng(4)
     for _ in range(46): # portelli di servizio e prese
-        s0, a0 = r.uniform(2, 35), r.uniform(108, 172) * r.choice([-1, 1]); w, h = r.uniform(.10, .42), r.uniform(3, 8); e = np.maximum(np.abs(S - s0) - w, (np.abs(np.degrees(T) - a0) - h) * .035); k = aa(np.abs(e) * pm - .6); t.solco(k, 1., .5)
+        s0, a0 = r.uniform(2, 35), r.uniform(122, 172) * r.choice([-1, 1]); w, h = r.uniform(.10, .42), r.uniform(3, 8); e = np.maximum(np.abs(S - s0) - w, (np.abs(np.degrees(T) - a0) - h) * .035); k = aa(np.abs(e) * pm - .6); t.solco(k, 1., .5)
     # sporco: colature all'indietro, ventre, dietro le prese
-    ven = liscio(95, 165, g); st = np.clip(nl * .9 + .25, 0, 1); sp = np.clip(ven * (.20 + .55 * st) * (.6 + .6 * n1) + .05 * np.clip(n1 + .2, 0, 1), 0, .6)
+    ven = liscio(95, 165, g); st = np.clip(nl * .9 + .25, 0, 1); sp = np.clip(ven * (.20 + .55 * st) * (.6 + .6 * n1) + .02 * np.clip(n1 + .2, 0, 1), 0, .6)
     for _ in range(90):
         s0, a0 = r.uniform(4, 34), r.uniform(60, 178) * r.choice([-1, 1]); l, h = r.uniform(.8, 3.6), r.uniform(.5, 2.0); dz = S - s0; k = (dz > 0) * np.exp(-dz / l * 2) * np.exp(-((np.degrees(T) - a0) / h) ** 2) * r.uniform(.12, .42); sp = np.maximum(sp, k)
-    lavori = np.maximum(lin * .25, 0); sp = np.clip(sp + lavori * liscio(60, 120, g) * .3, 0, .7); apu = liscio(36.3, 37.3, S); t.tinta(hexa('4b4338'), sp * .62); t.tinta(hexa('5d5f60'), apu * .85); t.mat(.4, .9, apu)
+    lavori = np.maximum(lin * .25, 0); sp = np.clip(sp + lavori * liscio(60, 120, g) * .3, 0, .7); apu = liscio(36.3, 37.3, S); t.tinta(hexa('4b4338'), sp * .42); t.tinta(hexa('5d5f60'), apu * .85); t.mat(.4, .9, apu)
     t.c *= (1 + n1 * .035 + nf * .012)[..., None]; t.r = np.clip(t.r + sp * .45 + n1 * .05 + nf * .03, .12, .95); t.a += n1 * .9          # leggera ondulazione della lamiera
     t.salva('fus', .55, 82, 80)
 
@@ -109,8 +109,8 @@ def ali():
         if r is not None: t.r[s] = t.r[s] * (1 - k) + r * k; t.m[s] = t.m[s] * (1 - k) + (m or 0) * k
     def sol(s, k, p=1., sc=.4): t.a[s] -= k * p; z = t.c[s]; z *= (1 - k * sc)[..., None]
     for nome in ('ala_su', 'ala_giu'):
-        s, u, v, w, h = zona(nome); x = 1.3 + u * 15.2; ch = corda(x); c = v * 6.75 / ch; su = nome == 'ala_su'; met(s, hexa('b9bcbd') if su else hexa('a9adaf'), np.ones_like(u), .38, .0); pu, pv = w / 15.2, h / 6.75
-        cas = (c > .14) & (c < .62); met(s, hexa('a3a7a9'), cas * .55 * (1 if su else .4), .34, .15)                                          # cassone centrale
+        s, u, v, w, h = zona(nome); x = 1.3 + u * 15.2; ch = corda(x); c = v * 6.75 / ch; su = nome == 'ala_su'; met(s, hexa('c9cccd') if su else hexa('b4b8ba'), np.ones_like(u), .38, .0); pu, pv = w / 15.2, h / 6.75
+        cas = (c > .14) & (c < .62); met(s, hexa('a9adb0'), cas * .55 * (1 if su else .4), .34, .15)                                          # cassone centrale
         L = np.zeros_like(u); rv = np.zeros_like(u); yy = (v * h).astype(int); xx = (u * w).astype(int)
         for cc in (.14, .62, .742): L = np.maximum(L, aa(np.abs(c - cc) * ch * pv - .5)); [rv.__setitem__(slice(None), np.maximum(rv, (np.abs((c - cc) * ch * pv - o) < .5) * (xx % 5 < 1))) for o in (-4, 4)]
         for cc in (.27, .39, .50): L = np.maximum(L, aa(np.abs(c - cc) * ch * pv - .4) * .55 * (c < .62))

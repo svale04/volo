@@ -83,34 +83,31 @@ def alpi():
 
 
 def costa():
+    """Adriatico: tavoliere con uliveti e terra rossa, colline basse nell'interno, scogliere chiare, paesi bianchi."""
     iy, ix = np.mgrid[0:N, 0:N] / N
-    m = fbm((N, N), (2, 2), 7, 811, .56)
-    riva = .5 + .30 * np.cos(2 * np.pi * (ix + .07 * np.sin(2 * np.pi * iy))) + m * .62
-    a = norm(fbm((N, N), (4, 4), 3, 23, .45, True)); t = liscio(.36, .95, riva)
-    h = sfoca(a ** 1.3 * t * .8 + t * .32 - liscio(.44, .1, riva) * .18 + .2, 4)
-    e, p = solchi(h, 20, 5, 1., 1.5, .55, 5, .52); h = h + p * .050 * liscio(.02, .30, t)
-    q = np.quantile(h, .47); mn = h.min(); h = np.where(h < q, .2 * (h - mn) / (q - mn), .2 + .8 * norm(np.maximum(h, q)))
-    n1 = fbm((N, N), (16, 16), 5, 500, .6); n2 = fbm((N, N), (110, 110), 4, 520, .72)
-    h = np.where(h > .2, h + np.clip(h - .2, 0, .1) * n2 * .08, h)
-    gx, gy = pendenza(h, 1150, 15000); sl = np.hypot(gx, gy); e = h - .2
-    c = np.zeros((N, N, 3), f32) + rgb('5c6238'); c = misto(c, rgb('8c8257'), liscio(-.1, .35, n1))
-    bosco = liscio(-.12, .15, n1 * .7 + n2 * .7 + sl * .45 - .12); c = misto(c, rgb('2b3a20'), bosco * .92)
-    c *= (1 + n2 * .30)[..., None]
-    roccia = liscio(.62, 1.05, sl + n2 * .2); c = misto(c, rgb('a39a86'), roccia * .85)
-    # campi coltivati nei fondivalle
-    piatto = liscio(.20, .08, sl) * liscio(.0, .012, e) * liscio(.24, .10, e)
-    cc, _, bordo = particelle(N, 9, 88, (26, 60)); c = misto(c, [0, 0, 0], piatto * .85) + cc * (piatto * .85)[..., None]
-    spiaggia = liscio(.022, .006, e + n2 * .004) * liscio(.35, .18, sl); c = misto(c, rgb('cdbb92'), spiaggia)
-    scogli = liscio(.03, .0, e) * liscio(.22, .4, sl); c = misto(c, rgb('b3a890') * .9, scogli * .8)
-    # paesi: puntini chiari di tetti e muri vicino alla riva
-    r = np.random.default_rng(3); dens = liscio(.25, .6, fbm((N, N), (7, 7), 2, 900) + liscio(.07, .01, e) * .55) * liscio(.005, .012, e) * liscio(.5, .25, sl) * liscio(.17, .08, e)
-    # tetti: coppi spenti, calce, intonaci; isolati orientati con strade chiare e giardini
-    casa = (r.random((N, N)) < dens * .46); tinta = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2))) * .6 + r.random((N, N)) * .4
-    grana = (.72 + .5 * r.random((N, N)))[..., None]; muri = np.where((tinta < .45)[..., None], rgb('8c6a55'), np.where((tinta < .62)[..., None], rgb('a89a84'), np.where((tinta < .8)[..., None], rgb('cfc8b9'), rgb('7c7468')))) * grana
-    c = misto(c, rgb('8d8672') * .9, dens * .5); c = np.where(casa[..., None], muri, c)
-    ao = np.clip(1 + (h - sfoca(h, 10)) * 7, .5, 1.12); c *= ao[..., None]
-    fond = liscio(.2, .06, h); mare = e < 0; c = np.where(mare[..., None], rgb('c9b98f') * (1 - fond * .9)[..., None] * (1 + n1 * .5)[..., None] * .8, c)
-    scrivi('costa', c, h, 1150, 15000)
+    m = fbm((N, N), (2, 2), 7, 811, .56); riva = .5 + .30 * np.cos(2 * np.pi * (ix + .07 * np.sin(2 * np.pi * iy))) + m * .62
+    a = norm(fbm((N, N), (4, 4), 3, 23, .45, True)); q = np.quantile(riva, .47); t = np.clip((riva - q) / (riva.max() - q), 0, 1)
+    coll = liscio(.28, .85, t + m * .25); h = .03 * liscio(0, .012, t) + .10 * t + coll * (a ** 1.2 * .55 + .25)
+    _, p = solchi(h, 20, 5, 1., 1.5, .55, 5, .52); h = h + p * .045 * coll
+    h = np.where(riva > q, .2 + .8 * h / h.max(), .2 * np.clip((riva - riva.min()) / (q - riva.min()), 0, 1))
+    n1 = fbm((N, N), (16, 16), 5, 500, .6); n2 = fbm((N, N), (110, 110), 4, 520, .72); n4 = fbm((N, N), (300, 300), 2, 530, .6)
+    gx, gy = pendenza(h, 760, 15000); sl = np.hypot(gx, gy); e = h - .2; r = np.random.default_rng(3)
+    # campi: grano, terra rossa, uliveti a filari
+    c, strada, bordo = particelle(N, 15, 88, (20, 50)); tipo = np.kron(r.random((1,)), np.ones((1, 1))); lum = c.mean(-1); rossa = liscio(.30, .22, lum) ; c = misto(c, rgb('a9704a') * .95, rossa * .75); c = misto(c, rgb('cdbb86'), liscio(.34, .46, lum) * .5)
+    ul = (np.sin(ix * N * 2 * np.pi / 5) * np.sin(iy * N * 2 * np.pi / 5) > .05) * liscio(-.10, .08, n1 + (.30 - lum) * .8); c = misto(c, rgb('66704a'), ul * .80)
+    muretto = liscio(1.5, .5, bordo) * (n2 > -.2); c = misto(c, rgb('cfc4a8'), muretto * .45)
+    mac = liscio(.0, .22, n1 * .6 + n2 * .6 + coll * .55 - .28 + sl * .6); c = misto(c, rgb('4f5a35'), mac * .85); c *= (1 + n2 * .22 + n4 * .18)[..., None]
+    c = misto(c, rgb('b9ac90'), liscio(.42, .8, sl + n2 * .2) * .8)
+    via = liscio(3., 1.4, strada); c = misto(c, rgb('cfc6b3'), via * .85)
+    _, b2, _, _ = voronoi(N, 4, 156); stat = liscio(4.2, 2.2, b2 * 2048); c = misto(c, rgb('8f8c86'), stat * .9); c = misto(c, rgb('d6d0c0'), liscio(.9, .2, np.abs(b2 * 2048 - 4.6)) * .5)
+    spiaggia = liscio(.030, .004, e + n2 * .006) * (n1 > -.05); c = misto(c, rgb('e2d3ae'), spiaggia); scogli = liscio(.020, .0, e) * (n1 <= -.05); c = misto(c, rgb('d3c8b0'), scogli * .9)
+    # paesi bianchi
+    dens = liscio(.24, .50, fbm((N, N), (6, 6), 2, 900) + liscio(.09, .01, e) * .30 + liscio(14, 0, b2 * 2048) * .10) * liscio(.003, .010, e) * liscio(.5, .2, sl); fattorie = (fbm((N, N), (70, 70), 1, 970) > .58) * .10
+    casa = r.random((N, N)) < np.clip(dens * .62 + fattorie, 0, 1); tinta = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2))) * .7 + r.random((N, N)) * .3; grana = (.78 + .36 * r.random((N, N)))[..., None]
+    muri = np.where((tinta < .60)[..., None], rgb('e6e1d5'), np.where((tinta < .78)[..., None], rgb('c9b9a0'), np.where((tinta < .88)[..., None], rgb('a5806a'), rgb('8b857a')))) * grana; c = misto(c, rgb('a39c8a'), dens * .6); c = np.where(casa[..., None], muri, c)
+    c *= np.clip(1 + (h - sfoca(h, 10)) * 9, .6, 1.12)[..., None]
+    fond = liscio(.2, .06, h); mare = e < 0; c = np.where(mare[..., None], misto(np.broadcast_to(rgb('d8caa2'), c.shape) * 1., rgb('3d4a30'), liscio(.0, .25, n1 + n2 * .5) * .75) * (1 - fond * .85)[..., None], c)
+    scrivi('costa', c, h, 760, 15000, 78)
 
 
 def voronoi(n, k, seme):

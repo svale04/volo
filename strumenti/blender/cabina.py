@@ -1,371 +1,176 @@
 """Comandi di cabina in Cycles: PNG trasparenti con ombra, poi cabina_foglio.py li unisce in WebP.
-Uso: python cabina.py CARTELLA_USCITA [nome nome ...] [--campioni N] [--scala 1.0]
-Luce unica: softbox in alto a sinistra. Camera ortografica a picco. Unità: circa 1 cm."""
-import bpy, sys, math, os, random
-import numpy as np
-from mathutils import Vector
+Uso: python cabina.py CARTELLA_USCITA [nome nome ...] [--campioni N] [--scala 1.0] [--salta]
+Riferimenti: pannelli Airbus/Boeing veri, annunciatori Korry, interruttori a levetta su lamiera verniciata a polvere."""
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cabina_base import *
 
-arg = sys.argv[1:]
-def opz(n, d):
-    if n in arg:
-        i = arg.index(n); v = arg[i + 1]; del arg[i:i + 2]; return type(d)(v)
-    return d
-CAMP, SCALA = opz('--campioni', 160), opz('--scala', 1.0)
-SALTA = '--salta' in arg      # non rifà i PNG già pronti
-if SALTA: arg.remove('--salta')
-OUT, SOLO = arg[0], arg[1:]
-os.makedirs(OUT, exist_ok=True)
-
-# ---------- scena ----------
-def scena():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    s = bpy.context.scene
-    s.render.engine = 'CYCLES'
-    s.cycles.device = 'CPU'
-    s.render.threads_mode = 'FIXED'; s.render.threads = 2
-    s.cycles.samples = CAMP
-    s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = 0.02
-    s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'
-    s.cycles.max_bounces = 6; s.cycles.sample_clamp_indirect = 4
-    s.cycles.filter_width = 1.1
-    s.render.film_transparent = True
-    s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'
-    s.view_settings.view_transform = 'AgX'
-    s.view_settings.look = 'AgX - Medium High Contrast'
-    s.view_settings.exposure = 0.0
-    # ambiente: studio scuro con cielo chiaro in alto a sinistra, così il metallo ha qualcosa da riflettere
-    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True
-    n, l = w.node_tree.nodes, w.node_tree.links
-    tc = n.new('ShaderNodeTexCoord')
-    dot = n.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'
-    dot.inputs[1].default_value = Vector((-.55, .6, .58)).normalized()
-    r = n.new('ShaderNodeValToRGB'); e = r.color_ramp
-    e.elements[0].position = 0.0; e.elements[0].color = (.018, .022, .03, 1)
-    e.elements[1].position = 1.0; e.elements[1].color = (1.5, 1.45, 1.35, 1)
-    for p, c in ((.35, (.07, .08, .10, 1)), (.56, (.30, .32, .36, 1)), (.72, (.16, .17, .2, 1)), (.86, (.75, .75, .74, 1))):
-        q = e.elements.new(p); q.color = c
-    l.new(tc.outputs['Generated'], dot.inputs[0]); l.new(dot.outputs['Value'], r.inputs[0])
-    l.new(r.outputs[0], n['Background'].inputs[0]); n['Background'].inputs[1].default_value = .8
-    luce('chiave', (-4.6, 5.6, 9.5), 4.2, 880, (1, .96, .9))
-    luce('lama', (-2.6, 3.2, 12), 1.9, 130, (1, .98, .94))      # quasi a picco: dà il riflesso lucido
-    luce('riempi', (7, -5, 7), 6, 90, (.75, .85, 1))
-    return s
-
-def luce(nome, pos, lato, watt, col):
-    d = bpy.data.lights.new(nome, 'AREA'); d.size = lato; d.energy = watt; d.color = col
-    o = bpy.data.objects.new(nome, d); o.location = pos
-    o.rotation_euler = (-Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.collection.objects.link(o)
-
-def ripresa(nome, largo, alto, px):
-    """largo/alto in unità; px = larghezza in pixel"""
-    s = bpy.context.scene
-    c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = max(largo, alto)
-    o = bpy.data.objects.new('c', c); o.location = (0, 0, 20); bpy.context.collection.objects.link(o)
-    s.camera = o
-    s.render.resolution_x = round(px * SCALA); s.render.resolution_y = round(px * SCALA * alto / largo)
-    s.render.filepath = os.path.join(OUT, nome + '.png')
-    bpy.ops.render.render(write_still=True)
-    bpy.data.objects.remove(o)
-    print('FATTO', nome, flush=True)
-
-def piano():
-    bpy.ops.mesh.primitive_plane_add(size=60); o = bpy.context.object; o.is_shadow_catcher = True
-    o.data.materials.append(mat('piano', (.16, .2, .24), 0, .6)); return o
-
-# ---------- materiali ----------
-def mat(nome, col, metallo=0., ruv=.4, grana=0., scala=30., usura=0., col2=(.62, .62, .6), sotto=0., emis=None, forza=0., vernice=0., spazz=None, sporco=0., lucido=.5):
-    m = bpy.data.materials.get(nome)
-    if m: return m
-    m = bpy.data.materials.new(nome); m.use_nodes = True
-    n, l = m.node_tree.nodes, m.node_tree.links
-    b = n['Principled BSDF']
-    b.inputs['Base Color'].default_value = (*col, 1)
-    b.inputs['Metallic'].default_value = metallo; b.inputs['Roughness'].default_value = ruv
-    b.inputs['Specular IOR Level'].default_value = lucido
-    b.inputs['Coat Weight'].default_value = vernice; b.inputs['Coat Roughness'].default_value = .12
-    if sotto:
-        b.inputs['Subsurface Weight'].default_value = sotto
-        b.inputs['Subsurface Radius'].default_value = (.5, .2, .1); b.inputs['Subsurface Scale'].default_value = .3
-    if emis:
-        b.inputs['Emission Color'].default_value = (*emis, 1); b.inputs['Emission Strength'].default_value = forza
-    tc = n.new('ShaderNodeTexCoord')
-    def rum(sc, det=4., stira=None):
-        t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = sc; t.inputs['Detail'].default_value = det
-        if stira:
-            mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = stira
-            l.new(tc.outputs['Object'], mp.inputs[0]); l.new(mp.outputs[0], t.inputs['Vector'])
-        else: l.new(tc.outputs['Object'], t.inputs['Vector'])
-        return t.outputs['Fac']
-    def mate(op, a, c, clamp=False):
-        q = n.new('ShaderNodeMath'); q.operation = op; q.use_clamp = clamp
-        for i, v in enumerate((a, c)):
-            if isinstance(v, (int, float)): q.inputs[i].default_value = v
-            else: l.new(v, q.inputs[i])
-        return q.outputs[0]
-    norm = None
-    if grana or spazz:
-        bu = n.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = grana or .15; bu.inputs['Distance'].default_value = .02
-        l.new(rum(scala, 3, spazz), bu.inputs['Height']); norm = bu.outputs[0]; l.new(norm, b.inputs['Normal'])
-    colore = None
-    if sporco:
-        mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'
-        mx.inputs[6].default_value = (*col, 1); mx.inputs[7].default_value = (col[0] * .35, col[1] * .33, col[2] * .3, 1)
-        l.new(mate('MULTIPLY', mate('MULTIPLY', mate('SUBTRACT', rum(2.2, 8), .45), 4, True), sporco), mx.inputs[0])
-        colore = mx.outputs[2]
-        l.new(mate('ADD', mate('MULTIPLY', rum(5, 6), .3), ruv - .12), b.inputs['Roughness'])
-    if usura:
-        # bordi consumati: dove la normale smussata si scosta da quella vera, e il rumore lo permette
-        bv = n.new('ShaderNodeBevel'); bv.samples = 6; bv.inputs['Radius'].default_value = .09
-        ge = n.new('ShaderNodeNewGeometry'); dp = n.new('ShaderNodeVectorMath'); dp.operation = 'DOT_PRODUCT'
-        l.new(bv.outputs[0], dp.inputs[0]); l.new(ge.outputs['Normal'], dp.inputs[1])
-        bordo = mate('MULTIPLY', mate('SUBTRACT', 1., dp.outputs['Value']), 9.)
-        k = mate('MULTIPLY', mate('SUBTRACT', mate('ADD', bordo, mate('MULTIPLY', rum(9, 9), 1.5)), 1.55 - usura * .5), 7., True)
-        mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (*col, 1); mx.inputs[7].default_value = (*col2, 1)
-        if colore: l.new(colore, mx.inputs[6])
-        l.new(k, mx.inputs[0]); colore = mx.outputs[2]
-        if metallo < .5: l.new(k, b.inputs['Metallic'])
-    if colore: l.new(colore, b.inputs['Base Color'])
-    return m
-
-nero = lambda: mat('nero', (.022, .024, .027), .1, .42, .25, 60, usura=.55, sporco=.3)
-neroplast = lambda: mat('neroplast', (.018, .019, .021), 0, .38, .3, 90, sporco=.2)
-buio = lambda: mat('buio', (.004, .004, .005), 0, .6)
-cromo = lambda: mat('cromo', (.78, .78, .77), 1, .2, .05, 14, sporco=.25)
-satin = lambda: mat('satin', (.55, .56, .57), 1, .36, .12, 40, spazz=(1, 14, 1), sporco=.35)
-bianco = lambda: mat('bianco', (.85, .84, .78), 0, .5)
-
-# ---------- forme ----------
-def tondo(w, h, r, d, seg=14):
-    w, h = max(w - 2 * d, .02), max(h - 2 * d, .02); r = min(max(r - d, .01), w / 2, h / 2)
-    p = []
-    for cx, cy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
-        for i in range(seg + 1):
-            a = math.radians(a0 + 90 * i / seg)
-            p.append((cx * (w / 2 - r) + r * math.cos(a), cy * (h / 2 - r) + r * math.sin(a)))
-    return p
-def poligono(rag, lati, d, den=8):
-    p = []
-    for i in range(lati):
-        a, b = (math.radians(360 * (i + q) / lati) for q in (0, 1)); R = rag - d
-        for j in range(den):
-            t = j / den; p.append((R * (math.cos(a) * (1 - t) + math.cos(b) * t), R * (math.sin(a) * (1 - t) + math.sin(b) * t)))
-    return p
-def dentato(rag, denti, prof, d, n=240):
-    R = rag - d
-    return [((R - prof * (.5 + .5 * math.cos(denti * a)) ** 3) * math.cos(a), (R - prof * (.5 + .5 * math.cos(denti * a)) ** 3) * math.sin(a)) for a in (2 * math.pi * i / n for i in range(n))]
-
-def loft(nome, anello, profilo, m, pos=(0, 0, 0), rot=(0, 0, 0), chiudi=True, ang=38):
-    """anello(rientro) -> punti; profilo = [(rientro, z)...] dal basso in su"""
-    v, f = [], []
-    for d, z in profilo: v += [(x, y, z) for x, y in anello(d)]
-    n = len(v) // len(profilo)
-    for k in range(len(profilo) - 1):
-        for i in range(n):
-            j = (i + 1) % n; a = k * n; f.append((a + i, a + j, a + n + j, a + n + i))
-    if chiudi: f.append(tuple(range(len(v) - n, len(v))))
-    me = bpy.data.meshes.new(nome); me.from_pydata(v, [], f); me.materials.append(m)
-    me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(ang))
-    o = bpy.data.objects.new(nome, me); o.location = pos; o.rotation_euler = rot; bpy.context.collection.objects.link(o)
-    return o
-def smusso(h, r, passi=6, base=0, fuori=0):
-    """profilo di un pezzo con bordo arrotondato"""
-    return [(fuori, base)] + [(fuori + r * (1 - math.cos(math.pi / 2 * i / passi)), h - r + r * math.sin(math.pi / 2 * i / passi)) for i in range(passi + 1)]
-def cerchio(r, seg=24): return lambda d: [(max(r - d, .004) * math.cos(t), max(r - d, .004) * math.sin(t)) for t in (math.pi * i / (2 * seg) for i in range(4 * seg))]
-def rett(w, h, r, seg=14): return lambda d: tondo(w, h, r, d, seg)
-
-def vite(x, y, r=.2, ang=0., z=0.):
-    loft('rondella', cerchio(r * 1.25), [(0, z), (0, z + .02), (.02, z + .035)], satin(), (x, y, 0))
-    p = [(0, z + .03), (0, z + .07), (r * .12, z + .1), (r * .4, z + .125), (r * .8, z + .135)]
-    loft('vite', cerchio(r), p, cromo(), (x, y, 0))
-    for a in (ang, ang + 90):
-        loft('taglio', rett(r * 1.3, r * .24, r * .05), [(0, z + .128), (0, z + .139)], buio(), (x, y, 0), (0, 0, math.radians(a)))
-
-# ---------- bottone ----------
-TINTE = {
-    'ambra': ((.72, .25, .008), (1, .42, .02)), 'rosso': ((.5, .014, .008), (1, .07, .015)),
-    'verde': ((.02, .20, .06), (.06, 1, .2)), 'avorio': ((.66, .6, .46), (1, .74, .34)),
+# ---------- pulsante annunciatore: vetro fumé, barra che si accende dietro il vetro ----------
+TINTE = {      # bordo e cuore della luce
+    'ambra': ((1, .30, .008), (1, .60, .12)), 'rosso': ((1, .020, .006), (1, .17, .07)),
+    'verde': ((.02, .85, .16), (.32, 1, .42)), 'avorio': ((1, .76, .44), (1, .93, .76)),
 }
-def bottone(t, giu, acceso):
-    scena(); piano(); col, em = TINTE[t]
-    R = rett(3.0, 3.0, .32)
-    loft('flangia', R, [(0, 0), (0, .07), (.03, .10), (.30, .10)], nero(), chiudi=False)
-    loft('ghiera', R, [(.16, .05), (.16, .46), (.19, .52), (.24, .55), (.31, .55), (.36, .52), (.39, .45), (.39, -.3)], satin(), chiudi=False)
-    loft('pozzo', R, [(.38, -.2), (1.2, -.2)], buio())
-    z = .10 if giu == 1 else .34 if giu else .62
-    C0 = rett(2.08, 2.08, .26)
-    C = lambda d: C0(d) if d >= 0 else [((1 + d) * (x * (1 + d) - u * d), (1 + d) * (y * (1 + d) - v * d)) for (x, y), (u, v) in zip(C0(.09), [(.99 * math.cos(t), .99 * math.sin(t)) for t in (math.radians(90 * (q + (i + .5) / 15)) for q in range(4) for i in range(15))])]   # conca: dal quadrato al cerchio
-    m = mat('tappo' + str(acceso), col, 0, .3, .12, 50, sotto=.25, vernice=.35, sporco=.35, emis=em, forza=.16 if acceso else 0)
-    conca = [(-k / 14, z + .5 - .17 * (1 - (1 - k / 14) ** 2.2)) for k in range(1, 14)]
-    loft('tappo', C, [(0, z - .6), (0, z + .40), (.012, z + .45), (.04, z + .485), (.09, z + .5)] + conca, m, ang=60)
-    # barra luminosa
-    zz = z + .42
-    loft('cornice', rett(1.42, .46, .08, 8), [(0, zz - .1), (0, zz + .05), (.03, zz + .075), (.07, zz + .075), (.09, zz + .04)], neroplast(), (0, .45, 0))
-    lente = mat('lente' + str(acceso), tuple(c * (.5 if acceso else .10) + .01 for c in em), 0, .18, vernice=.6, emis=em, forza=1.7 if acceso else 0)
-    loft('lente', rett(1.20, .25, .05, 8), [(0, zz), (0, zz + .05), (.03, zz + .065)], lente, (0, .45, 0))
+CORSA = (.62, .44, .26, .10, .40)      # alzato, 1/3, 2/3, fondo, ritorno
+LUCE = (.32, .32, .9, 1.5, 1.1)
+def bottone(t, i):
+    scena(); piano(2.8, 2.8); em, ca = TINTE[t]; liv = LUCE[i]; z = CORSA[i]
+    loft('flangia', rett(3.16, 3.16, .16), [(0, 0), (0, .06), (.015, .085), (.05, .095), (.3, .095)], nero(), chiudi=False)
+    loft('cornice', rett(2.90, 2.90, .14), [(0, .05), (0, .33), (.02, .38), (.05, .40), (.09, .40), (.12, .375), (.135, .31), (.14, -.9)], mat('canna', (.12, .124, .13), .85, .34, .08, 90, usura=.7, sporco=.5), chiudi=False)
+    loft('pozzo', rett(2.66, 2.66, .1), [(0, -.9), (.4, -.9)], buio())
+    # tappo: telaio sottile satinato attorno a due vetri separati da un filo
+    loft('tappo', rett(2.48, 2.48, .12), [(0, -.85), (0, z - .05), (.015, z - .012), (.045, z), (.085, z), (.10, z - .035), (.11, z - .07)], mat('telaio', (.03, .031, .034), .5, .36, .06, 120, usura=.55, sporco=.2), chiudi=False)
+    loft('letto', rett(2.34, 2.34, .1), [(0, z - .09), (0, z - .08)], buio())
+    def vetro(nome, h, y, m): 
+        loft(nome, rett(2.25, h, .07), [(0, z - .10), (0, z - .05), (.02, z - .025), (.06, z - .012), (.25, z + .002), (.45, z + .006)], m, (0, y, 0), ang=70)
+    vetro('sopra', 1.15, .55, luminoso(f's{t}{i}', em, ca, liv * .12, 1., .05, 0, -.68, morb=.3, alone=.5, largo=.3, riposo=0))
+    vetro('sotto', 1.06, -.585, luminoso(f'v{t}{i}', em, ca, liv, .94, .35, morb=.05, alone=.16, largo=.20))
+    testo('ON', 0, -.61, z + .008, .50, mat('inciso', (.006, .006, .006), 0, .5))
 def fai_bottoni():
     for t in TINTE:
-        for i, (g, a) in enumerate(((0, 0), (.5, 1), (1, 1), (0, 1))):
-            nome = f'b-{t}-{i}'
-            if vuoi(nome): bottone(t, g, a); ripresa(nome, 3.9, 3.9, 288)
+        for i in range(5):
+            if vuoi(f'b-{t}-{i}'): bottone(t, i); ripresa(f'b-{t}-{i}', 3.9, 3.9, 400)
 
-# ---------- levetta ----------
+# ---------- levetta: dado e rondella direttamente sulla lamiera ----------
 def levetta(ang):
     scena(); piano()
-    P = rett(2.3, 3.9, .35)
-    loft('piastra', P, smusso(.16, .07), nero())
-    [vite(x, y, .11, 31 * x + 50 * y, .15) for x in (-.88, .88) for y in (-1.68, 1.68)]
-    loft('rond', cerchio(.9), smusso(.25, .05, base=.1), satin())
-    loft('dado', lambda d: poligono(.84, 6, d), [(0, .2), (0, .50), (.05, .56), (.14, .58)], cromo())
-    loft('colletto', cerchio(.56), [(0, .5), (0, .68), (.03, .72), (.10, .74), (.15, .70), (.17, .5)], cromo(), chiudi=False)
-    loft('foro', cerchio(.42), [(0, .5), (0, .6)], buio())
-    # leva a mazza: tornita lungo z, poi inclinata; segno: angolo positivo = su
-    pr = [(.25, -.3), (.25, .1), (.22, .35), (.20, .8), (.23, 1.25), (.32, 1.75), (.38, 2.05)]
-    pr += [(.38 * math.cos(a), 2.08 + .38 * math.sin(a)) for a in np.linspace(.1, 1.45, 8)]
-    loft('leva', lambda r: [(r * math.cos(2 * math.pi * i / 48), r * math.sin(2 * math.pi * i / 48)) for i in range(48)], pr, mat('leva', (.9, .9, .88), 1, .24, .03, 12, sporco=.15), (0, 0, .5), (math.radians(-ang), 0, 0), ang=70)
-    loft('sfera', cerchio(.34), [(0, .5), (.02, .62), (.08, .72), (.17, .79), (.28, .82)], mat('gomma', (.02, .02, .02), 0, .7), ang=70)
+    loft('rond', cerchio(1.12, 48), [(0, 0), (0, .07), (.02, .09), (.3, .09)], satin())
+    for k in range(24): loft('dente', rett(.13, .06, .01, 3), [(0, .08), (0, .115), (.01, .12)], satin(), (1.04 * math.cos(k * math.pi / 12), 1.04 * math.sin(k * math.pi / 12), 0), (0, 0, k * math.pi / 12 + .5))
+    loft('dado', lambda d: poligono(.94, 6, d), [(0, .09), (0, .42), (.03, .46), (.10, .485), (.13, .487)], mat('dado', (.58, .58, .57), 1, .26, .06, 70, sporco=.4), rot=(0, 0, .22))
+    loft('canna', cerchio(.60, 48), [(0, .45), (0, .72), (.02, .75), (.07, .765), (.13, .74), (.16, .5)], cromo(), chiudi=False)
+    for k in range(3): loft('filetto', cerchio(.625, 48), [(.03, .50 + .07 * k), (0, .53 + .07 * k), (.03, .56 + .07 * k)], satin(), chiudi=False)
+    loft('foro', cerchio(.46), [(0, .5), (0, .55)], buio())
+    pr = [(.24, -.3), (.24, .1), (.205, .35), (.185, .8), (.21, 1.25), (.30, 1.75), (.37, 2.05)]
+    pr += [(.37 * math.cos(a), 2.08 + .37 * math.sin(a)) for a in np.linspace(.1, 1.45, 10)]
+    loft('leva', lambda r: [(r * math.cos(2 * math.pi * i / 64), r * math.sin(2 * math.pi * i / 64)) for i in range(64)], pr, mat('leva', (.70, .70, .69), 1, .19, .025, 90, sporco=.15), (0, 0, .5), (math.radians(-ang), 0, 0), ang=70)
+    loft('gomma', cerchio(.45), [(0, .55), (.02, .64), (.09, .73), (.18, .79), (.29, .82)], mat('gomma', (.014, .014, .015), 0, .6, .1, 80), ang=70)
 def fai_levette():
-    for i, a in enumerate((-40, -20, 0, 20, 40)):
-        if vuoi(f'l-{i}'): levetta(a); ripresa(f'l-{i}', 3.3, 4.4, 276)
+    for i, a in enumerate((-40, -33, -17, 0, 17, 33, 40)):
+        if vuoi(f'l-{i}'): levetta(a); ripresa(f'l-{i}', 3.0, 4.4, 300)
 
 # ---------- manopola ----------
+def concentrico(nome, col):
+    m = mat(nome, col, 1, .30, sporco=.15); n, l, q, x, y = nodi(m); b = n['Principled BSDF']
+    r = q('SQRT', q('ADD', q('MULTIPLY', x, x), q('MULTIPLY', y, y))); no = n.new('ShaderNodeTexNoise'); no.noise_dimensions = '1D'; no.inputs['Scale'].default_value = 55; no.inputs['Detail'].default_value = 3; l.new(r, no.inputs['W'])
+    bu = n.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .35; bu.inputs['Distance'].default_value = .012; l.new(no.outputs['Fac'], bu.inputs['Height']); l.new(bu.outputs[0], b.inputs['Normal'])
+    b.inputs['Anisotropic'].default_value = .7; return m
 def manopola(ang):
-    scena(); piano()
-    loft('base', cerchio(1.62, 40), [(0, 0), (0, .10), (.03, .15), (.08, .17), (.3, .17)], nero())
-    loft('anello', cerchio(1.40, 40), [(0, .1), (0, .24), (.03, .27), (.09, .27), (.12, .22)], satin(), chiudi=False)
-    rot = (0, 0, math.radians(ang)); pl = mat('bachelite', (.022, .022, .024), 0, .30, .1, 60, vernice=.25, usura=.25, col2=(.16, .16, .16), sporco=.25)
-    loft('corpo', lambda d: dentato(1.24, 22, .10, d), [(0, .2), (.03, .72), (.06, .80), (.12, .85), (.20, .87), (.3, .86), (1.1, .84)], pl, rot=rot, ang=50)
-    loft('disco', cerchio(.96, 40), [(0, .8), (0, .9), (.03, .92), (.2, .92)], satin(), rot=rot)
-    B = loft('barra', rett(2.66, .62, .27), smusso(1.55, .13, base=.7), pl, (.06, 0, 0), rot)
-    B.location = (.06 * math.cos(rot[2]), .06 * math.sin(rot[2]), 0)
+    scena(); piano(); rot = (0, 0, math.radians(ang)); pl = mat('morbida', (.019, .0195, .021), 0, .44, .16, 130, usura=.35, col2=(.10, .10, .10), sporco=.35)
+    loft('collare', cerchio(1.50, 48), [(0, 0), (0, .07), (.02, .10), (.06, .11), (.3, .11)], satin())
+    loft('gonna', cerchio(1.42, 72), [(0, .12), (0, .26), (.03, .31), (.10, .36), (.2, .39)], pl, rot=rot)
+    loft('corpo', lambda d: dentato(1.20, 44, .045, d, 528), [(0, .36), (.03, .98), (.05, 1.05), (.10, 1.10), (.16, 1.12)], pl, rot=rot, ang=32)
+    loft('disco', cerchio(1.0, 64), [(0, 1.05), (0, 1.13), (.02, 1.145), (.05, 1.15)], concentrico('tornito', (.34, .345, .35)), rot=rot)
     c, s = math.cos(rot[2]), math.sin(rot[2])
-    loft('tacca', rett(1.16, .15, .05, 6), [(0, 1.5), (0, 1.556), (.01, 1.562)], mat('tacca', (.95, .93, .85), 0, .45, emis=(1, .95, .8), forza=.15), (.72 * c, .72 * s, 0), rot)
+    loft('barra', rett(2.52, .50, .16), [(-.02, 1.1), (0, 1.6), (.02, 1.70), (.06, 1.75), (.12, 1.765)], pl, (.10 * c, .10 * s, 0), rot)
+    av = mat('tacca', (.92, .90, .82), 0, .45, emis=(1, .95, .8), forza=.12)
+    loft('tacca', rett(.92, .10, .02, 4), [(0, 1.75), (0, 1.772)], av, (.84 * c, .84 * s, 0), rot)
+    loft('tacca2', rett(.16, .085, .01, 4), [(0, .38), (0, .396)], av, (1.28 * c, 1.28 * s, 0), rot)
 def fai_manopole():
-    for i in range(7):
-        if vuoi(f'm-{i}'): manopola(45 - 15 * i); ripresa(f'm-{i}', 3.7, 3.7, 300)
+    for i in range(13):
+        if vuoi(f'm-{i:02}'): manopola(45 - 7.5 * i); ripresa(f'm-{i:02}', 3.5, 3.5, 360)
 
 # ---------- cursore ----------
 def binario():
-    scena(); piano(); W = 15.
-    P = rett(W, 1.9, .45)
-    loft('piastra', P, smusso(.14, .06), nero())
-    loft('sponda', rett(W - 1.0, .86, .43), [(0, .1), (0, .24), (.03, .28), (.10, .28), (.15, .24), (.17, .1)], satin(), chiudi=False)
-    loft('fondo', rett(W - 1.3, .58, .29), [(0, .13), (0, .15)], buio())
-    for s in (-1, 1): vite(s * (W / 2 - .26), 0, .12, 30 * s, .13)
-def tacca():
-    scena(); piano()
-    loft('tacca', rett(.13, .5, .05, 6), [(0, 0), (0, .04), (.02, .055)], mat('avorio', (.85, .82, .7), 0, .4))
+    scena(); W = 15.; piano(W - .6, .9, .45)
+    loft('sponda', rett(W - .4, 1.10, .55), [(0, 0), (0, .07), (.02, .095), (.06, .105), (.17, .105), (.20, .085), (.22, -.5)], mat('sponda', (.10, .104, .11), .8, .36, .06, 90, usura=.8, sporco=.5), chiudi=False)
+    loft('fondo', rett(W - .7, .7, .33), [(0, -.5), (0, -.49)], buio())
+    loft('guida', rett(W - 1.5, .10, .04, 4), [(0, -.3), (0, -.12), (.02, -.1)], satin())
 def maniglia(k):
-    scena(); piano()
-    if k == 0:    # cappuccio nero a coste con riga bianca
-        loft('m', rett(1.5, 2.7, .22), [(0, .32), (0, .5), (.10, 1.0), (.13, 1.06), (.2, 1.08)], neroplast())
+    scena(); piano(); av = mat('riga', (.92, .90, .82), 0, .42, emis=(1, .95, .85), forza=.1)
+    if k == 0:    # cappuccio da mixer, plastica morbida a coste con conca per il dito
+        m = mat('morb', (.017, .0175, .019), 0, .42, .15, 130, usura=.3, col2=(.1, .1, .1), sporco=.3)
+        loft('m', rett(1.44, 2.66, .14), [(0, .30), (.02, .9), (.05, .99), (.10, 1.02), (.2, 1.02)], m)
         for i in range(-4, 5):
-            if i: loft('c', rett(.075, 2.3, .03, 4), [(0, 1.0), (.005, 1.13 + .02 * abs(i)), (.02, 1.15 + .02 * abs(i))], neroplast(), (i * .145 + (.03 if i > 0 else -.03), 0, 0))
-        loft('r', rett(.11, 2.34, .03, 4), [(0, 1.0), (0, 1.1), (.01, 1.105)], mat('riga', (.95, .93, .86), 0, .4, emis=(1, .95, .85), forza=.12))
-    elif k == 1:  # alluminio zigrinato con riga arancio
-        loft('m', rett(1.5, 2.7, .3), smusso(1.05, .12, base=.3), satin())
+            if i: loft('c', rett(.07, 2.34, .025, 4), [(0, .98), (.008, 1.05 + .026 * abs(i)), (.02, 1.065 + .026 * abs(i))], m, (i * .142 + (.02 if i > 0 else -.02), 0, 0))
+        loft('r', rett(.075, 2.38, .015, 4), [(0, 1.0), (0, 1.045)], av)
+    elif k == 1:  # alluminio fresato
+        loft('m', rett(1.44, 2.66, .12), [(0, .30), (0, .98), (.03, 1.05), (.08, 1.07), (.3, 1.075)], mat('fresa', (.50, .505, .51), 1, .30, .10, 26, spazz=(26, 1, 1), sporco=.35))
         for s in (-1, 1):
-            for i in range(4): loft('g', rett(.07, 2.1, .03, 4), [(0, 1.0), (0, 1.062)], buio(), (s * (.28 + i * .125), 0, 0))
-        loft('r', rett(.17, 2.5, .04, 4), [(0, 1.0), (0, 1.07), (.01, 1.075)], mat('arancio', (.9, .2, .01), 0, .4, emis=(1, .25, .02), forza=.15))
-    else:         # leva di spinta: impugnatura a cilindro color crema, col pulsante
+            for i in range(5): loft('g', rett(.045, 2.2, .015, 4), [(0, 1.0), (0, 1.0775)], buio(), (s * (.24 + i * .098), 0, 0))
+        loft('r', rett(.10, 2.5, .015, 4), [(0, 1.0), (0, 1.082)], mat('arancio', (.85, .13, .006), 0, .4))
+    else:         # impugnatura da manetta, resina chiara consumata
         loft('g', rett(1.0, 1.0, .2), smusso(.7, .1, base=.3), satin())
-        cr = mat('crema', (.62, .58, .48), 0, .34, .08, 50, vernice=.3, usura=.2, col2=(.25, .24, .2), sporco=.4)
-        loft('m', rett(1.24, 2.8, .5), [(0, .6), (-.04, .8), (0, 1.0), (.08, 1.18), (.2, 1.32), (.36, 1.40), (.5, 1.42)], cr, ang=70)
-        loft('p', cerchio(.27), [(0, 1.3), (0, 1.47), (.03, 1.5), (.1, 1.52)], mat('pr', (.55, .02, .01), 0, .3, vernice=.4), (0, .72, 0))
-        loft('r', rett(.10, 1.3, .03, 4), [(0, 1.3), (0, 1.425)], buio(), (0, -.45, 0))
+        cr = mat('crema', (.50, .475, .40), 0, .38, .10, 110, vernice=.12, usura=.5, col2=(.2, .19, .165), sporco=.5)
+        loft('m', rett(1.24, 2.74, .5), [(0, .6), (-.04, .8), (0, 1.0), (.08, 1.18), (.2, 1.32), (.36, 1.40), (.5, 1.42)], cr, ang=70)
+        loft('sede', cerchio(.32), [(0, 1.3), (0, 1.43), (.03, 1.445), (.06, 1.40)], satin(), (0, .72, 0), chiudi=False)
+        loft('p', cerchio(.24), [(0, 1.3), (0, 1.46), (.03, 1.49), (.1, 1.505)], mat('pr', (.42, .012, .008), 0, .32, vernice=.3), (0, .72, 0))
+        loft('r', rett(.07, 1.3, .02, 4), [(0, 1.3), (0, 1.424)], buio(), (0, -.45, 0))
 def fai_cursori():
-    if vuoi('c-binario'): binario(); ripresa('c-binario', 15.6, 2.6, 936)
-    if vuoi('c-tacca'): tacca(); ripresa('c-tacca', .5, .9, 30)
+    if vuoi('c-binario'): binario(); ripresa('c-binario', 15.6, 2.6, 1216)
     for k in range(3):
-        if vuoi(f'c-maniglia-{k}'): maniglia(k); ripresa(f'c-maniglia-{k}', 2.6, 3.7, 156)
+        if vuoi(f'c-maniglia-{k}'): maniglia(k); ripresa(f'c-maniglia-{k}', 2.6, 3.7, 203)
 
 # ---------- fungo da tenere premuto ----------
-def fungo(giu, acceso):
-    scena(); piano()
-    gi = mat('giallo', (.72, .42, .012), 0, .36, .12, 40, usura=.5, sporco=.6, vernice=.2)
-    loft('flangia', cerchio(1.95, 48), [(0, 0), (0, .12), (.03, .17), (.09, .19), (.3, .19)], gi)
-    loft('gola', cerchio(1.44, 48), [(0, .15), (0, .28), (.04, .33), (.12, .33), (.17, .28), (.17, .12)], cromo(), chiudi=False)
-    loft('fondo', cerchio(1.3, 40), [(0, .13), (0, .14)], buio())
-    loft('soffietto', cerchio(.8, 40), [(0, 0), (0, .7)], neroplast())
-    z = .18 if giu else .62
-    ro = mat('fungo' + str(acceso), (.50, .010, .008), 0, .26, .05, 30, vernice=.5, sotto=.15, sporco=.3, emis=(1, .06, .02), forza=.35 if acceso else 0)
-    R = 1.5
-    pr = [(.1, z), (.02, z + .05), (0, z + .14), (.02, z + .24)] + [(R - R * .985 * math.cos(a), z + .24 + .52 * math.sin(a)) for a in np.linspace(.12, 1.5, 18)]
-    loft('testa', cerchio(R, 48), pr, ro, ang=75)
+def fungo(i):
+    scena(); piano(3.1, 3.1, 1.55); z = (.66, .42, .16)[i]; R = 1.46
+    gi = mat('giallo', (.60, .33, .008), 0, .40, .14, 90, usura=.7, sporco=.6, vernice=.1)
+    loft('flangia', cerchio(1.95, 64), [(0, 0), (0, .10), (.02, .14), (.06, .155), (.46, .155), (.50, .12), (.52, -.3)], gi, chiudi=False)
+    for a in range(12): loft('tacca', rett(.05, .22, .01, 3), [(0, .15), (0, .1575)], buio(), (1.74 * math.cos(a * math.pi / 6), 1.74 * math.sin(a * math.pi / 6), 0), (0, 0, a * math.pi / 6 + math.pi / 2))
+    loft('fondo', cerchio(1.46, 40), [(0, -.3), (0, -.29)], buio())
+    loft('soffietto', cerchio(.9, 40), [(0, -.3), (0, .5)], neroplast())
+    ro = mat(f'fungo{i}', (.36, .006, .005), 0, .36, .10, 130, vernice=.2, sotto=.22, sporco=.25, usura=.15, col2=(.22, .02, .015), emis=(1, .03, .01), forza=(0, .05, .22)[i])
+    pr = [(.12, z), (.02, z + .05), (0, z + .13), (.015, z + .22)] + [(R - R * .985 * math.cos(a), z + .22 + .44 * math.sin(a) - .10 * max(0, a - 1.0) ** 2) for a in np.linspace(.12, 1.5, 20)]
+    loft('testa', cerchio(R, 64), pr, ro, ang=75)
 def fai_funghi():
-    for i, (g, a) in enumerate(((0, 0), (1, 1))):
-        if vuoi(f'h-{i}'): fungo(g, a); ripresa(f'h-{i}', 4.8, 4.8, 384)
+    for i in range(3):
+        if vuoi(f'h-{i}'): fungo(i); ripresa(f'h-{i}', 4.8, 4.8, 560)
 
-# ---------- spie, viti, cornici ----------
+# ---------- spie a gemma, fissaggi, cornici ----------
 def spia(acc, giu):
     scena(); piano()
-    loft('dado', cerchio(1.2, 40), [(0, 0), (0, .12), (.03, .17), (.10, .19), (.3, .19)], nero())
-    loft('ghiera', cerchio(1.0, 40), [(0, .1), (0, .36), (.04, .42), (.10, .44), (.17, .42), (.2, .34), (.2, 0)], cromo(), chiudi=False)
-    z = .0 if giu else .24
-    em = (1, .17, .003)
-    m = mat('lente', (.7, .12, .004) if acc else (.16, .035, .008), 0, .16, vernice=.8, sotto=.2, emis=em, forza=.95 if acc else 0)
-    R = .78
-    loft('lente', cerchio(R, 40), [(0, 0), (0, z + .2)] + [(R - R * .98 * math.cos(a), z + .2 + .3 * math.sin(a)) for a in np.linspace(.1, 1.5, 12)], m, ang=70)
+    loft('dado', cerchio(1.16, 48), [(0, 0), (0, .10), (.02, .14), (.07, .155), (.3, .155)], nero())
+    loft('ghiera', cerchio(.98, 56), [(0, .1), (0, .38), (.03, .44), (.09, .465), (.15, .44), (.18, .34), (.19, 0)], cromo(), chiudi=False)
+    z = .04 if giu else .22; em, ca = (1, .20, .004), (1, .55, .12)
+    m = luminoso('gemma', em, ca, 1.9 if acc else .05, .42, .42, fondo=(.13, .030, .004), morb=.9, alone=.45, largo=.55, ruv=.06, grana=0)
+    g = lambda r, f=0.: [(r * math.cos(2 * math.pi * (i + f) / 12), r * math.sin(2 * math.pi * (i + f) / 12)) for i in range(12)]
+    # gemma sfaccettata: corone di 12 punti sfalsate
+    v, fc = [], []; cor = [(.78, 0, 0), (.78, 0, z + .12), (.60, .5, z + .33), (.36, 0, z + .45)]
+    for r, f, h in cor: v += [(x, y, h) for x, y in g(r, f)]
+    for i in range(12):
+        j = (i + 1) % 12; fc.append((i, j, 12 + j, 12 + i))
+        fc += [(12 + i, 12 + j, 24 + i), (12 + j, 24 + j, 24 + i)]
+        fc += [(24 + i, 24 + j, 36 + j), (24 + i, 36 + j, 36 + i)]
+    fc.append(tuple(range(36, 48))); me = bpy.data.meshes.new('gemma'); me.from_pydata(v, [], fc); me.materials.append(m); bpy.context.collection.objects.link(bpy.data.objects.new('gemma', me))
 def cornice_display():
-    scena(); piano()
-    w, h = 12., 8.
-    loft('telaio', rett(w, h, .7), [(0, 0), (0, .5), (.05, .62), (.14, .68), (.62, .68), (.70, .64), (.78, .5), (.95, .12)], mat('telaio', (.05, .056, .063), .2, .45, .3, 50, usura=.5, sporco=.4), chiudi=False)
-    loft('vetro', rett(w - 1.7, h - 1.7, .2), [(0, .1), (0, .12)], mat('vetro', (.003, .0045, .0045), 0, 1, lucido=0))
-    a = 0
+    scena(); piano(); w, h = 12., 8.
+    loft('telaio', rett(w, h, .45), [(0, 0), (0, .42), (.03, .52), (.09, .56), (.62, .56), (.66, .54), (.70, .46), (.92, .10)], mat('telaio', (.030, .032, .036), .1, .44, .2, 110, usura=.55, sporco=.5), chiudi=False)
+    loft('vetro', rett(w - 1.7, h - 1.7, .2), [(0, .1), (0, .12)], mat('vetro', (.0025, .0035, .0035), 0, 1, lucido=0))
     for x in (-1, 1):
-        for y in (-1, 1): a += 37; vite(x * (w / 2 - .42), y * (h / 2 - .42), .17, a, .66)
-def targhetta():
-    scena(); piano()
-    loft('t', rett(6, 2, .16), [(0, 0), (0, .07), (.02, .10), (.07, .125), (.3, .125)], mat('targa', (.007, .0075, .009), 0, .5, .25, 70, sporco=.5, usura=.25, col2=(.3, .3, .28)))
+        for y in (-1, 1): vite(x * (w / 2 - .36), y * (h / 2 - .36), .13, 37 * x + 20 * y, .54)
 def finestra(acc):
     scena(); piano()
-    loft('c', rett(6, 2, .2), [(0, 0), (0, .12), (.03, .17), (.08, .19), (.15, .19), (.20, .15), (.22, .08)], nero(), chiudi=False)
-    m = mat('v', (.8, .26, .006) if acc else (.016, .016, .017), 0, .3, vernice=.3, emis=(1, .31, .004), forza=.75 if acc else 0)
-    loft('v', rett(5.58, 1.58, .08), [(0, .05), (0, .1), (.03, .11)], m)
+    loft('c', rett(6, 2, .12), [(0, 0), (0, .10), (.02, .14), (.05, .155), (.10, .155), (.13, .135), (.15, -.1)], nero(), chiudi=False)
+    em, ca = (1, .33, .008), (1, .66, .17)
+    m = luminoso('v', em, ca, 1.45, 2.66, .66, fondo=(.20, .07, .006), morb=.32, alone=.3, largo=.4, ruv=.22) if acc else mat('v', (.012, .0125, .0135), 0, .2, .03, 90, vernice=.3)
+    loft('v', rett(5.68, 1.68, .06), [(0, .02), (0, .06), (.02, .075)], m)
+def ottone():
+    scena(); piano(); m = mat('ottone', (.62, .40, .13), 1, .30, .10, 24, spazz=(1, 30, 1), usura=.3, col2=(.75, .55, .25), sporco=.8)
+    loft('t', rett(6, 2.6, .14), [(0, 0), (0, .09), (.02, .12), (.05, .13), (.14, .13), (.155, .115), (.17, .115), (.185, .13), (.4, .13)], m)
+    for x in (-1, 1): vite(x * 2.66, 0, .11, 40 * x, .125)
 def fai_resto():
     for i, (a, g) in enumerate(((0, 0), (1, 0), (1, 1))):
-        if vuoi(f'spia-{i}'): spia(a, g); ripresa(f'spia-{i}', 3., 3., 192)
-    for i, a in enumerate((12, 41, 68)):
-        if vuoi(f'vite-{i}'): scena(); piano(); vite(0, 0, .5, a); ripresa(f'vite-{i}', 1.8, 1.8, 48)
-    if vuoi('display'): cornice_display(); ripresa('display', 12.6, 8.6, 630)
-    if vuoi('targhetta'): targhetta(); ripresa('targhetta', 6.4, 2.4, 256)
+        if vuoi(f'spia-{i}'): spia(a, g); ripresa(f'spia-{i}', 3., 3., 230)
+    for i, a in enumerate((45, 38, 52)):
+        if vuoi(f'vite-{i}'): scena(); piano(); dzus(0, 0, .5, a); ripresa(f'vite-{i}', 2., 2., 84)
+    if vuoi('display'): cornice_display(); ripresa('display', 12.6, 8.6, 819)
     for i in (0, 1):
-        if vuoi(f'finestra-{i}'): finestra(i); ripresa(f'finestra-{i}', 6.4, 2.4, 256)
+        if vuoi(f'finestra-{i}'): finestra(i); ripresa(f'finestra-{i}', 6.4, 2.4, 333)
+    if vuoi('ottone'): ottone(); ripresa('ottone', 6.3, 2.9, 480)
 
-# ---------- volantino e tasto gigante ----------
-def tubo(punti, rag, m, z=0.):
-    cu = bpy.data.curves.new('tubo', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1; cu.bevel_resolution = 10; cu.resolution_u = 24
-    sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(punti) - 1)
-    for q, (x, y), ra in zip(sp.bezier_points, punti, rag): q.co = (x, y, z); q.radius = ra; q.handle_left_type = q.handle_right_type = 'AUTO'
-    cu.use_fill_caps = True; cu.materials.append(m); o = bpy.data.objects.new('tubo', cu); bpy.context.collection.objects.link(o)
-def cloche():
-    scena(); ne = mat('resina', (.03, .032, .036), 0, .36, .12, 60, vernice=.15, usura=.3, col2=(.2, .2, .2), sporco=.4)
-    for s in (-1, 1):
-        tubo([(s * .5, -.75), (s * 1.7, -1.1), (s * 2.75, -.55), (s * 3.05, .7), (s * 2.75, 2.05)], (.34, .36, .40, .43, .36), ne, .7)
-        loft('t', cerchio(.37), [(0, .5), (.02, .9), (.1, 1.06), (.25, 1.12)], ne, (s * 2.74, 2.1, 0), ang=70)
-        for k in range(5): loft('dita', rett(.62, .05, .02, 4), [(0, 1.0), (0, 1.145)], buio(), (s * (3.02 - .02 * k), -.05 + .24 * k, 0), (0, 0, s * .05 * (k - 2)))
-        loft('pul', cerchio(.17), [(0, 1), (0, 1.25), (.03, 1.28), (.08, 1.3)], mat('pr' + str(s), (.55, .02, .01) if s < 0 else (.7, .6, .1), 0, .3, vernice=.4), (s * 2.78, 1.72, 0))
-    loft('mozzo', rett(2.5, 1.9, .42), smusso(1.25, .22), ne, (0, -.62, 0))
-    loft('targa', rett(1.75, .95, .1), [(0, 1.2), (0, 1.29), (.03, 1.31)], satin(), (0, -.62, 0))
-    for x in (-1, 1): vite(x * 1.02, .05, .09, 30 * x, 1.24); vite(x * 1.02, -1.3, .09, 50 * x, 1.24)
-    for t, y, g in (('104', -.72, .62), ('SVALE AIR', -.32, .22)):
-        cu = bpy.data.curves.new('x', 'FONT'); cu.body = t; cu.size = g; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = .01; cu.materials.append(buio())
-        o = bpy.data.objects.new('x', cu); o.location = (0, y - .08, 1.315); bpy.context.collection.objects.link(o)
-def lastra(giu):
-    scena(); piano(); R = rett(6, 4.4, .5)
-    loft('ghiera', R, [(0, 0), (0, .5), (.05, .6), (.14, .64), (.24, .6), (.30, .45), (.30, -.2)], nero(), chiudi=False)
-    loft('pozzo', R, [(.28, -.2), (.9, -.2)], buio()); z = .5 if giu else .95
-    loft('tasto', rett(5.28, 3.68, .34), [(0, 0), (0, z - .2), (.03, z - .08), (.10, z - .01), (.20, z), (.45, z - .03), (.8, z - .05)], mat('tasto', (.55, .016, .008), 0, .3, .1, 45, vernice=.4, sotto=.15, sporco=.25, emis=(1, .06, .01), forza=.22 if giu else 0), ang=70)
-VERNICE = (.105, .15, .178)
-def lontana():
-    # per le lastre grandi la stessa luce, più lontana: stessa direzione, caduta più dolce
-    for n, k in (('chiave', 2.4), ('lama', 2.4), ('riempi', 2.)):
-        o = bpy.data.objects[n]; o.location *= k; o.data.size *= k * .8; o.data.energy *= k * k
+# ---------- lamiere ----------
+VERNICE = (.058, .083, .099)      # grigio-azzurro da cabina, verniciato a polvere
+def uniforme(k=3.2):
+    # lastre che si ripetono: luce quasi parallela, la caduta la mette il CSS su tutto il pannello
+    for n, e in (('chiave', k), ('lama', k), ('riempi', 2.)):
+        o = bpy.data.objects[n]; o.location *= e; o.data.size *= e * .8; o.data.energy *= e * e
+vernice = lambda n='vernice', c=VERNICE: mat(n, c, 0, .46, .20, 105, usura=.62, col2=(.56, .57, .57), sporco=.75)
 def modulo(w, h):
-    scena(); lontana()
-    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -.35)); bpy.context.object.data.materials.append(buio())
-    v = mat('vernice', VERNICE, 0, .44, .5, 16, usura=.62, col2=(.46, .47, .47), sporco=.42, vernice=.12)
-    loft('piastra', rett(w - .13, h - .13, .26), [(0, -.35), (0, .0), (.02, .06), (.07, .11), (.14, .13), (.22, .135)], v)
+    scena(); uniforme()
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -.3)); bpy.context.object.data.materials.append(buio())
+    loft('piastra', rett(w - .055, h - .055, .10), [(0, -.3), (0, -.03), (.012, -.008), (.035, .0), (.2, .0)], vernice())
+def luci_rosse():
+    for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
+    bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value = 0
+    d = bpy.data.lights.new('r', 'AREA'); d.shape = 'RECTANGLE'; d.size = 9; d.size_y = 3.2; d.energy = 260; d.color = (1, .02, .008); o = bpy.data.objects.new('r', d); o.location = (0, 7.0, 1.5); bpy.context.collection.objects.link(o)
+    d = bpy.data.lights.new('r2', 'AREA'); d.size = 12; d.energy = 300; d.color = (1, .02, .008); o = bpy.data.objects.new('r2', d); o.location = (0, 4, 14); bpy.context.collection.objects.link(o)
 def strisce(m, alto):
     # bande di pericolo verniciate sopra e sotto, consumate come il resto
     n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']; prima = b.inputs['Base Color'].links[0].from_socket
@@ -384,15 +189,16 @@ def strisce(m, alto):
     ra.color_ramp.elements[0].position = .36; ra.color_ramp.elements[0].color = (.3, .28, .25, 1); ra.color_ramp.elements[1].position = .6
     l.new(ge.outputs['Position'], ru.inputs['Vector']); l.new(ru.outputs['Fac'], ra.inputs[0]); l.new(ra.outputs[0], spo.inputs[7])
     mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; l.new(dove, mx.inputs[0]); l.new(prima, mx.inputs[6]); l.new(spo.outputs[2], mx.inputs[7]); l.new(mx.outputs[2], b.inputs['Base Color'])
-def parete(rossa):
+def parete(rossa, luce=False):
     # lamiera della cabina a tutto schermo: pannelli rivettati, giunti, nervature
-    scena(); lontana(); W, H = 13., 28.14
+    scena(); uniforme(2.2); W, H = 13., 28.14
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -.3)); bpy.context.object.data.materials.append(buio())
-    v = mat('parete', (.36, .012, .008) if rossa else VERNICE, 0, .42, .5, 14, usura=.45, col2=(.42, .43, .43), sporco=.5, vernice=.2)
+    v = vernice('parete', (.034, .038, .043) if rossa else VERNICE)
     if rossa: strisce(v, H / 2 - 1.05)
     tagli = [-H / 2, -H / 2 + 1.05, H / 2 - 1.05, H / 2] if rossa else [-H / 2, H / 2]
+    if luce: luci_rosse()
     for a, b in zip(tagli, tagli[1:]):
-        o = loft('p', rett(W - .1, b - a - .09, .16), [(0, -.3), (0, .0), (.03, .06), (.09, .09), (.2, .1)], v, (0, (a + b) / 2, 0))
+        o = loft('p', rett(W - .06, b - a - .05, .12), [(0, -.3), (0, .06), (.015, .085), (.045, .10), (.2, .10)], v, (0, (a + b) / 2, 0))
         if b - a < 2: continue
         for y in (a + .42, b - .42):
             for x in np.arange(-W / 2 + .5, W / 2 - .3, (W - 1) / 10): riv(x, y)
@@ -400,7 +206,25 @@ def parete(rossa):
             k = int((b - a - .84) / 1.22)
             for y in np.linspace(a + .42, b - .42, k + 1)[1:-1]: riv(x, y)
 def riv(x, y):
-    loft('riv', cerchio(.13, 7), [(-.03, .08), (0, .11), (.02, .15), (.06, .18), (.10, .19)], mat('rivetto', (.2, .24, .27), .7, .4), (x, y, 0), ang=70)
+    loft('riv', cerchio(.13, 7), [(-.03, .08), (0, .11), (.02, .15), (.06, .18), (.10, .19)], vernice(), (x, y, 0), ang=70)
+
+# ---------- volantino ----------
+def tubo(punti, rag, m, z=0.):
+    cu = bpy.data.curves.new('tubo', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1; cu.bevel_resolution = 10; cu.resolution_u = 24
+    sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(punti) - 1)
+    for q, (x, y), ra in zip(sp.bezier_points, punti, rag): q.co = (x, y, z); q.radius = ra; q.handle_left_type = q.handle_right_type = 'AUTO'
+    cu.use_fill_caps = True; cu.materials.append(m); o = bpy.data.objects.new('tubo', cu); bpy.context.collection.objects.link(o)
+def cloche():
+    scena(); ne = mat('resina', (.020, .021, .023), 0, .42, .16, 120, usura=.4, col2=(.11, .11, .11), sporco=.5)
+    for s in (-1, 1):
+        tubo([(s * .5, -.75), (s * 1.7, -1.1), (s * 2.75, -.55), (s * 3.05, .7), (s * 2.75, 2.05)], (.34, .36, .40, .43, .36), ne, .7)
+        loft('t', cerchio(.37), [(0, .5), (.02, .9), (.1, 1.06), (.25, 1.12)], ne, (s * 2.74, 2.1, 0), ang=70)
+        for k in range(5): loft('dita', rett(.62, .05, .02, 4), [(0, 1.0), (0, 1.145)], buio(), (s * (3.02 - .02 * k), -.05 + .24 * k, 0), (0, 0, s * .05 * (k - 2)))
+        loft('pul', cerchio(.17), [(0, 1), (0, 1.25), (.03, 1.28), (.08, 1.3)], mat('pr' + str(s), (.55, .02, .01) if s < 0 else (.7, .6, .1), 0, .3, vernice=.4), (s * 2.78, 1.72, 0))
+    loft('mozzo', rett(2.5, 1.9, .42), smusso(1.25, .22), ne, (0, -.62, 0))
+    loft('targa', rett(1.75, .95, .1), [(0, 1.2), (0, 1.29), (.03, 1.31)], satin(), (0, -.62, 0))
+    for x in (-1, 1): vite(x * 1.02, .05, .09, 30 * x, 1.24); vite(x * 1.02, -1.3, .09, 50 * x, 1.24)
+    testo('104', 0, -.74, 1.312, .58, buio()); testo('SVALE AIR', 0, -.34, 1.312, .20, buio())
 def orizzonte():
     # orizzonte artificiale: l'aereo picchia e pende
     scena(); ne = nero(); rot = math.radians(-17); piano()
@@ -423,15 +247,68 @@ def orizzonte():
     for k in range(-4, 5):
         a = math.radians(k * 15); segno(.07 if k else .12, .2 if k % 2 else .28, 0, 1.84, .34, None, a)
     g = mat('cristallo', (1, 1, 1), 0, .03); g.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = 1; g.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.12
+
+# ---------- emergenze: lente MASTER WARNING, freccia, pompa ----------
+def lente_rossa():
+    scena(); piano(); w, h = 7., 3.8
+    loft('c', rett(w, h, .22), [(0, 0), (0, .26), (.03, .33), (.09, .36), (.24, .36), (.29, .32), (.32, .22), (.34, -.2)], nero(), chiudi=False)
+    m = luminoso('ml', (.80, .008, .002), (1, .06, .018), .95, w / 2 - .5, h / 2 - .5, fondo=(.13, .004, .002), morb=.4, alone=.4, largo=.5, ruv=.2)
+    loft('v', rett(w - .70, h - .70, .12), [(0, 0), (0, .16), (.03, .19), (.1, .2)], m)
+def freccia(verso, acc):
+    scena(); piano(5.3, 5.3); z = .12 if acc else .50; em, ca = (1, .30, .008), (1, .62, .14)
+    loft('flangia', rett(6.2, 6.2, .35), [(0, 0), (0, .12), (.03, .17), (.10, .19), (.4, .19)], nero(), chiudi=False)
+    loft('cornice', rett(5.6, 5.6, .3), [(0, .1), (0, .44), (.03, .52), (.10, .55), (.2, .55), (.26, .5), (.29, -.6)], mat('canna', (.12, .124, .13), .85, .34, .08, 90, usura=.7, sporco=.5), chiudi=False)
+    loft('pozzo', rett(5.1, 5.1, .2), [(0, -.6), (.5, -.6)], buio())
+    loft('tappo', rett(4.86, 4.86, .24), [(0, -.5), (0, z - .06), (.02, z - .015), (.07, z), (.15, z), (.18, z - .05)], mat('telaio', (.03, .031, .034), .5, .36, .06, 120, usura=.55, sporco=.2), chiudi=False)
+    loft('vetro', rett(4.52, 4.52, .12), [(0, z - .12), (0, z - .05), (.04, z - .02), (.4, z - .0), (.9, z + .005)], mat('fume', (.010, .0105, .0115), 0, .17, .03, 90, vernice=.35), ang=70)
+    P = [(-1.5, .48), (.25, .48), (.25, 1.35), (1.72, 0), (.25, -1.35), (.25, -.48), (-1.5, -.48)]
+    me = bpy.data.meshes.new('f'); me.from_pydata([(x * verso, y, z + .012) for x, y in P], [], [tuple(range(7)) if verso < 0 else tuple(range(6, -1, -1))]); me.materials.append(luminoso('fr', em, ca, 1.5 if acc else .55, 2.2, 1.7, morb=.3, alone=.1))
+    bpy.context.collection.objects.link(bpy.data.objects.new('f', me))
+def pompa(t):
+    # leva della pompa a mano: impugnatura a T rossa e gialla che scende in una feritoia
+    scena(); piano(); y = 1.7 - 3.3 * t
+    loft('piastra', rett(6.2, 6.2, .35), [(0, 0), (0, .12), (.03, .17), (.10, .19), (.4, .19)], nero())
+    loft('sponda', rett(1.5, 5.2, .7), [(0, .15), (0, .30), (.03, .36), (.10, .38), (.18, .36), (.23, .28), (.25, .195)], satin(), chiudi=False)
+    loft('fess', rett(1.1, 4.8, .5), [(0, .19), (0, .196)], buio())
+    for x in (-1, 1):
+        for k in (-1, 1): dzus(x * 2.62, k * 2.62, .2, 45 * x * k, .19)
+    o = loft('asta', cerchio(.30), [(0, -.2), (0, 2.2)], cromo(), (0, y, 0))
+    g = loft('imp', lambda r: [(r * math.cos(2 * math.pi * i / 48), r * math.sin(2 * math.pi * i / 48)) for i in range(48)], [(.10, -2.3), (.38, -2.24), (.50, -2.1), (.54, -1.8), (.47, -1.2), (.45, 0), (.47, 1.2), (.54, 1.8), (.50, 2.1), (.38, 2.24), (.10, 2.3)], mat('rossa', (.38, .007, .005), 0, .38, .12, 110, usura=.5, col2=(.2, .02, .015), sporco=.5, vernice=.15), (0, y, 2.2), (0, math.pi / 2, 0), ang=70)
+    for x in (-1.42, 1.42): loft('fascia', lambda r: [(r * math.cos(2 * math.pi * i / 48), r * math.sin(2 * math.pi * i / 48)) for i in range(48)], [(.44, -.12), (.512, -.11), (.512, .11), (.44, .12)], mat('gialla', (.62, .34, .01), 0, .42, .1, 90, usura=.5), (x, y, 2.2), (0, math.pi / 2, 0), chiudi=False)
+
+# ---------- cosciale del pilota: fogli di bordo pinzati, per le schermate di testo ----------
+def cosciale():
+    scena(); uniforme(2.2); W, H = 13., 28.14
+    loft('sfondo', rett(W + 2, H + 2, .1), [(0, -.3), (0, 0)], vernice())
+    loft('tavola', rett(W - .7, H - .9, .6), [(0, 0), (0, .28), (.03, .36), (.10, .40), (.3, .40)], mat('tavola', (.016, .017, .019), 0, .5, .25, 100, usura=.5, sporco=.5))
+    ca = mat('carta', (.76, .715, .60), 0, .66, .16, 95, lucido=.25, sporco=.35)
+    for k, (dx, dy, r) in enumerate(((.10, -.12, -.008), (-.05, .05, .005), (0, 0, 0))):
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=60, y_subdivisions=120, size=1, location=(dx, -.55 + dy, 0), rotation=(0, 0, r)); o = bpy.context.object; w, h = W - 2.0, H - 3.6
+        for v in o.data.vertices:
+            v.co.x *= w; v.co.y *= h
+            v.co.z = .43 + .035 * k + (.010 + .006 * k) * max(0, v.co.x - 3.2) ** 2 * (max(0, -v.co.y - 6) / 7) ** 1.5 + .012 * k * max(0, -v.co.y - 11.3) ** 2
+        o.data.shade_smooth(); o.data.materials.append(ca)
+    # molla: lamiera piegata, due rivetti, rullo di presa
+    loft('molla', rett(6.4, 1.75, .3), [(0, .55), (0, .78), (.03, .86), (.10, .90), (.4, .93)], mat('inox', (.56, .565, .57), 1, .27, .08, 24, spazz=(1, 24, 1), usura=.2, sporco=.5), (0, H / 2 - 1.62, 0))
+    loft('rullo', rett(6.9, .44, .2), [(0, .5), (-.01, .7), (.05, .86), (.14, .94), (.2, .95)], neroplast(), (0, H / 2 - 2.62, 0), ang=70)
+    for x in (-1, 1): loft('rv', cerchio(.24), [(0, .9), (0, .97), (.04, 1.03), (.12, 1.06)], cromo(), (x * 2.55, H / 2 - 1.55, 0))
+    testo('SVALE AIR', 0, H / 2 - 1.55, .935, .52, mat('incm', (.05, .05, .05), .5, .6))
+
 def fai_grandi():
-    if vuoi('orizzonte'): orizzonte(); ripresa('orizzonte', 6.4, 6.4, 300)
-    if vuoi('modulo-0'): modulo(6.5, 6.); ripresa('modulo-0', 6.5, 6., 400)
-    if vuoi('modulo-1'): modulo(13., 5.2); ripresa('modulo-1', 13., 5.2, 780)
-    if vuoi('fondo'): parete(False); ripresa('fondo', 13., 28.14, 480)
-    if vuoi('allarme'): parete(True); ripresa('allarme', 13., 28.14, 480)
-    if vuoi('cloche'): cloche(); ripresa('cloche', 7.4, 5., 470)
-    for i in (0, 1):
-        if vuoi(f'lastra-{i}'): lastra(i); ripresa(f'lastra-{i}', 6.8, 5.2, 300)
+    if vuoi('modulo-0'): modulo(6.5, 6.); ripresa('modulo-0', 6.5, 6., 620)
+    if vuoi('modulo-1'): modulo(13., 5.2); ripresa('modulo-1', 13., 5.2, 1170)
+    if vuoi('lente-rossa'): lente_rossa(); ripresa('lente-rossa', 7.5, 4.3, 560)
+    for n, v in (('dx', 1), ('sx', -1)):
+        for i in (0, 1):
+            if vuoi(f'freccia-{n}-{i}'): freccia(v, i); ripresa(f'freccia-{n}-{i}', 7., 7., 560)
+    for i in range(3):
+        if vuoi(f'pompa-{i}'): pompa(i / 2); ripresa(f'pompa-{i}', 7., 7., 560)
+    if vuoi('cloche'): cloche(); ripresa('cloche', 7.4, 5., 760)
+    if vuoi('allarme-luce'): parete(True, True); ripresa('allarme-luce', 13., 28.14, 420)
+    if vuoi('allarme'): parete(True); ripresa('allarme', 13., 28.14, 620)
+    if vuoi('cosciale'): cosciale(); ripresa('cosciale', 13., 28.14, 660)
+    if vuoi('fondo'): parete(False); ripresa('fondo', 13., 28.14, 620)
+    if vuoi('orizzonte'): orizzonte(); ripresa('orizzonte', 6.4, 6.4, 420)
 
 # ---------- sugo ----------
 def sugo(seme):
@@ -482,5 +359,5 @@ def fai_sugo():
     for i in range(4):
         if vuoi(f'sugo-{i}'): sugo(i); ripresa(f'sugo-{i}', 8., 4.4, 480)
 
-def vuoi(n): return (not SOLO or any(n.startswith(s) for s in SOLO)) and not (SALTA and os.path.exists(f'{OUT}/{n}.png'))
-for f in (fai_bottoni, fai_levette, fai_manopole, fai_cursori, fai_funghi, fai_resto, fai_grandi, fai_sugo): f()
+if __name__ == '__main__':
+    for f in (fai_bottoni, fai_levette, fai_manopole, fai_cursori, fai_funghi, fai_resto, fai_grandi, fai_sugo): f()

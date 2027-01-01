@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { GLSL_CIELO } from './cielo.js'
 import { unita } from './risorse.js'
+import { GLSL_OMBRA } from './pista.js'
 
 // griglia doppia: fitta vicino, larga lontano (con un orlo che scende per nascondere la giunta)
 function griglia(n, dentro, fuori) {
@@ -39,7 +40,7 @@ const VERT_GRIGLIA = /* glsl */`
   }`
 
 export class Terra {
-  constructor(U, tex, livello) {
+  constructor(U, tex, livello, uOmbra) {
     this.U = U; this.gruppo = new THREE.Group()
     this.u = {
       uTerraC: { value: unita(70, 78, 50, 255, true) }, uTerraN: { value: unita(128, 128, 60) },
@@ -48,23 +49,21 @@ export class Terra {
       uCelle: { value: new THREE.Vector2() }, uOmbre: { value: 0.5 }, uQuotaT: { value: 1500 },
     }
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { ...U, ...this.u, uRumori: tex.rumori, uOnde: tex.onde },
+      uniforms: { ...U, ...this.u, ...uOmbra, uRumori: tex.rumori, uOnde: tex.onde },
       vertexShader: /* glsl */`${VERT_GRIGLIA}
         uniform sampler2D uTerraN; uniform float uMareQ, uSoloMare; uniform vec4 uPista; varying vec3 vP; varying vec2 vM; varying float vPista;
         void main(){
           float orlo; vec2 m = posGriglia(orlo); vM = m;
           float h = textureLod(uTerraN, m / uTessera, 1.0).b;
           // attorno alla pista il terreno si spiana
-          vec2 dp = (m - uPista.xy) / vec2(900.0, 2600.0); vPista = uPista.z * smoothstep(1.0, 0.45, length(dp));
-          h = mix(h, max(uMareQ, 0.0) + 0.012, vPista);
-          h = mix(h, 0.0, uSoloMare);
-          float y = max(h - uMareQ, uMareQ < 0.0 ? -10.0 : 0.0) * uRilievo;
-          if (uMareQ < 0.0) y = mix(h, 0.0, vPista) * uRilievo;
+          vec2 dp = (m - uPista.xy) / vec2(4200.0, 6500.0); vPista = uPista.z * smoothstep(1.0, 0.55, length(dp));
+                    h = mix(h, 0.0, uSoloMare);
+          float y = mix(max(h - max(uMareQ, 0.0), 0.0), 0.0, vPista) * uRilievo;      // l'aeroporto è a quota zero esatta
           vec2 r = m - uScorri;
           vP = vec3(r.x, y - uQuotaT - orlo * 260.0 - dot(r, r) * 7.8e-8, r.y);
           gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
         }`,
-      fragmentShader: GLSL_CIELO + /* glsl */`
+      fragmentShader: GLSL_CIELO + GLSL_OMBRA + /* glsl */`
         uniform sampler2D uTerraC, uTerraN, uRumori, uOnde; uniform vec2 uScorri; uniform float uTessera, uMareQ, uNotte, uTempo, uOmbre, uSoloMare, uQuotaT; uniform vec3 uMare; uniform vec4 uPista;
         varying vec3 vP; varying vec2 vM; varying float vPista;
         void main(){
@@ -84,14 +83,18 @@ export class Terra {
             col = mix(col, vec3(0.004, 0.005, 0.005) * (0.5 + fine), vPista * 0.9);
           } else {
             vec3 N = normalize(vec3(-(nh.r - 0.5) * 3.0 - (fine - 0.5) * 0.22, 1.0, -(nh.g - 0.5) * 3.0 - (fine - 0.5) * 0.22));
-            vec3 erba = vec3(0.095, 0.115, 0.048) * (0.6 + 0.8 * fine) * (0.8 + 0.5 * largo);
-            alb = mix(alb, erba, vPista); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), vPista * 0.9));
+            vec3 erba = vec3(0.0);
+            if (vPista > 0.0) { // prato dell'aeroporto: chiazze secche, falciature, fili
+              float e1 = texture2D(uRumori, vM / 210.0).b, e2 = texture2D(uRumori, vM / 23.0).b, e3 = mix(texture2D(uRumori, vM / 2.7).b, 0.5, smoothstep(20.0, 180.0, dist)), fal = 0.5 + 0.5 * sin(vM.x * 0.35);
+              erba = mix(vec3(0.085, 0.118, 0.040), vec3(0.235, 0.205, 0.105), smoothstep(0.35, 0.72, e1 * 0.55 + e2 * 0.45)) * (0.55 + 0.9 * e3) * (0.86 + 0.14 * smoothstep(0.4, 0.6, fal)) * (0.75 + 0.5 * e2);
+              erba = mix(erba, alb, smoothstep(0.0, 1.0, length((vM - uPista.xy) / vec2(1400.0, 3600.0)) - 0.35) * 0.9); }
+            alb = mix(alb, erba, smoothstep(0.0, 0.25, vPista)); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), vPista * 0.9));
             float ripido = smoothstep(0.35, 0.9, length(nh.rg - 0.5) * 3.0);      // pareti: strati di roccia, non strisce
             if (ripido > 0.01) { float st = texture2D(uRumori, vec2((vM.x + vM.y) / 700.0, (vP.y + uQuotaT) / 260.0)).b, s2 = texture2D(uRumori, vec2((vM.x - vM.y) / 2300.0, (vP.y + uQuotaT) / 900.0)).b; fine = mix(fine, st * 0.6 + s2 * 0.4, ripido * 0.85); N = normalize(N + vec3(st - 0.5, 0.0, s2 - 0.5) * ripido * 0.9); }
             float vicino = smoothstep(5000.0, 600.0, dist); if (vicino > 0.0) fine += (texture2D(uRumori, vM / 170.0).b - 0.5) * vicino * 0.8 + (texture2D(uRumori, vM / 47.0).b - 0.5) * smoothstep(1500.0, 200.0, dist) * 0.7;
             alb *= (0.62 + 0.76 * fine) * (0.82 + 0.36 * largo);
             float nl = max(dot(N, uSole), 0.0);
-            col = alb * (uColSole * nl * ombra * 0.3183 + uAmb * (0.55 + 0.45 * N.y) + uLampo * 0.3);
+            vec2 om = ombraAereo(vP); col = alb * (uColSole * nl * ombra * (1.0 - om.x) * 0.3183 + uAmb * (0.55 + 0.45 * N.y) * (1.0 - om.y) + uLampo * 0.3);
           }
           if (acqua > 0.0) {
             float lon = clamp(dist / 9000.0, 0.0, 1.0);
@@ -103,10 +106,10 @@ export class Terra {
             vec3 R = reflect(V, N); R.y = abs(R.y) + 0.03;
             float prof = clamp((uMareQ - h) * 7.0, 0.0, 1.0); prof = mix(prof, 1.0, uSoloMare);
             vec3 fondo = mix(alb * vec3(0.35, 0.78, 0.72), uMare * 3.1416, smoothstep(0.0, 0.42, prof));
-            vec3 m = fondo * (uColSole * max(uSole.y, 0.0) * ombra * 0.3183 + uAmb);
+            vec3 m = fondo * (uColSole * max(uSole.y, 0.0) * ombra * (1.0 - 0.6 * ombraAereo(vP).x) * 0.3183 + uAmb) * (1.0 - 0.5 * ombraAereo(vP).y);
             vec3 H = normalize(uSole - V); float rug = mix(0.012, 0.05, lon); float nh2 = max(dot(N, H), 0.0);
             float D = rug / (3.1416 * pow(nh2 * nh2 * (rug - 1.0) + 1.0, 2.0));
-            m = mix(m, cieloDir(normalize(R)) * 0.92, F) + uColSole * ombra * min(D, 24.0) * 0.045 * (0.25 + F);
+            vec4 sp = specchio(vP, s * 0.10, 0.004); m = mix(m, cieloDir(normalize(R)) * 0.92 * (1.0 - sp.a) + sp.rgb, max(F, sp.a * 0.10)) + uColSole * ombra * min(D, 24.0) * 0.045 * (0.25 + F);
             float riva = smoothstep(0.10, 0.0, prof) * smoothstep(0.35, 0.65, o3.b + 0.5 + 0.1 * sin(uTempo + fine * 9.0));
             m += (uColSole * 0.10 + uAmb) * 0.55 * (riva + smoothstep(0.30, 0.42, o3.b + o1.x * 0.3) * 0.25 * smoothstep(2500.0, 300.0, dist));
             m += uLampo * 0.02;
@@ -157,7 +160,7 @@ export class Terra {
         void main(){ float a = position.x * 2.5; vU = vec2(position.x * 3.0, uv.y); float r = textureLod(uRumori, vec2(position.x * 2.3, 0.21), 2.0).g * 0.55 + abs(textureLod(uRumori, vec2(position.x * 5.1, 0.63), 3.0).g - 0.5) * 1.1 + textureLod(uRumori, vec2(position.x * 3.7, 0.33), 1.0).b * 0.25;
           vH = (700.0 + 4300.0 * r) * smoothstep(0.5, 0.36, abs(position.x)); float R = 52000.0; vP = vec3(sin(a) * R, -uQuotaT - 300.0 + uv.y * vH, -cos(a) * R); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
       fragmentShader: GLSL_CIELO + /* glsl */`uniform sampler2D uRumori; varying vec3 vP; varying vec2 vU; varying float vH;
-        void main(){ vec3 V = normalize(vP - cameraPosition); float alt = vU.y * vH; vec2 q = vec2(vU.x * 5.0 + alt / 21000.0, alt / 9000.0); float a = texture2D(uRumori, q).b, b = texture2D(uRumori, q + vec2(0.006, 0.010)).b;
+        void main(){ vec3 V = normalize(vP - cameraPosition); float alt = vU.y * vH; vec2 q = vec2(vU.x * 5.0 + alt / 21000.0, alt / 9000.0); vec2 q2 = q * 0.55 + 0.3; float a = texture2D(uRumori, q * 0.45).g * 0.55 + texture2D(uRumori, q2).b * 0.45, b = texture2D(uRumori, q * 0.45 + vec2(0.012, 0.020)).g * 0.55 + texture2D(uRumori, q2 + vec2(0.005, 0.009)).b * 0.45;
           float luce = clamp(0.45 + (a - b) * 5.0, 0.0, 1.0), neve = smoothstep(1500.0, 2300.0, alt + (a - 0.5) * 1800.0);
           vec3 c = mix(vec3(0.07, 0.075, 0.08), vec3(0.78, 0.80, 0.84), neve) * (uColSole * 0.26 * luce + uAmb * 0.9);
           gl_FragColor = vec4(conAria(c, V, 34000.0 * (1.25 - 0.55 * smoothstep(0.0, 2600.0, alt))), 1.0);
