@@ -18,14 +18,20 @@ await p.evaluate(async ([tr, qual, cosa]) => { const s = window.s = await window
   if (cosa === 'atterraggio') s.stato(Object.assign(st, { fase: 'atterraggio' }));
   if (cosa === 'atterrato' || cosa === 'fuoripista' || cosa === 'schianto') { s.stato(Object.assign(st, { fase: 'fine', avvicina: 1, allinea: cosa === 'fuoripista' ? 0.7 : 0 })); if (cosa === 'schianto') D.inizia('schianto'); else { D.L.allinea = st.allinea; s.evento(cosa); } }
   window.inquadra = r => { D.regia.fissa = null; D.regia.taglia(r, true); D.regia.fissa = r; avanti(8); };
-  window.quadro = a => { if (cosa === 'atterraggio') s.stato(Object.assign(st, { avvicina: a })); D.passo(1 / 30); D.disegna(1 / 30); return document.querySelector('#c').toDataURL('image/jpeg', 0.96); };
+  /* sala d'attesa: nell'ultimo pezzo aereo e camera tornano dolcemente dov'erano all'inizio, così nella sfumatura del giro l'aereo non si sdoppia */
+  const posa = []; let fq = 0;
+  const foto = (g, c) => [g.position.clone(), g.quaternion.clone(), c.position.clone(), c.quaternion.clone(), c.projectionMatrix.clone()];
+  const metti = (g, c, o, k) => { g.position.lerp(o[0], k); g.quaternion.slerp(o[1], k); c.position.lerp(o[2], k); c.quaternion.slerp(o[3], k); c.projectionMatrix.elements.forEach((x, n, e) => { e[n] = x + (o[4].elements[n] - x) * k; }); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); g.updateMatrixWorld(true); c.updateMatrixWorld(true); };
+  const raccorda = N => { const i = fq++, g = D.aereo.gruppo, c = D.cam, F = 45, vera = foto(g, c); if (i <= F) posa.push(vera);
+    const da = N - F, q = Math.max(0, Math.min(1, (i - da + 120) / 120)); if (q > 0) metti(g, c, posa[Math.max(0, Math.min(F, i - da))], q * q * (3 - 2 * q)); return () => metti(g, c, vera, 1); };
+  window.quadro = (a, N) => { if (cosa === 'atterraggio') s.stato(Object.assign(st, { avvicina: a })); D.passo(1 / 30); const torna = cosa === 'lobby' ? raccorda(N) : null; D.disegna(1 / 30); if (torna) torna(); return document.querySelector('#c').toDataURL('image/jpeg', 0.96); };
 }, [tr, qual, cosa]);
 for (const [nome, sec, r] of riprese) {
   const f = `${dir}/${nome}.mp4`, N = Math.round(sec * FPS * corto); if (existsSync(f)) { console.log(nome, 'già girato: per rifarlo cancellare il file'); continue; }
   const giro = cosa === 'lobby' ? ['-filter_complex', `[0:v]split[a][b];[a]trim=start_frame=45,setpts=PTS-STARTPTS[x];[b]trim=end_frame=45,setpts=PTS-STARTPTS[y];[x][y]xfade=transition=fade:duration=1.5:offset=${((N - 90) / FPS).toFixed(3)},scale=1920:1080:flags=lanczos`] : ['-vf', 'scale=1920:1080:flags=lanczos'];
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', FPS, '-i', '-', ...giro, '-c:v', 'libx264', '-profile:v', 'main', '-level', '4.0', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-preset', 'medium', '-crf', '21', '-maxrate', '7000k', '-bufsize', '9000k', '-bf', '0', '-g', '30', '-sc_threshold', '0', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-video_track_timescale', '30000', f.replace('.mp4', '.parte.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now(); if (r) await p.evaluate(r => window.inquadra(r), r);
-  for (let i = 0; i < N; i++) { const u = await p.evaluate(a => window.quadro(a), (i + 1) / N); if (!ff.stdin.write(Buffer.from(u.slice(23), 'base64'))) await new Promise(r => ff.stdin.once('drain', r)); }
+  for (let i = 0; i < N; i++) { const u = await p.evaluate(([a, N]) => window.quadro(a, N), [(i + 1) / N, N]); if (!ff.stdin.write(Buffer.from(u.slice(23), 'base64'))) await new Promise(r => ff.stdin.once('drain', r)); }
   ff.stdin.end(); await new Promise((ok, no) => ff.on('close', x => x ? no(new Error('ffmpeg ' + x)) : ok())); renameSync(f.replace('.mp4', '.parte.mp4'), f);
   console.log(nome, N, 'fotogrammi,', ((Date.now() - t0) / N).toFixed(0), 'ms l’uno');
 }
