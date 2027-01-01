@@ -11,7 +11,7 @@ await tv.keyboard.press('Escape'); await att(700); const a = await ord(); await 
 ok(JSON.stringify(a) === JSON.stringify(b), 'in pausa il tempo è fermo', [a.ft, b.ft]);
 ok(await tel[0].evaluate(() => /Pausa/.test(document.querySelector('.foglio').textContent) && !document.querySelector('.foglio').hidden), 'il telefono dice Pausa');
 await tv.keyboard.press('Escape'); await att(900); const c = await ord(); ok(c.ft > b.ft, 'riparte', c.ft);
-ok(await tel[0].evaluate(() => document.querySelector('.foglio').hidden), 'il foglio sparisce');
+ok(await tel[0].evaluate(() => document.querySelector('.foglio').hidden), 'il foglio sparisce', await tel[0].evaluate(() => document.querySelector('.foglio').innerText));
 await tv.keyboard.press('Escape'); await att(400); await tv.reload(); await att(2500); const d = await ord(); await att(1200); const e = await ord(); ok(e.ft > d.ft, 'TV ricaricata in pausa: non resta bloccata', [d.ft, e.ft]);
 await E(() => { const S = window.__volo.S; Object.values(S.P).forEach((p, i) => { if (p.o) p.o.l = i ? 15000 : 100; }); }); await att(1400); await foto('tv-mancato');
 await E(() => { const S = window.__volo.S; S.quota = 21; }); await att(500); await foto('tv-bassa');

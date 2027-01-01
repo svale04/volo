@@ -11,7 +11,7 @@ export class NubiVolume {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
     this.u = { uVuoto: { value: 0 }, uRumore: { value: null }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uScorriN: { value: new THREE.Vector3() }, uBase: { value: 1000 }, uSpes: { value: 1300 }, uCoperta: { value: 0.5 }, uFot: { value: 0 }, uStoria: { value: null }, uPrima: { value: new THREE.Matrix4() }, uPeso: { value: 0 }, uTinta: { value: 1 }, uTerraY: { value: -1500 } }
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { ...U, ...this.u }, defines: cine ? { PASSI: 300, LUCI: 6, FITTO: 0.5, GRANA: 1 } : { PASSI: 150, LUCI: 4, FITTO: 1.0 }, depthTest: false, depthWrite: false, vertexShader: VS,
+      uniforms: { ...U, ...this.u }, defines: cine ? { PASSI: 190, LUCI: 5, FITTO: 0.78, GRANA: 1 } : { PASSI: 150, LUCI: 4, FITTO: 1.0 }, depthTest: false, depthWrite: false, vertexShader: VS,
       fragmentShader: GLSL_CIELO + /* glsl */`
         precision highp sampler3D;
         uniform sampler3D uRumore; uniform sampler2D uStoria; uniform mat4 uInv, uPrima; uniform vec3 uCam, uScorriN; uniform float uVuoto, uBase, uSpes, uCoperta, uFot, uPeso, uTinta, uTerraY; varying vec2 vU;
@@ -91,7 +91,7 @@ export class NubiVolume {
   attiva(si) { this.attivo = si; this.quadro.visible = si && this.pronto; if (!si && this.rt) { this.rt.forEach(r => r.dispose()); this.rt = null } else if (si && this.pronto) this.misura(this.W || 1280, this.H || 720) }
   misura(W, H) {
     this.W = W; this.H = H; if (!this.attivo || !this.pronto) return
-    const w = Math.max(32, Math.round(W / (this.cine ? 1.45 : 2.1))), h = Math.max(18, Math.round(H / (this.cine ? 1.45 : 2.1)))
+    const w = Math.max(32, Math.round(W / (this.cine ? 1.75 : 2.1))), h = Math.max(18, Math.round(H / (this.cine ? 1.75 : 2.1)))
     if (this.rt) this.rt.forEach(r => r.setSize(w, h)); else this.rt = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }))
     this.uq.uPx.value.set(1 / w, 1 / h); this.fresco = true
   }

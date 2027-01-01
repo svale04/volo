@@ -152,8 +152,8 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 
 /* avviso sopra il pannello */
 .avviso {
-  position: fixed; z-index: 30; left: 16px; right: 16px; top: 32vh; padding: 14px 12px; text-align: center; pointer-events: none;
-  font-size: 20px; font-weight: 700; line-height: 1.2; color: #1d0f00; overflow-wrap: anywhere;
+  position: fixed; z-index: 30; left: 8px; right: 8px; top: calc(4px + var(--sa)); padding: 9px 12px; text-align: center; pointer-events: none;
+  font-size: 17px; font-weight: 700; line-height: 1.2; color: #1d0f00; overflow-wrap: anywhere;      /* in cima: l'ordine da leggere non si copre mai */
   border: 0 solid transparent; border-image: url(../assets/cabina/finestra-1.webp) 34 fill / 14px / 4px stretch;
   animation: entra .15s cubic-bezier(.2, 1.4, .5, 1);
 }
