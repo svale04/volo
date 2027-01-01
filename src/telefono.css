@@ -112,8 +112,18 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 .display.urgente .barra > i { background: linear-gradient(#8a0f03, #ff4a2c 38%, #ffc2a8 50%, #ff4a2c 62%, #7c0c02); }
 .display.ok { color: #8dffab; }
 .display.scaduto { color: #ff8a76; }
-.display.nuovo > p { animation: ordine-nuovo .16s cubic-bezier(.2, 1.3, .5, 1); }
-@keyframes ordine-nuovo { from { transform: translateY(-9px); opacity: 0; } to { transform: none; opacity: 1; } }
+.display.nuovo > p { animation: ordine-nuovo .25s linear; }
+/* l'ordine gira come la riga di un contachilometri: a 90 ms si legge già */
+@keyframes ordine-nuovo {
+  0% { transform: perspective(520px) translateY(54%) rotateX(-72deg); opacity: .15; } 42% { transform: perspective(520px) translateY(4%) rotateX(-10deg); opacity: 1; }
+  66% { transform: perspective(520px) translateY(-3%) rotateX(6deg); } 100% { transform: none; opacity: 1; }
+}
+
+/* 7-8 comandi su uno schermo basso: l'ordine è una fascia, la testata sparisce */
+.fitta > .testa { display: none; }
+.fitta > .display { height: 92px; min-height: 0; border-width: 11px 16px 22px; }
+.fitta > .display::before { left: -16px; right: -16px; top: -11px; bottom: -22px; border-width: 14px; border-image-width: 15px; }
+.fitta > .lancio { min-height: 54px; } .fitta > .spie { height: 54px; } .fitta > .spie button { height: 54px; } .fitta > .spie i { width: 54px; height: 54px; }
 
 /* la torre: solo ordini da urlare */
 .cabina.torre .display { flex: 1; height: auto; max-height: none; }
@@ -146,8 +156,8 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 /* ================= FOGLI: il cosciale del pilota, carta vera sotto la molla ================= */
 .foglio {
   position: fixed; z-index: 20; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden;
-  padding: calc(34vw + var(--sa)) 15vw calc(15vw + var(--sb));
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: calc(33vw + 5vh + var(--sa)) 15vw calc(15vw + var(--sb));
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center;
   background: #2c373f; color: #26211a;
 }
 .foglio::before {
@@ -185,7 +195,7 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 /* scheda elettorale: caselle stampate e una croce a penna */
 .urne { width: 100%; margin-top: 18px; border-top: 1.5px solid rgba(38, 54, 74, .5); }
 .foglio .urne .tasto {
-  display: flex; align-items: center; width: 100%; min-width: 0; min-height: 50px; margin: 0; padding: 0 4px 0 54px; font-size: 20px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  display: block; width: 100%; min-width: 0; min-height: 50px; line-height: 50px; margin: 0; padding: 0 4px 0 54px; font-size: 20px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   color: #26211a; border: 0; border-image: none; border-bottom: 1.5px solid rgba(38, 54, 74, .5);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='6' y='6' width='28' height='28' fill='none' stroke='%23223a58' stroke-width='2.4'/%3E%3C/svg%3E") 4px 50% / 40px 40px no-repeat;
 }
@@ -258,7 +268,7 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
   #nome { height: 46px; } .ingresso .tasto { min-height: 48px; } .facce button { height: 40px; font-size: 24px; }
   .display { min-height: 122px; }
   .foglio h2 { font-size: 27px; } .foglio p { font-size: 17px; margin-top: 10px; }
-  .foglio .urne .tasto { min-height: 38px; font-size: 17px; }
+  .foglio .urne .tasto { min-height: 38px; line-height: 38px; font-size: 17px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .cabina { display: grid; grid-template-columns: 37% 1fr; grid-template-rows: 33px 1fr auto auto; }
@@ -294,8 +304,25 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 .pn-piano { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 
 /* modulo: piastra avvitata, resa per intero con la sua luce */
-.pn-cella { position: absolute; background: url(../assets/cabina/modulo-0.webp) 0 0 / 100% 100%; }
-.pn-cella.largo { background-image: url(../assets/cabina/modulo-1.webp); }
+.pn-cella { position: absolute; overflow: hidden; contain: strict; background: linear-gradient(rgba(0, 0, 0, .9), #0b0e10 20%, #0b0e10 80%, rgba(0, 0, 0, .9)); box-shadow: inset 0 0 0 2px #59636a, inset 0 2px 0 1px #9aa4a9; }
+.pn-rullo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.pn-piastra { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: url(../assets/cabina/modulo-0.webp) 0 0 / 100% 100%; }
+.pn-piastra.largo { background-image: url(../assets/cabina/modulo-1.webp); }
+/* il tamburo: piastra vecchia sopra, fessura col bordo di metallo, piastra nuova sotto */
+.pn-piastra.pn-vecchia { top: -112%; pointer-events: none; }
+.pn-rullo::before, .pn-rullo::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 12%; pointer-events: none;
+  background: linear-gradient(#aab2b6 0, #59636a 2px, #15191c 4px, #030405 9px, #030405 calc(100% - 9px), #23292d calc(100% - 4px), #8d979c calc(100% - 2px), #c6cdd0 100%);
+}
+.pn-rullo::before { top: -12%; } .pn-rullo::after { top: 100%; }
+.pn-scia, .pn-curva { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0; pointer-events: none; }
+.pn-scia { top: -20%; bottom: -20%; background: url(../assets/cabina/scia.webp) 0 0 / 100% 100%; }
+.pn-curva { background: linear-gradient(rgba(0, 0, 0, .88), rgba(0, 0, 0, .34) 15%, rgba(0, 0, 0, 0) 36%, rgba(255, 255, 255, .05) 48%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .4) 86%, rgba(0, 0, 0, .9)); }
+.pn-telai { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #050608; }
+.pn-telai > i { position: absolute; background: linear-gradient(rgba(0, 0, 0, .9), #0b0e10 20%, #0b0e10 80%, rgba(0, 0, 0, .9)); box-shadow: inset 0 0 0 2px #59636a, inset 0 2px 0 1px #9aa4a9; }
+/* moduli bassi: titolo più in alto, viti piccole e solo sopra */
+.basso .pn-targa { top: 1px; } .basso .pn-vite { width: 18px; height: 18px; } .basso .pn-vite2, .basso .pn-vite3 { display: none; }
+.basso .pn-targa::before, .basso .pn-targa::after { display: none; }
 .pn-luce {
   position: absolute; left: -60%; top: -60%; width: 220%; height: 220%; pointer-events: none; z-index: 4; will-change: transform;
   background: linear-gradient(118deg, rgba(225, 238, 246, 0) 38%, rgba(225, 238, 246, .085) 45%, rgba(225, 238, 246, .05) 49%, rgba(225, 238, 246, 0) 49.6%, rgba(225, 238, 246, .06) 50.4%, rgba(225, 238, 246, 0) 57%);
@@ -357,7 +384,6 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 
 .pn-nome.attiva > .lg-bianca { border-image-source: url(../assets/cabina/finestra-bianca.webp); color: #101214; box-shadow: 0 0 13px rgba(255, 255, 240, .26); }
 .pn-nome.attiva > .lg-verde { border-image-source: url(../assets/cabina/finestra-verde.webp); color: #001a08; box-shadow: 0 0 13px rgba(70, 255, 130, .28); }
-.pn-nome.attiva > .lg-azzurra { border-image-source: url(../assets/cabina/finestra-azzurra.webp); color: #00121f; box-shadow: 0 0 13px rgba(90, 190, 255, .32); }
 
 /* cursore */
 .pn-c { outline: none; cursor: pointer; }

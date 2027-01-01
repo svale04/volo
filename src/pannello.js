@@ -9,12 +9,14 @@ const FOGLI = {
   m: { n: 13, r: 1, pieno: .87 }, h: { n: 3, r: 1, pieno: .93 },
 };
 // comandi che hanno una forma loro: foglio del pulsante o della leva, tinta della luce, maniglia del cursore
-const FORMA = { Allarme: 'b-allarme', Carrello: 'b-carrello', 'Leva rossa': 'h-rossa', 'Leva gialla': 'h-gialla', 'Leva verde': 'h-verde' };
+const FORMA = { Allarme: 'b-allarme', Carrello: 'b-carrello', 'Leva rossa': 'h-rossa', 'Leva gialla': 'h-gialla', 'Leva verde': 'h-verde',
+  Cloche: 'h-palmo', Pedali: 'h-palmo', Microfono: 'h-palmo', Interfono: 'h-palmo', Accensione: 'h-protetto', 'Prova luci': 'h-protetto', Interruttore: 'h-protetto',
+  Equilibrio: 'h-grigia', Volantino: 'h-grigia', Manovella: 'h-grigia', Muso: 'h-grigia' };
 const TINTA = { 'Test allarmi': 'rosso', Estintore: 'rosso', Mayday: 'rosso', Sirena: 'rosso', Maschere: 'ambra', Fusibile: 'ambra', Cinture: 'avorio', Torcia: 'avorio', 'Motore 1': 'verde', 'Motore 2': 'verde', Autopilota: 'verde', Atterraggio: 'verde' };
 const LEVA = { Manetta: 2, Potenza: 2, Flap: 3, Alettoni: 3, Aerofreno: 1, Frenata: 1 };
-// colori degli annunciatori veri: acceso azzurro, in ordine verde, spento bianco, tutto il resto ambra
-const legenda = (t) => (/^(acces|avvia)|^blu$/i.test(t) ? 'azzurra' : /^(apert|pront|automatic|collegat|inserit|liber|verde)/i.test(t) ? 'verde' : /^(spent|chius|rilasciat|staccat|manuale)/i.test(t) ? 'bianca' : 'ambra');
-const IMMAGINI = ['b-allarme', 'b-carrello', 'h-rossa', 'h-gialla', 'h-verde', 'finestra-bianca', 'finestra-verde', 'finestra-azzurra', 'b-ambra', 'b-avorio', 'b-rosso', 'b-verde', 'l', 'm', 'h', 'spia', 'vite', 'maniglia', 'sugo', 'c-binario',
+// una regola sola: bianco = spento o chiuso, verde = acceso o aperto, ambra = una posizione fra tante
+const legenda = (t) => (/^(acces|avvia|apert|pront|automatic|collegat|inserit|liber)/i.test(t) ? 'verde' : /^(spent|chius|rilasciat|staccat)/i.test(t) ? 'bianca' : 'ambra');
+const IMMAGINI = ['b-allarme', 'b-carrello', 'h-rossa', 'h-gialla', 'h-verde', 'finestra-bianca', 'finestra-verde', 'scia', 'h-palmo', 'h-protetto', 'h-grigia', 'b-ambra', 'b-avorio', 'b-rosso', 'b-verde', 'l', 'm', 'h', 'spia', 'vite', 'maniglia', 'sugo', 'c-binario',
   'finestra-0', 'finestra-1', 'modulo-0', 'modulo-1', 'display', 'riflesso', 'fondo', 'allarme', 'allarme-luce', 'lente-rossa', 'freccia', 'pompa', 'cosciale', 'ottone', 'cloche'];
 const TENUTA = 1000;            // ms per i comandi da tenere premuti
 const RITARDO_GIRO = 170;       // ms: la manopola toccata più volte manda solo la posizione finale
@@ -110,7 +112,7 @@ export function creaPannello(root, opzioni) {
 
   root.classList.add('pannello');
   root.textContent = '';
-  const piano = el('div', 'pn-piano', root);
+  let piano = el('div', 'pn-piano', root);
   const ombra = el('div', 'pn-buio', root, { 'aria-hidden': 'true' });
   const sugo = el('canvas', 'pn-sugo', root, { 'aria-hidden': 'true' });
   const luce = el('div', 'pn-luce', root, { 'aria-hidden': 'true' });
@@ -152,7 +154,7 @@ export function creaPannello(root, opzioni) {
   /* ----- puntatori: ogni comando segue il suo dito ----- */
   function ascolta(e, c, m) {
     e.addEventListener('pointerdown', (ev) => {
-      if (bloccato || c.dito != null || (ev.pointerType === 'mouse' && ev.button)) return;
+      if (bloccato || c.arriva || c.dito != null || (ev.pointerType === 'mouse' && ev.button)) return;
       ev.preventDefault(); ev.stopPropagation();
       c.dito = ev.pointerId; di = c; c.corpo.classList.add('premuto');
       c.molla = () => { c.dito = null; c.molla = null; c.corpo.classList.remove('premuto'); di = c; if (m.annulla) m.annulla(); };
@@ -169,7 +171,7 @@ export function creaPannello(root, opzioni) {
     e.addEventListener('pointercancel', fine);
     e.addEventListener('lostpointercapture', fine);
     // tastiera e lettori di schermo: click senza dito
-    e.addEventListener('click', (ev) => { if (!ev.detail && !bloccato && m.tasto && !appena(c)) { di = c; m.tasto(ev); } });
+    e.addEventListener('click', (ev) => { if (!ev.detail && !bloccato && !c.arriva && m.tasto && !appena(c)) { di = c; m.tasto(ev); } });
   }
   const manda = (i, v) => { if (!finito) onValore(i, v); };
 
@@ -191,7 +193,7 @@ export function creaPannello(root, opzioni) {
 
     h(c, corpo) {
       const bt = c.com = el('button', 'pn-com pn-h', corpo, { type: 'button', 'data-i': c.i, 'data-t': 'h' });
-      const s = c.sp = sprite(bt, FORMA[c.k] || 'h', FOGLI.h.n); if (FORMA[c.k]) bt.classList.add('pn-tirante');
+      const s = c.sp = sprite(bt, FORMA[c.k] || 'h', FOGLI.h.n); if (FORMA[c.k] && FORMA[c.k] !== 'h-palmo') bt.classList.add('pn-tirante');
       const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'pn-giro'); bt.appendChild(svg);
       const archi = ['pn-giro-letto', 'pn-giro-pieno'].map((k) => {
@@ -325,8 +327,8 @@ export function creaPannello(root, opzioni) {
       const n = el('button', 'pn-nome', box, { type: 'button' });
       if (c.t === 'm') { n.setAttribute('data-i', c.i); n.setAttribute('data-pos', k); } else n.setAttribute('data-stato', k);
       el('span', 'lg-' + legenda(testo), n).textContent = testo.toUpperCase(); n.setAttribute('aria-label', c.k + ': ' + testo);
-      n.addEventListener('pointerdown', (ev) => { if (bloccato || c.dito != null) return; ev.preventDefault(); ev.stopPropagation(); c.quando = performance.now(); di = c; vai(k); });
-      n.addEventListener('click', (ev) => { if (!ev.detail && !bloccato && !appena(c)) { di = c; vai(k); } });
+      n.addEventListener('pointerdown', (ev) => { if (bloccato || c.arriva || c.dito != null) return; ev.preventDefault(); ev.stopPropagation(); c.quando = performance.now(); di = c; vai(k); });
+      n.addEventListener('click', (ev) => { if (!ev.detail && !bloccato && !c.arriva && !appena(c)) { di = c; vai(k); } });
       return n;
     });
   }
@@ -364,14 +366,15 @@ export function creaPannello(root, opzioni) {
   function impagina() {
     W = root.clientWidth; H = root.clientHeight;
     if (!W || !H || !celle.length) return;
-    const posti = disponi(celle.map((c) => c.t), W, H);
+    const posti = disponi(celle.map((c) => c.t), W, H), basso = posti.some((p) => p.h < 126), BO = basso ? 4 : BORDO, TA = basso ? 27 : TARGA;
+    root.classList.toggle('basso', basso);
     celle.forEach((c, i) => {
-      const p = posti[i], b = BORDO, w = p.w - b * 2, sopra = b + TARGA + 2, h = p.h - sopra - b;
+      const p = posti[i], b = BO, w = p.w - b * 2, sopra = b + TA + 2, h = p.h - sopra - b;
       px(c.el, { left: p.x, top: p.y, width: p.w, height: p.h });
-      c.el.classList.toggle('largo', p.w > p.h * 1.6);
+      c.piastra.classList.toggle('largo', p.w > p.h * 1.6); c.posto = p;
       c.lt = Math.min(w - 30, 216); px(c.targa, { width: c.lt, marginLeft: -c.lt / 2 });
       px(c.corpo, { left: b, top: sopra, width: w, height: h });
-      c.centro = { x: p.x + p.w / 2, y: p.y + b + TARGA / 2, w: p.w };
+      c.centro = { x: p.x + p.w / 2, y: p.y + b + TA / 2, w: p.w };
       const f = FOGLI[c.t];
       if (c.t === 'c') {
         const hn = h > 104 ? 32 : 26, u = Math.min((h - hn) / 3.3, 30, (w - 10) / 9), hb = 2.6 * u, hm = 3.7 * u, tot = Math.min(h, hm * .94 + hn), y0 = (h - tot) / 2;
@@ -394,11 +397,13 @@ export function creaPannello(root, opzioni) {
         const corpo = Math.min(w > 230 ? 17 : 13.5, Math.max(13, (h / c.s.length - 2) * .6)), testo = Math.max.apply(null, c.s.map((t) => larghezza(t.toUpperCase(), corpo)));
         let ln = Math.min(testo + 18, w > 230 ? w * .5 : w * .58); const aria = w > 230 ? 16 : 5;
         const quanti = c.s.length, max = c.t === 'l' ? 185 : 150;
-        lato = Math.min(h, max, (w - ln - aria) / (c.t === 'l' ? .56 : 1));
+        lato = Math.min(h, max, (w - ln - aria - 8) / (c.t === 'l' ? .56 : 1));
         const lo = lato * (c.t === 'l' ? .56 : 1), tot = lo + aria + ln, x0 = Math.max(0, (w - tot) / 2);
         sx = x0 + lo / 2;
         const hc = Math.min(h, Math.max(lato, quanti * 44)), passo = hc / quanti, hf = Math.min(passo - 2, w > 230 ? 46 : 40);
         px(c.box, { left: w - x0 - ln, top: (h - hc) / 2, width: ln, height: hc });
+        // se l'ultima finestrella arriva sopra la vite in basso a destra, lì la vite non c'è
+        c.viti[3].style.visibility = b + x0 < 27 && b + (h - hc) / 2 + (passo - hf) / 2 < 27 ? 'hidden' : '';
         c.nomi.forEach((n, k) => {
           px(n, { top: passo * k, height: passo, fontSize: corpo });
           px(n.firstChild, { height: hf, lineHeight: hf + 'px', marginTop: -hf / 2 });
@@ -422,7 +427,7 @@ export function creaPannello(root, opzioni) {
     const lw = im.naturalWidth / 4, lh = im.naturalHeight;
     celle.forEach((c, i) => {
       if (!c.centro) return;          // pannello ancora nascosto: le macchie arrivano con le misure
-      const m = macchie[i % macchie.length], larg = Math.min(300, Math.max(c.lt * 1.42, 190)), alt = larg * lh / lw * 1.12, giu = alt * .1;
+      const m = macchie[i % macchie.length], larg = Math.min(330, Math.max(c.lt * 1.62, 210)), alt = larg * lh / lw * 1.12, giu = alt * .1;
       pennello.save(); pennello.translate(c.centro.x + m.x, c.centro.y + giu + m.y); pennello.rotate(m.a); pennello.scale(m.v, 1);      // l'olio cola sempre in giù: si specchia, non si capovolge
       pennello.drawImage(im, m.k * lw, 0, lw, lh, -larg / 2, -alt / 2, larg, alt); pennello.restore();
     });
@@ -464,22 +469,89 @@ export function creaPannello(root, opzioni) {
   }
 
   /* ----- interfaccia ----- */
-  function comandi(lista) {
+  function comandi(lista, subito) {
+    // un dito rimasto su un comando vecchio si stacca pulito, senza mandare valori
+    finisci(); celle.forEach((c) => { if (c.molla) c.molla(); });
+    const prima = celle, vecchio = piano;
     celle.forEach((c) => { clearInterval(c.glitch); if (c.sp) c.sp.ferma(); if (c.pulisci) c.pulisci(); });
     sbagliate = null; if (macchie) togli('sugo');
-    piano.textContent = ''; let nb = 0;
+    piano = el('div', 'pn-piano'); root.insertBefore(piano, vecchio.nextSibling); let nb = 0;
     const spost = lista.reduce((a, c) => a + c.k.length, 0);
     celle = lista.slice(0, 8).map((d, i) => {
       const c = { i, t: d.t, k: d.k, s: d.t === 'l' || d.t === 'm' ? d.s : null, v: d.v | 0, dito: null, passo: 1, inizio: 0, lt: 120 };
       if (d.t === 'b') c.tinta = (spost + nb++) % TINTE.length;
       c.el = el('div', 'pn-cella', piano, { 'data-tipo': d.t });
-      for (let q = 0; q < 4; q++) { const s = el('i', 'pn-vite pn-vite' + q, c.el); if (q > 1 && c.t === 'c') s.style.visibility = 'hidden'; s.style.backgroundPosition = ((i * 3 + q * 5) % 3) * 50 + '% 0'; }
-      c.targa = el('div', 'pn-targa', c.el); el('span', '', c.targa);
-      c.corpo = el('div', 'pn-corpo', c.el);
+      c.rullo = el('div', 'pn-rullo', c.el); c.piastra = el('div', 'pn-piastra', c.rullo); c.viti = [];
+      for (let q = 0; q < 4; q++) { const s = c.viti[q] = el('i', 'pn-vite pn-vite' + q, c.el); if (q > 1 && c.t === 'c') s.style.visibility = 'hidden'; s.style.backgroundPosition = ((i * 3 + q * 5) % 3) * 50 + '% 0'; }
+      c.targa = el('div', 'pn-targa', c.piastra); el('span', '', c.targa);
+      c.corpo = el('div', 'pn-corpo', c.piastra);
       TIPI[d.t](c, c.corpo); scrivi(c, d.k); return c;
     });
+    // tanti comandi su uno schermo basso: l'ordine diventa una fascia e la testata lascia il posto
+    if (root.parentElement) root.parentElement.classList.toggle('fitta', celle.length > 6 && innerHeight < 760 && innerHeight > innerWidth);
     impagina();
-    molla(piano, [{ opacity: .0 }, { opacity: 1 }], 140);
+    if (subito || !celle.length || !W || !H || !piano.animate) { vecchio.remove(); return; }
+    cambio = { vecchio, prima, tempi: [], moti: [] }; celle.forEach((c) => { c.arriva = true; }); piano.style.visibility = 'hidden';
+    parti();
+  }
+
+  /* ----- cambio dei comandi: ogni modulo è una piastra su un tamburo verticale dentro il suo vano ----- */
+  let cambio = null;
+  const dopo = (ms, f) => { const q = cambio; q.tempi.push(setTimeout(() => { if (cambio === q && !finito) f(); }, ms)); };
+  const muovi = (e, passi, o) => { const a = e.animate(passi, Object.assign({ fill: 'both' }, o)); cambio.moti.push(a); return a; };
+  const coperto = () => { const r = root.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && !root.contains(e); };
+  function finisci() {
+    if (!cambio) return; const q = cambio; cambio = null;
+    q.tempi.forEach(clearTimeout); q.moti.forEach((a) => a.cancel()); q.vecchio.remove();
+    piano.style.visibility = ''; root.querySelectorAll('.pn-telai,.pn-vecchia,.pn-scia,.pn-curva').forEach((e) => e.remove());
+    celle.forEach((c) => { c.arriva = false; });
+  }
+  function parti() {
+    // dietro un foglio a tutto schermo non si vedrebbe: il tamburo aspetta che il pannello torni in vista
+    if (coperto()) { dopo(90, parti); return; }
+    const { vecchio, prima } = cambio, n = celle.length;
+    if (calmo.matches) {
+      piano.style.visibility = ''; muovi(piano, [{ opacity: 0 }, { opacity: 1 }], { duration: 120 }); dopo(125, finisci); return;
+    }
+    suTocco('scorri');
+    const entrano = (da, passo, ms) => {
+      celle.forEach((c, i) => {
+        // parte piano, vola, arriva in battuta, rimbalza di due punti e si ferma
+        tamburo(c, da + i * passo, ms, [
+          { transform: 'translateY(112%)', easing: 'cubic-bezier(.55,.02,.55,.98)' }, { transform: 'translateY(-2.4%)', offset: .74, easing: 'ease-out' },
+          { transform: 'translateY(.9%)', offset: .88, easing: 'ease-in-out' }, { transform: 'translateY(0)' }]);
+        dopo(da + i * passo + ms * .74, () => { c.arriva = false; suTocco('aggancio'); });
+      });
+      dopo(da + (n - 1) * passo + ms + 20, finisci);
+    };
+    const uguale = prima.length === n && prima.every((c, i) => { const a = c.posto, b = celle[i].posto; return a && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 3; });
+    if (uguale) {
+      // stessi vani: vecchia e nuova stanno sullo stesso nastro, separate da un bordo di metallo
+      prima.forEach((c, i) => { c.piastra.classList.add('pn-vecchia'); celle[i].rullo.appendChild(c.piastra); });
+      vecchio.remove(); piano.style.visibility = ''; entrano(0, Math.min(70, 560 / Math.max(1, n - 1)), 420); return;
+    }
+    const scala = Math.min(22, 110 / Math.max(1, prima.length - 1)), via = prima.length ? 190 + scala * (prima.length - 1) : 0, guide = prima.length ? 150 : 0;
+    prima.forEach((c, i) => tamburo(c, i * scala, 190, [{ transform: 'translateY(0)', easing: 'cubic-bezier(.5,0,.85,.6)' }, { transform: 'translateY(-112%)' }]));
+    if (prima.length) {
+      // poi scorrono le guide: ogni vano va dal posto vecchio a quello nuovo
+      const telai = el('div', 'pn-telai'); root.insertBefore(telai, ombra); telai.style.opacity = 0;
+      const fila = (l) => l.slice().sort((a, b) => a.posto.y - b.posto.y || a.posto.x - b.posto.x), vp = fila(prima);
+      fila(celle).forEach((c, i) => {
+        const b = c.posto, a = (vp[i] || vp[vp.length - 1]).posto, t = el('i', '', telai); px(t, { left: b.x, top: b.y, width: b.w, height: b.h });
+        muovi(t, [{ transform: 'translate(' + (a.x - b.x) + 'px,' + (a.y - b.y) + 'px) scale(' + a.w / b.w + ',' + a.h / b.h + ')' }, { transform: 'translate(0,0) scale(1,1)' }], { duration: guide, delay: via, easing: 'cubic-bezier(.45,0,.2,1.12)' });
+      });
+      dopo(via, () => { telai.style.opacity = 1; vecchio.style.visibility = 'hidden'; });
+      dopo(via + guide, () => { telai.remove(); piano.style.visibility = ''; });
+    } else piano.style.visibility = '';
+    entrano(via + guide, Math.min(via ? 45 : 70, (via ? 240 : 560) / Math.max(1, n - 1)), via ? 380 : 420);
+  }
+  function tamburo(c, ritardo, ms, passi) {
+    const o = { duration: ms, delay: ritardo }, scia = el('i', 'pn-scia'), curva = el('i', 'pn-curva');
+    c.el.insertBefore(scia, c.viti[0]); c.el.insertBefore(curva, c.viti[0]);
+    muovi(c.rullo, passi, o);
+    // mosso verticale solo alla velocità massima, e il buio della curvatura sopra e sotto
+    muovi(scia, [{ opacity: 0, transform: 'translateY(18%)' }, { opacity: 0, offset: .16 }, { opacity: .82, offset: .34 }, { opacity: .7, offset: .46 }, { opacity: 0, transform: 'translateY(-18%)', offset: .62 }, { opacity: 0, transform: 'translateY(-18%)' }], o);
+    muovi(curva, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .62 }, { opacity: 0 }], o);
   }
   function valori(v) { celle.forEach((c, i) => { if (v && v[i] != null && c.dito == null) c.metti(v[i]); }); }
   function etichette(k) {
@@ -524,7 +596,7 @@ export function creaPannello(root, opzioni) {
   return {
     comandi, valori, etichette, gag, blocca, luce: muoviLuce,
     distruggi() {
-      finito = true; clearTimeout(attese.sugo); clearTimeout(attese.buio);
+      finisci(); finito = true; clearTimeout(attese.sugo); clearTimeout(attese.buio);
       celle.forEach((c) => { clearInterval(c.glitch); if (c.sp) c.sp.ferma(); if (c.pulisci) c.pulisci(); });
       cancelAnimationFrame(giroLuce);
       if (oss) oss.disconnect(); else window.removeEventListener('resize', rifai);

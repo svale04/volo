@@ -93,3 +93,8 @@ export function creaPannello(root, {onValore(i, valore), onTocco(tipo)})
 }
 ```
 Per `b` e `h` il pannello tiene il contatore partendo da `v` e manda il nuovo totale. `onTocco`: 'giu' 'su' 'scatto' 'tenuto' (per suono e vibrazione).
+
+### Pannello: aggiunte
+- `comandi(lista, subito)`: i comandi nuovi entrano a rullo; con `subito` senza movimento. I tocchi valgono solo a piastra agganciata.
+- `onTocco(nome, tipo)`: anche `tacca`, `scorri` (parte il rullo), `aggancio` (una piastra si blocca).
+- `luce(x, y)` da -1 a 1 sposta i riflessi; `precarica()` scarica le immagini.

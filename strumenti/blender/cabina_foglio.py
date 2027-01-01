@@ -53,28 +53,30 @@ for t in ('ambra', 'rosso', 'verde', 'avorio', 'allarme', 'carrello'):
         if t == 'ambra': im = [ambra(x) for x in im]
         if t == 'allarme': im[:2] = [smorza(x) for x in im[:2]]
         striscia(im, f'b-{t}')
-for o, k, f in (('l', 7, 'l-{}'), ('m', 13, 'm-{:02}'), ('h', 3, 'h-{}'), ('vite', 3, 'vite-{}'), ('sugo', 4, 'sugo-{}'), ('pompa', 3, 'pompa-{}'), ('maniglia', 4, 'c-maniglia-{}')):
+for o, k, f in (('l', 7, 'l-{}'), ('m', 13, 'm-{:02}'), ('h', 3, 'h-{}'), ('h-palmo', 3, 'h-palmo-{}'), ('h-protetto', 3, 'h-protetto-{}'), ('vite', 3, 'vite-{}'), ('sugo', 4, 'sugo-{}'), ('pompa', 3, 'pompa-{}'), ('maniglia', 4, 'c-maniglia-{}')):
     n = [f.format(i) for i in range(k)]
     if c(*n): striscia([apri(x) for x in n], o, 86)
 if c('h-leva-0', 'h-leva-2'):      # una maniglia sola, tre vernici
     im = [np.asarray(apri(f'h-leva-{i}')).astype(np.float32) / 255 for i in range(3)]
-    for n, t in (('rossa', None), ('gialla', (1, .62, .04)), ('verde', (.12, .62, .26))):
+    for n, t in (('rossa', None), ('gialla', (1, .62, .04)), ('verde', (.12, .62, .26)), ('grigia', (.30, .32, .34))):
         o = []
         for a in im:
             a = a.copy(); mi = a[..., 1:3].max(-1); k = np.clip((a[..., 0] - mi - .08) / .12, 0, 1)[..., None]
             if t: lu = np.clip((a[..., 0] - mi) * 1.45, 0, 1)[..., None]; a[..., :3] = a[..., :3] * (1 - k) + np.clip(np.array(t) * lu + mi[..., None], 0, 1) * k
+            if n == 'gialla':      # sul giallo la scritta bianca si perde: nera, come sulle maniglie vere
+                h, w = mi.shape; y, x = np.mgrid[0:h, 0:w]; t_ = np.clip((mi - .38) / .22, 0, 1) * (abs(x / w - .5) < .2) * (abs(y / h - .52) < .16); a[..., :3] *= (1 - .93 * t_)[..., None]
             o.append(Image.fromarray((a * 255).round().astype(np.uint8), 'RGBA'))
         striscia(o, 'h-' + n)
 if c('spia-0', 'spia-2'): striscia([ambra(x) for x in (apri('spia-0'), apri('spia-1', spento='spia-0'), apri('spia-2', spento='spia-0'))], 'spia', 88)
 if c('freccia-dx-1', 'freccia-sx-1'): striscia([ambra(x) for x in (apri('freccia-dx-0'), apri('freccia-dx-1', spento='freccia-dx-0'), apri('freccia-sx-0'), apri('freccia-sx-1', spento='freccia-sx-0'))], 'freccia', 80)
-for n in ('c-binario', 'display', 'finestra-0', 'lente-rossa', 'cloche', 'orizzonte', 'tv-quota', 'tv-piastra-su', 'tv-rotta-aereo'):
+for n in ('c-binario', 'display', 'finestra-0', 'lente-rossa', 'cloche', 'tv-quota', 'tv-piastra-su', 'tv-rotta-aereo'):
     if c(n): salva(ambra(apri(n, .03)) if n == 'tv-piastra-su' else apri(n, .03), n, 86, alpha_quality=88)
 if c('finestra-0', 'finestra-1'):
     salva(ambra(apri('finestra-1', .03, 'finestra-0', .35)), 'finestra-1', 88, alpha_quality=90)
     # le altre tinte vere degli annunciatori nascono dalla stessa foto: si rimappa solo la luce della lente
     o = np.asarray(apri('finestra-1', .03, 'finestra-0', .35)).astype(np.float32) / 255; lum = o[..., :3].max(-1); sat = (lum - o[..., :3].min(-1)) / np.maximum(lum, .02)
     den = np.zeros_like(lum); den[19:106, 20:315] = 1; k = (np.maximum(np.clip((sat - .18) / .25, 0, 1), den) * np.clip((lum - .10) / .10, 0, 1))[..., None]; cal = np.clip((o[..., 1] / np.maximum(o[..., 0], .02) - .45) / .35, 0, 1)[..., None]
-    for n, bo, cu in (('bianca', (.80, .80, .74), (1, 1, .96)), ('verde', (.10, .72, .30), (.62, 1, .68)), ('azzurra', (.25, .62, .92), (.80, .95, 1))):
+    for n, bo, cu in (('bianca', (.80, .80, .74), (1, 1, .96)), ('verde', (.10, .72, .30), (.62, 1, .68))):
         t = (np.array(bo) * (1 - cal) + np.array(cu) * cal) * lum[..., None]; u = o.copy(); u[..., :3] = o[..., :3] * (1 - k) + t * k
         salva(Image.fromarray((u * 255).clip(0, 255).astype(np.uint8), 'RGBA'), 'finestra-' + n, 88, alpha_quality=90)
 if c('ottone'):
@@ -94,6 +96,13 @@ if c('allarme-luce'):      # solo la luce rossa che bagna la lamiera: si somma e
 if c('tv-lancetta'):
     im = Image.open(f'{SRC}/tv-lancetta.png').convert('RGBA'); salva(im, 'tv-lancetta', 90, alpha_quality=95)
     a = np.asarray(im.split()[3]).astype(np.float32); o = np.zeros((*a.shape, 4), np.uint8); o[..., 3] = (sfoca(a, 7) * .62).clip(0, 255); salva(Image.fromarray(o, 'RGBA'), 'tv-lancetta-ombra', 80, alpha_quality=90)
+
+# ---------- mosso verticale del tamburo: una piastra col suo comando, trascinata in verticale ----------
+if c('modulo-0', 'b-ambra-0'):
+    w, h = 360, 420; im = Image.fromarray((leggi('modulo-0') * 255).round().astype(np.uint8), 'RGBA').resize((w, h)); f = apri('b-ambra-0').resize((230, 230)); im.alpha_composite(f, (w // 2 - 115, 130))
+    d = ImageDraw.Draw(im); d.rectangle((110, 24, 250, 44), fill=(225, 220, 205, 255)); a = np.asarray(im.convert('RGB')).astype(np.float32); n = 150
+    k = np.hanning(n); k /= k.sum(); a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, n, mode='reflect'), k, 'same')[n:-n], 0, a)
+    salva(Image.fromarray(a.clip(0, 255).astype(np.uint8)), 'scia', 72)
 
 # ---------- riflesso dei parabrezza sui vetri ----------
 def riflesso(L, A, rag=None):

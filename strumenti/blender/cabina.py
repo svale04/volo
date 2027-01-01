@@ -126,14 +126,15 @@ def fai_cursori():
         if vuoi(f'c-maniglia-{k}'): maniglia(k); ripresa(f'c-maniglia-{k}', 2.6, 3.7, 203)
 
 # ---------- fungo da tenere premuto ----------
-def fungo(i):
+def fungo(i, nero_=False):
     scena(); piano(3.1, 3.1, 1.55); z = (.66, .42, .16)[i]; R = 1.46
-    gi = mat('giallo', (.60, .33, .008), 0, .40, .14, 90, usura=.7, sporco=.6, vernice=.1)
+    gi = satin() if nero_ else mat('giallo', (.60, .33, .008), 0, .40, .14, 90, usura=.7, sporco=.6, vernice=.1)
     loft('flangia', cerchio(1.95, 64), [(0, 0), (0, .10), (.02, .14), (.06, .155), (.46, .155), (.50, .12), (.52, -.3)], gi, chiudi=False)
     for a in range(12): loft('tacca', rett(.05, .22, .01, 3), [(0, .15), (0, .1575)], buio(), (1.74 * math.cos(a * math.pi / 6), 1.74 * math.sin(a * math.pi / 6), 0), (0, 0, a * math.pi / 6 + math.pi / 2))
     loft('fondo', cerchio(1.46, 40), [(0, -.3), (0, -.29)], buio())
     loft('soffietto', cerchio(.9, 40), [(0, -.3), (0, .5)], neroplast())
     ro = mat(f'fungo{i}', (.36, .006, .005), 0, .36, .10, 130, vernice=.2, sotto=.22, sporco=.25, usura=.15, col2=(.22, .02, .015), emis=(1, .03, .01), forza=(0, .05, .22)[i])
+    if nero_: ro = mat(f'palmo{i}', (.020, .021, .023), 0, .42, .22, 120, usura=.35, col2=(.10, .10, .10), sporco=.4)
     pr = [(.12, z), (.02, z + .05), (0, z + .13), (.015, z + .22)] + [(R - R * .985 * math.cos(a), z + .22 + .44 * math.sin(a) - .10 * max(0, a - 1.0) ** 2) for a in np.linspace(.12, 1.5, 20)]
     loft('testa', cerchio(R, 64), pr, ro, ang=75)
 def leva_t(i):
@@ -147,8 +148,25 @@ def leva_t(i):
     loft('stelo', rett(.7, .5, .15), smusso(z, .05, base=.1), cromo(), (0, y * .5, 0))
     ro = mat('tirante', (.42, .008, .006), 0, .36, .12, 110, vernice=.2, sotto=.15, usura=.45, col2=(.24, .02, .015), sporco=.5)
     loft('T', rett(3.0, 1.05, .42), [(.10, z - .1), (0, z + .1), (0, z + .35), (.04, z + .48), (.14, z + .58), (.30, z + .62), (.42, z + .60)], ro, (0, y, 0), ang=70)
-    testo('TIENI', 0, y - .02, z + .61, .40, mat('incisob', (.85, .82, .75), 0, .5, emis=(1, .9, .75), forza=.12))
+    testo('TIENI', 0, y - .02, z + .61, .66, mat('incisob', (.92, .90, .84), 0, .5, emis=(1, .95, .85), forza=.55))
+def protetto(i):
+    # pulsante protetto: sportellino rosso a righe ribaltato in alto, tasto verde quadro nell'incasso
+    scena(); piano(); z = (.42, .28, .14)[i]
+    loft('base', rett(3.5, 4.0, .18), [(0, 0), (0, .12), (.03, .17), (.08, .19), (.3, .19)], nero())
+    for a in (-1, 1): dzus(a * 1.5, -1.76, .10, 40 * a, .19)
+    ro = mat('guardia', (.40, .010, .006), 0, .38, .12, 110, usura=.7, col2=(.22, .02, .01), sporco=.6, vernice=.15)
+    for a in (-1, 1): loft('spalla', rett(.20, 2.9, .06), smusso(.62, .05, base=.18), ro, (a * 1.28, -.25, 0))
+    loft('perno', rett(2.9, .26, .12), smusso(.78, .10, base=.18), satin(), (0, 1.28, 0))
+    loft('coperchio', rett(2.72, .62, .10), smusso(1.25, .09, base=.7), ro, (0, 1.64, 0))
+    for k in range(6): loft('riga', rett(.16, .60, .01, 3), [(0, 1.25), (0, 1.256)], mat('gialla', (.62, .34, .01), 0, .42, .1, 90, usura=.5), (-1.0 + k * .4, 1.64, 0), (0, 0, -.45))
+    loft('pozzo', rett(2.24, 2.5, .12), [(0, .19), (0, .30), (.03, .34), (.07, .34), (.10, .28), (.11, .195)], satin(), (0, -.32, 0), chiudi=False)
+    em = (.006, .80, .11)
+    loft('tasto', rett(1.86, 2.1, .16), [(0, .19), (0, z + .30), (.03, z + .38), (.09, z + .42), (.3, z + .43), (.6, z + .425)], luminoso(f'pro{i}', em, (.14, 1, .24), (.04, .9, 2.4)[i], .8, .8, fondo=(.010, .075, .026), morb=.3, alone=.35, largo=.3, ruv=.25), (0, -.32, 0), ang=70)
+    testo('TIENI', 0, -.34, z + .44, .56, mat('incisob', (.90, .88, .82), 0, .5, emis=(1, .95, .85), forza=.3) if i < 2 else mat('inciso', (.006, .006, .006), 0, .5))
 def fai_funghi():
+    for i in range(3):
+        if vuoi(f'h-palmo-{i}'): fungo(i, True); ripresa(f'h-palmo-{i}', 4.8, 4.8, 460)
+        if vuoi(f'h-protetto-{i}'): protetto(i); ripresa(f'h-protetto-{i}', 4.8, 4.8, 460)
     for i in range(3):
         if vuoi(f'h-leva-{i}'): leva_t(i); ripresa(f'h-leva-{i}', 4.8, 4.8, 460)
     for i in range(3):
@@ -363,19 +381,25 @@ def sugo(seme):
         return a / np.sqrt(k)
     xd, yd = X + .10 * onde(2.2) + .035 * onde(7), Y + .10 * onde(2.2) + .035 * onde(7)
     campo = np.zeros_like(X)
-    def goccia(x, y, r, sx=1., sy=1.): 
-        nonlocal campo; campo += np.exp(-(((xd - x) / (r * sx)) ** 2 + ((yd - y) / (r * sy)) ** 2) * 1.2)
-    for x in np.linspace(-2.45, 2.45, 10): goccia(x + g.normal(0, .2), .55 + g.normal(0, .22), g.uniform(.55, .85), 1.25, .9)
-    for _ in range(9):      # colature che scendono, ognuna con la goccia in fondo
-        x = g.uniform(-2.7, 2.7); lungo = g.uniform(.5, 2.3); rr = g.uniform(.11, .2)
-        for q in np.linspace(0, 1, 14): goccia(x + .03 * np.sin(q * 5), .3 - lungo * q, rr * (1 - .35 * q))
-        goccia(x, .3 - lungo, rr * 1.35, .9, 1.15)
-    for _ in range(18):
-        t = g.uniform(0, 6.28); d = g.uniform(1.1, 1.6); goccia(2.3 * d * np.cos(t), .3 + 1.1 * d * np.sin(t), g.uniform(.04, .13))
+    def goccia(x, y, r, sx=1., sy=1., p=1.):
+        nonlocal campo; campo += p * np.exp(-(((xd - x) / (r * sx)) ** 2 + ((yd - y) / (r * sy)) ** 2) * 1.2)
+    def striscio(x, y, lungo, largo, giro):      # passata di straccio: piatta, sfrangiata lungo il verso
+        nonlocal campo; u = (X - x) * np.cos(giro) + (Y - y) * np.sin(giro); w = -(X - x) * np.sin(giro) + (Y - y) * np.cos(giro) + .05 * onde(1.6)
+        fr = sum(np.sin(w * k + g.uniform(0, 6.28)) for k in (17, 29, 47)) / 3; pu = np.clip(1 - np.abs(u) / (lungo * (1 + .22 * fr)), 0, 1)
+        campo += np.exp(-(w / largo) ** 2 * 1.3) * pu ** .45 * (.74 + .34 * fr)
+    for _ in range(4): striscio(g.uniform(-1.2, 1.2), g.uniform(.05, 1.05), g.uniform(1.7, 2.9), g.uniform(.26, .46), g.normal(0, .16))
+    for _ in range(7): goccia(g.uniform(-2.6, 2.6), .55 + g.normal(0, .42), g.uniform(.22, .55), g.uniform(.8, 1.7), g.uniform(.6, 1.1))
+    for _ in range(10):      # colature sottili, di lunghezza diversa
+        x = g.uniform(-2.9, 2.9); lungo = .35 + 2.1 * g.uniform(0, 1) ** 1.8; rr = g.uniform(.06, .13)
+        pa = max(12, int(lungo / .035))
+        for q in np.linspace(0, 1, pa): goccia(x + .04 * np.sin(q * 5 + x), .35 - lungo * q, rr * (1 - .45 * q), p=min(1, .9 * lungo / pa / (rr * (1 - .45 * q))))
+        goccia(x + .04 * np.sin(5 + x), .35 - lungo, rr * 1.15, .9, 1.25)
+    for _ in range(30):
+        t = g.uniform(0, 6.28); d = g.uniform(.95, 1.55); goccia(2.4 * d * np.cos(t), .35 + 1.15 * d * np.sin(t), .025 + .11 * g.uniform(0, 1) ** 3)
     bordo = np.minimum(np.minimum(W / 2 - np.abs(X), H / 2 - np.abs(Y)) / .25, 1).clip(0); campo *= bordo
     f = campo - .42
-    alt = np.where(f > 0, .17 * (1 - np.exp(-np.maximum(f, 0) * 5)) + .05 * np.tanh(np.maximum(f, 0)), 0)
-    z = alt * 1.25 + .004 * onde(5, 20) * np.clip(f / .3, 0, 1)
+    alt = np.where(f > 0, .060 * (1 - np.exp(-np.maximum(f, 0) * 3)) + .030 * np.tanh(np.maximum(f, 0)), 0)
+    z = alt * 1.25 + .007 * onde(4, 20) * np.clip(f / .5, 0, 1)
     ny, nx = X.shape; ok = f > 0
     v = np.stack([X, Y, np.maximum(z, 0) + .002], -1).reshape(-1, 3)
     id_ = np.arange(nx * ny).reshape(ny, nx)
@@ -383,11 +407,11 @@ def sugo(seme):
     fc = np.stack([id_[:-1, :-1][q], id_[:-1, 1:][q], id_[1:, 1:][q], id_[1:, :-1][q]], -1)
     me = bpy.data.meshes.new('sugo'); me.from_pydata(v.tolist(), [], fc.tolist()); me.shade_smooth()
     # colore per vertice: nero lucido dove è spesso, ambra bruna dove il velo è sottile
-    a = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); s = np.clip(1 - f / .16, 0, 1)[..., None] ** 1.5
-    c = np.array([.006, .0045, .003]) * (1 - s) + np.array([.085, .034, .006]) * s
-    a.data.foreach_set('color', np.concatenate([c, np.ones((*c.shape[:2], 1))], -1).astype(np.float32).ravel())
+    a = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); s = np.clip(1 - f / .30, 0, 1)[..., None] ** 1.3
+    c = np.array([.006, .0045, .003]) * (1 - s) + np.array([.10, .042, .008]) * s
+    a.data.foreach_set('color', np.concatenate([c, 1 - .62 * s ** 1.6], -1).astype(np.float32).ravel())
     m = mat('olio', (.01, .006, .003), 0, .07, 0, 26, vernice=.6, lucido=.7); n, l = m.node_tree.nodes, m.node_tree.links
-    at = n.new('ShaderNodeVertexColor'); at.layer_name = 'c'; l.new(at.outputs[0], n['Principled BSDF'].inputs['Base Color'])
+    at = n.new('ShaderNodeVertexColor'); at.layer_name = 'c'; l.new(at.outputs[0], n['Principled BSDF'].inputs['Base Color']); l.new(at.outputs[1], n['Principled BSDF'].inputs['Alpha'])
     me.materials.append(m); o = bpy.data.objects.new('sugo', me); bpy.context.collection.objects.link(o)
 def fai_sugo():
     for i in range(4):

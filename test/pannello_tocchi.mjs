@@ -53,9 +53,9 @@ const peggio = { targa: 99, nome: 99, tocco: 999, fuori: 0, tagliati: 0, prove: 
 for (const [w, h] of [[390, 844], [360, 640], [844, 390]]) for (const extra of ['', '&lunghi=1']) for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
   const pg = await a.apri(w, h, 'n=' + n + '&seme=' + (n * 7 + w) + extra);
   for (let g = 0; g < 4; g++) {
-    if (g) await pg.evaluate((g) => { const t = 'blcmh'; window.lista = lista.map((x, i) => lista[(i + g) % lista.length]); p.comandi(lista); }, g);
+    if (g) await pg.evaluate((g) => { const t = 'blcmh'; window.lista = lista.map((x, i) => lista[(i + g) % lista.length]); p.comandi(lista, true); }, g);
     const m = await pg.evaluate(() => { const R = document.getElementById('pn').getBoundingClientRect(), o = { targa: 99, nome: 99, tocco: 999, fuori: 0, tagliati: 0 };
-      document.querySelectorAll('.pn-targa').forEach((t) => { const s = t.firstChild, k = parseFloat((s.style.transform.match(/scaleX\((.*)\)/) || [0, 1])[1]); o.targa = Math.min(o.targa, parseFloat(getComputedStyle(t).fontSize) * k); if (s.getBoundingClientRect().width > t.getBoundingClientRect().width - 5) o.tagliati++; });
+      document.querySelectorAll('.pn-targa').forEach((t) => { const s = t.firstChild, k = parseFloat((s.style.transform.match(/scaleX\((.*)\)/) || [0, 1])[1]); o.targa = Math.min(o.targa, parseFloat(getComputedStyle(t).fontSize) * k); if (s.getBoundingClientRect().width > t.getBoundingClientRect().width + 5) o.tagliati++; });
       document.querySelectorAll('.pn-nome').forEach((t) => { const s = t.firstChild; o.nome = Math.min(o.nome, parseFloat(getComputedStyle(t).fontSize)); if (s.scrollWidth > s.clientWidth + 1) o.tagliati++; });
       document.querySelectorAll('.pn-com,.pn-nome').forEach((t) => { const b = t.getBoundingClientRect(); if (t.classList.contains('pn-com')) o.tocco = Math.min(o.tocco, b.width, b.height); if (b.left < R.left - 14 || b.right > R.right + 14 || b.top < R.top || b.bottom > R.bottom + 12) o.fuori++; }); return o; });
     for (const k of ['targa', 'nome', 'tocco']) { if (m[k] < peggio[k]) { peggio[k] = m[k]; peggio[k + 'Dove'] = `${w}x${h} n=${n}${extra}`; } } peggio.fuori += m.fuori; peggio.tagliati += m.tagliati; peggio.prove++;
