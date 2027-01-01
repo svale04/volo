@@ -322,7 +322,7 @@ export async function creaScena({ canvas, qualita = 'auto', base = 'assets/volo/
       uVelo.uA.value = a * L.veloMax; if (q > 0.44 && L.veloFa) { const f = L.veloFa; L.veloFa = null; f() }
       if (q >= 1) { L.veloT = -1; uVelo.uA.value = 0 }
       velo.visible = uVelo.uA.value > 0.003
-    } else if (!seq && !em) { // ogni tanto si buca una nuvola vera
+    } else if (!seq && !em && S.fase !== 'lobby') { // ogni tanto si buca una nuvola vera
       L.passaT -= dt; if (L.passaT < 0) { L.passaT = 16 + Math.random() * 16; const sopra = L.alt - Q[2]; if (sopra > -500 && sopra < 900) nuvolaDavanti(1.3, null, 0.72) }
     }
   }
