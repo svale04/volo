@@ -66,7 +66,7 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 .rotta{position:absolute;left:0;right:0;bottom:0;height:8rem}
 .rotta .linea{position:absolute;left:50%;bottom:-1.4rem;width:86rem;height:9.43rem;margin-left:-43rem;background:url(../assets/cabina/tv-rotta.webp) 0 0/100% 100%}
 .rotta .linea i,.rotta .linea u{position:absolute;left:3.06%;right:2.66%;top:25.7%;bottom:26.5%}
-.rotta .linea i{background:linear-gradient(180deg,#ffd98a,#f0a01c 55%,#a8660a);opacity:.8;transform-origin:0 50%;mix-blend-mode:screen}
+.rotta .linea i{background:linear-gradient(180deg,#ffd98a,#f0a01c 55%,#a8660a);opacity:.8;transform-origin:0 50%}
 .rotta .linea u:after{content:"";position:absolute;left:-4.6rem;top:50%;width:9.2rem;height:9.2rem;margin-top:-4.6rem;background:url(../assets/cabina/tv-rotta-aereo.webp) 0 0/100% 100%}
 .rotta b{position:absolute;left:0;bottom:1rem;font-size:3rem;text-shadow:0 .2rem .8rem #000}
 .rotta span{position:absolute;right:0;bottom:1rem;font-size:2.5rem;text-shadow:0 .2rem .8rem #000}
@@ -161,13 +161,15 @@ button:focus{outline:.5rem solid var(--ambra);outline-offset:.3rem}
 .film{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#10181e}
 .film .mosso,.film video,.film>i{position:absolute;left:0;top:0;width:100%;height:100%}
 .film video{object-fit:cover;opacity:0;transition:opacity .7s,transform .25s linear;will-change:transform,opacity}.film video.su{opacity:1}
-.film .lampo{background:#dfe8ff;opacity:0}.film .fumo{opacity:0;transition:opacity 1s;background:linear-gradient(0deg,rgba(20,18,18,.75),rgba(20,18,18,0) 55%)}
+.film .lampo{background:#dfe8ff;opacity:0;visibility:hidden}.film .fumo{opacity:0;display:none;transition:opacity 1s;background:linear-gradient(0deg,rgba(20,18,18,.75),rgba(20,18,18,0) 55%)}
 .film.trema .mosso{animation:trema .32s linear infinite!important}
 @keyframes botta{0%{transform:translate3d(0,0,0)}15%{transform:translate3d(-1.1%,.9%,0)}35%{transform:translate3d(.9%,-.8%,0)}60%{transform:translate3d(-.5%,.4%,0)}100%{transform:none}}
 @keyframes trema{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(.5%,-.6%,0)}50%{transform:translate3d(-.5%,.5%,0)}75%{transform:translate3d(.3%,.7%,0)}}
-@keyframes lampo{0%{opacity:.85}30%{opacity:.1}45%{opacity:.6}100%{opacity:0}}
+@keyframes lampo{0%{opacity:.85;visibility:visible}30%{opacity:.1}45%{opacity:.6}100%{opacity:0;visibility:visible}}
 
 .giornale .vince{font-size:4.4rem;line-height:1.1;font-weight:700;color:#ffc24a;text-shadow:0 .3rem 1rem #000;margin:0 0 1.2rem}
 .cartello .conta,#intro .conta,.conta{font-size:3rem;color:#fff;text-shadow:0 .2rem .8rem #000,0 0 .3rem #000}
 .assenti .grande{font-size:3.4rem;padding:1.4rem 2.4rem}
 .corridoio .noi.oltre{animation:lampeggia .5s steps(2,jump-none) infinite}
+/* ogni strato fermo resta una figura già pronta: lo schermo non va ridisegnato a ogni fotogramma del filmato */
+.emergenza .tempo i,.rotta .linea i,.rotta .linea u{will-change:transform}

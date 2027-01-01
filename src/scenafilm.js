@@ -31,11 +31,11 @@ export async function creaScena({ canvas, prima = 'lobby', base = 'assets/film/'
     tratta(i) { tr = i; finale = ''; if (i) via = true; scegli(); }, facce() {},
     stato(s) {
       const f = st.fase; Object.assign(st, s); if (s.fase !== f) { if (s.fase !== 'fine') finale = ''; if (s.fase === 'lobby' || s.fase === 'intro') via = false; scegli(); }
-      /* lo schermo intero si inclina e si sposta: lo fa la scheda video, non costa nulla */
-      const gira = st.emergenza === 'ostacolo' ? (st.rollio || 0) * 2.4 : st.fase === 'atterraggio' ? (st.rollio || 0) * -1.6 : 0, x = st.fase === 'atterraggio' ? (st.allinea || 0) * -4.5 : 0, t = `scale(1.09) translate3d(${x.toFixed(1)}%,0,0) rotate(${gira.toFixed(1)}deg)`;
+      /* l'immagine scivola di lato; non si ruota, perché ruotare un video costa molto dove manca la scheda grafica */
+      const x = st.fase === 'atterraggio' ? (st.allinea || 0) * -4.2 : st.emergenza === 'ostacolo' ? (st.rollio || 0) * -4.2 : 0, t = `scale(1.09) translate3d(${x.toFixed(1)}%,0,0)`;
       if (t !== mossoS) { mossoS = t; V.forEach(v => { v.style.transform = t; }); }
       const trema = st.emergenza === 'turbolenza'; if (box.classList.contains('trema') !== trema) box.classList.toggle('trema', trema);
-      const o = Math.round(Math.max(0, (st.danno || 0) - 0.15) * 8) / 10; if (fumo.style.opacity !== String(o)) fumo.style.opacity = o;
+      const o = Math.round(Math.max(0, (st.danno || 0) - 0.15) * 8) / 10; if (fumo.style.opacity !== String(o)) { fumo.style.opacity = o; fumo.style.display = o ? 'block' : 'none'; }
     },
     evento(n) {
       if (n === 'pezzo' || n === 'schianto' || n === 'fuoripista') colpo('botta .7s ease-out'); if (n === 'errore') colpo('botta .35s ease-out');

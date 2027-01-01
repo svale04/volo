@@ -219,7 +219,7 @@ function fine() {
   const G = GIORNALE, pick = a => a[F.tit % a.length], P = id => S.P[id], nomi = l => l.map(P).filter(Boolean).map(p => esc(p.n)).join(', ');
   let esito = '';
   if (S.modo === 'sabotatore' && P(F.sab)) esito = `<div class="esito">Il sabotatore era <b>${esc(P(F.sab).n)}</b>. ${pick(G.sab[F.esito === 'atterrati' ? 'no' : 'si'])}.</div>`;
-  if (F.cl) esito = `<div class="esito">Bottino: ${F.cl.map(x => P(x[0]) ? `<b>${esc(P(x[0]).n)}</b> ${Math.round(x[1]).toLocaleString('it-IT')} €` : '').filter(Boolean).join(', ')}.</div>`;
+  if (F.cl) esito = `<div class="esito">Bottino: ${F.cl.map(x => P(x[0]) ? `<b>${esc(P(x[0]).n)}</b> ${Math.round(x[1]).toLocaleString('it-IT')}&nbsp;€` : '').filter(Boolean).join(', ')}.</div>`;
   const V = F.vince, sabV = S.modo === 'sabotatore' && P(F.sab), vince = sabV && V.indexOf(F.sab) >= 0 ? `Vince il sabotatore: ${di(P(F.sab))}` : sabV ? 'Vincono i passeggeri' : F.cl ? (V.length ? `${V.length > 1 ? 'Vincono' : 'Vince'} ${nomi(V)}` : 'Nessuno porta a casa un euro') : V.length ? 'Vincete tutti' : 'Ha vinto l’aereo';
   tv.innerHTML = `<section class="pieno-schermo giornale"><div class="vince">${vince}</div><div class="foglio"><div class="testata"><span>Edizione straordinaria</span><h1>${G.testata}</h1><span>${G.motto}</span></div>
     <h2 class="titolo">${pick(G[F.esito])}</h2><p class="sommario">${G.sotto[F.esito]}</p>
