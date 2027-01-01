@@ -60,7 +60,7 @@ async function montaScena() {
   const qual = opz.qual === 'auto' && Date.now() - (opz.lenta || 0) < 6 * 3600e3 ? 'film' : opz.qual;
   const giro = ++inCarico;
   const filmato = async () => {       /* la scena di prima resta finché il filmato non è pronto */
-    const s = await sceneFilm({ canvas: $('#cielo'), onLivello: l => { if (giro === inCarico) livello = l; }, prima: S.fase === 'lobby' || S.fase === 'intro' ? 'lobby' : S.fase === 'volo' || S.fase === 'scalo' ? String(S.tratta) : 'atterraggio' });
+    const s = await sceneFilm({ canvas: $('#cielo'), onLivello: l => { if (giro !== inCarico) return; if (l === 'guasto') { opz.qual = 'niente'; montaScena(); return; } livello = l; }, prima: S.fase === 'lobby' || S.fase === 'intro' ? 'lobby' : S.fase === 'volo' || S.fase === 'scalo' ? String(S.tratta) : 'atterraggio' });
     if (giro !== inCarico) { s.distruggi(); return; } if (scena) scena.distruggi(); scena = s; s.tratta(S.fase === 'lobby' ? 0 : S.tratta); facceSu = ''; aggiornaScena(); window.__scena = s;
   };
   if (qual === 'film') { try { return await filmato(); } catch (e) { console.warn('Niente filmati:', e && e.message); if (giro !== inCarico) return; } }
