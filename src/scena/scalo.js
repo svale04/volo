@@ -77,10 +77,9 @@ function edifici() {
   // torre di controllo
   cil(352, 0, -810, 4.6, 3.6, 34, 0.46, 0.45, 0.42); cil(352, 34, -810, 4, 8, 3, 0.40, 0.39, 0.37); cil(352, 37, -810, 7, 8.4, 4.2, 0.03, 0.05, 0.06, 4); cil(352, 41.2, -810, 9, 9, 0.9, 0.50, 0.49, 0.46); cil(352, 42, -810, 0.25, 0.15, 9, 0.5, 0.08, 0.05, 0, 5)
   cassa(366, 0, -810, 22, 8, 26, 0.42, 0.41, 0.38, 1)
-  // pali dei proiettori sul piazzale, cabine, cartelli delle uscite, distanze, manica a vento, PAPI
+  // pali dei proiettori sul piazzale, cabine, manica a vento, PAPI (niente cartelli a bordo pista: la cinepresa corre proprio lì e le finiscono davanti)
   for (let z = -430; z > -1700; z -= 140) { cil(326, 0, z, 0.35, 0.22, 24, 0.3, 0.3, 0.3, 0, 6); cassa(325, 24, z, 1, 0.9, 5, 0.85, 0.80, 0.65, 3) }
-  for (const z of [-55, -590, -650, -1470, -1530, -2545]) { cassa(36, 0.3, z, 0.4, 1.3, 3.4, 0.62, 0.42, 0.04); cassa(36, 0.3, z + 3.2, 0.4, 1.3, 2.4, 0.42, 0.03, 0.02) }
-  for (let z = -300; z > -2500; z -= 300) cassa(-36, 0.2, z, 0.4, 1.4, 1.6, 0.03, 0.03, 0.03); for (let i = 0; i < 4; i++) cassa(-39 - i * 9, 0, -310.5, 1.8, 0.8, 1.2, 0.55, 0.20, 0.03)
+  for (let i = 0; i < 4; i++) cassa(-39 - i * 9, 0, -310.5, 1.8, 0.8, 1.2, 0.55, 0.20, 0.03)
   cil(-62, 0, -420, 0.16, 0.1, 7, 0.6, 0.6, 0.58, 0, 5); { const g = new THREE.CylinderGeometry(0.35, 0.8, 4.2, 9); g.rotateZ(1.45); g.translate(-59.8, 6.7, -420); metti(g, 0.62, 0.16, 0.03) } cassa(-130, 0, -330, 6, 3.4, 5, 0.50, 0.46, 0.38); cassa(-132, 0, -1180, 9, 4, 7, 0.50, 0.46, 0.38); cil(-150, 0, -1180, 1.2, 0.5, 18, 0.55, 0.12, 0.06, 0, 6)
   // automobili sul piazzale di servizio
   for (let i = 0; i < 26; i++) { const k = caso(i + 300); cassa(402 + (i % 2) * 7, 0, -1085 + (i >> 1) * 3.1 * 5, 4.4, 1.5, 1.9, ...(k < 0.3 ? [0.5, 0.5, 0.5] : k < 0.6 ? [0.06, 0.07, 0.09] : k < 0.8 ? [0.35, 0.05, 0.03] : [0.16, 0.20, 0.24])) }

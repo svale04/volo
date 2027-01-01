@@ -16,7 +16,7 @@ export class NubiVolume {
         precision highp sampler3D;
         uniform sampler3D uRumore; uniform sampler2D uStoria; uniform mat4 uInv, uPrima; uniform vec3 uCam, uScorriN; uniform float uVuoto, uBase, uSpes, uCoperta, uFot, uPeso, uTinta, uTerraY; varying vec2 vU;
         float liscia(vec3 p);
-        float copre(vec2 m){ float a = liscia(vec3(m / 21000.0, 0.13)), b = liscia(vec3(m.yx / 8300.0, 0.61)); float c = smoothstep(0.62 - uCoperta * 0.50, 1.00 - uCoperta * 0.42, a * 0.6 + b * 0.5); return max(c - 0.20, 0.0) * 1.25; }      // via i batuffoli isolati
+        float copre(vec2 m){ float a = liscia(vec3(m / 21000.0, 0.13)), b = liscia(vec3(m.yx / 8300.0, 0.61)); float c = smoothstep(0.62 - uCoperta * 0.50, 1.00 - uCoperta * 0.42, a * 0.6 + b * 0.5); return max(c - 0.28, 0.0) * 1.39; }      // via i batuffoli isolati
         // lettura con passo addolcito: la grana da 64 celle non lascia righe né griglie
         float liscia(vec3 p){ p = p * 64.0 - 0.5; vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return texture(uRumore, (i + f + 0.5) / 64.0).r; }
         float rim(float v, float a){ return clamp((v - a) / max(1.0 - a, 0.001), 0.0, 1.0); }
