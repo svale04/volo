@@ -36,7 +36,7 @@ export async function creaScena({ canvas, prima = 'lobby', base = 'assets/film/'
     if (dove === 'decollo' || dove === 'volo') { const l = INQ[tr]; return tr + '-' + l[giro++ % l.length]; }
     return null;
   }
-  const PEZZO = 3e6;                                                         /* a bocconi: le TV con poca memoria non reggono un blocco da 14 MB */
+  const PEZZO = 1e6;                                                         /* a bocconi: le TV con poca memoria non reggono un blocco da 14 MB */
   async function accoda(n, da) {
     const dati = pronte.get(n); if (!dati) return 0; await pronto(); if (!vivo) return 0;
     const t = da === undefined ? fine() : da; if (sb.timestampOffset !== t) sb.timestampOffset = t;
@@ -116,6 +116,7 @@ export async function creaScena({ canvas, prima = 'lobby', base = 'assets/film/'
       if (n === 'atterrato' || n === 'schianto' || n === 'fuoripista') { finale = n; scegli(); }
     },
     qualita() {}, ridimensiona() {}, attiva(si) { fermata = !si; if (si) bada(); else v.pause(); },
+    piano: () => ({ ora: v.currentTime, usata, inArrivo, fila, piano, b: Array.from({ length: sb.buffered.length }, (_, i) => [sb.buffered.start(i), sb.buffered.end(i)]), rs: v.readyState, guasti, lavoro }),
     statistiche: () => { const p = piano.find(p => p.da <= v.currentTime + 0.01 && p.a > v.currentTime); return { fps: 30, livello: 'filmato', scala: 1, ora: p ? p.n : '', scorta: +(fine() - v.currentTime).toFixed(1) }; },
     distruggi() { vivo = false; clearInterval(batte); v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); cassa.clear(); pronte.clear(); },
   };

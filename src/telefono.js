@@ -13,7 +13,7 @@ const LS = { get(k, d) { try { return localStorage.getItem('vs104.' + k) || d; }
 let colpetto = null;
 const vibra = p => {
   try {
-    if (navigator.vibrate) { navigator.vibrate(p); return; }
+    if (navigator.vibrate) { if (!navigator.userActivation || navigator.userActivation.hasBeenActive) navigator.vibrate(p); return; }
     if (!colpetto) { colpetto = document.createElement('label'); colpetto.setAttribute('aria-hidden', 'true'); colpetto.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden'; colpetto.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(colpetto); }
     colpetto.click();
   } catch (e) {}
