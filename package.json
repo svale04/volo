@@ -1,0 +1,20 @@
+{
+  "name": "volo-svale-104",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node strumenti/build.mjs",
+    "test": "node test/motore.test.mjs",
+    "sim": "node test/difficolta.mjs"
+  },
+  "devDependencies": {
+    "aedes": "^0.51.3",
+    "esbuild": "^0.28.0",
+    "three": "0.188.0",
+    "ws": "^8.18.0",
+    "@fontsource/b612": "^5.0.0",
+    "@fontsource/b612-mono": "^5.0.0",
+    "@fontsource/playfair-display": "^5.0.0",
+    "@fontsource/old-standard-tt": "^5.0.0"
+  }
+}
