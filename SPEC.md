@@ -14,7 +14,8 @@ Contratto tra i pezzi. Se cambia un'interfaccia, si cambia prima qui.
 | Logica del telefono | `src/telefono.js` | Gioco |
 | Pannello e stile del telefono | `src/pannello.js`, `src/telefono.css`, `assets/cabina/` | Cabina |
 | Scena 3D | `src/scena/*.js` (ingresso `src/scena/index.js`), `assets/volo/` | Grafica |
-| Scena semplice senza WebGL | `src/scena2d.js` | Gioco |
+| Filmati della stessa scena per le TV deboli | `src/scenafilm.js`, girati da `strumenti/filmati.mjs` in `assets/film/` | Gioco |
+| Scena semplice se non vanno né il 3D né i filmati | `src/scena2d.js` | Gioco |
 | Script Blender | `strumenti/blender/aereo*.py` (Grafica), `strumenti/blender/cabina*.py` (Cabina) | |
 
 `npm run build` (esbuild, es2017: le TV hanno browser vecchi) scrive in `app/`: `tv.js`, `telefono.js`,
