@@ -1,5 +1,5 @@
 /* I comandi di bordo, divisi in cinque capitoli: uno per tratta, tutti dentro la stessa storia
-   (la famiglia vola al matrimonio di Rosetta, il comandante è svenuto per la parmigiana di zia Anna).
+   (la famiglia vola alla festa a sorpresa per il compleanno di Mineccia, il comandante è svenuto per la parmigiana di zia Anna).
    t: b bottone, l levetta, c cursore, m manopola, h da tenere premuto.
    k è la targhetta: compare sempre, identica, dentro l'ordine. */
 const b = (k, o) => ({ t: 'b', k, o });
@@ -73,19 +73,19 @@ const CAPITOLI = [
   [
     b('Spumante', 'Stappa lo Spumante'),
     b('Torta', 'Taglia la Torta'),
-    b('Bomboniere', 'Lancia le Bomboniere'),
-    b('Riso', 'Tira il Riso alla sposa'),
+    b('Palloncini', 'Gonfia i Palloncini'),
+    b('Candeline', 'Accendi le Candeline'),
     b('Foto', 'Scatta la Foto di gruppo'),
     b('Trenino', 'Fai partire il Trenino'),
     b('Applauso', "Fai partire l'Applauso"),
-    b('Bouquet', 'Lancia il Bouquet'),
+    b('Regalo', 'Incarta il Regalo'),
     b('Discorso', 'Interrompi il Discorso dello zio'),
     l('Suocera', 'Metti la Suocera su {s}', ['Balla', 'Critica']),
     l('Cravatta', 'Metti la Cravatta su {s}', ['Al collo', 'In testa']),
     l('Tacchi', 'Metti i Tacchi su {s}', ['Ai piedi', 'In mano']),
-    l('Sposo', 'Metti lo Sposo su {s}', ['Sobrio', 'Allegro']),
+    l('Karaoke', 'Metti il Karaoke su {s}', ['Acceso', 'Spento']),
     l('Faretti', 'Metti i Faretti su {s}', ['Romantici', 'Discoteca']),
-    l('Velo', 'Metti il Velo su {s}', ['Alzato', 'Abbassato']),
+    l('Cappellini', 'Metti i Cappellini su {s}', ['Dritti', 'Storti']),
     c('Musica', 'Musica a {v}'),
     c('Coriandoli', 'Coriandoli a {v}'),
     c('Commozione', 'Commozione a {v}'),
@@ -94,9 +94,9 @@ const CAPITOLI = [
     m('Ballo', 'Gira il Ballo su {s}', ['Lento', 'Pizzica', 'Liscio']),
     m('Cantante', 'Gira il Cantante su {s}', ['Intonato', 'Stonato', 'Sparito']),
     m('Bambini', 'Gira i Bambini su {s}', ['Dormono', 'Corrono', 'Urlano']),
-    m('Testimone', 'Gira il Testimone su {s}', ['Arriva', 'Piange', 'Dorme']),
+    m('Animatore', "Gira l'Animatore su {s}", ['Arriva', 'Piange', 'Dorme']),
     h('Nota', 'Tieni la Nota finale'),
-    h('Strascico', 'Tieni lo Strascico'),
+    h('Pignatta', 'Tieni la Pignatta'),
     h('Festone', 'Tieni su il Festone'),
   ],
   /* 4. Il temporale: l'aereo perde colpi, i parenti pregano */
@@ -129,7 +129,7 @@ const CAPITOLI = [
     h('Fusibile', 'Tieni dentro il Fusibile'),
     h('Nastro', 'Tieni il Nastro adesivo'),
   ],
-  /* 5. L'arrivo: svegliare Svale, trovare la pista, non far tardi in chiesa */
+  /* 5. L'arrivo: svegliare Svale, trovare la pista, non far tardi alla festa */
   [
     b('Sveglia', 'Suona la Sveglia'),
     b('Torre', 'Avvisa la Torre'),
@@ -138,8 +138,8 @@ const CAPITOLI = [
     b('Schiaffetto', 'Dai lo Schiaffetto a Svale'),
     b('Clacson', 'Suona il Clacson'),
     b('Scivolo', 'Prepara lo Scivolo'),
-    b('Taxi', 'Prenota il Taxi per la chiesa'),
-    b('Cornetto', 'Ordina il Cornetto'),
+    b('Taxi', 'Prenota il Taxi per la festa'),
+    b('Mineccia', 'Distrai Mineccia al telefono'),
     l('Parcheggio', 'Metti il Parcheggio su {s}', ['Strisce', 'Doppia fila']),
     l('Comandante', 'Metti il Comandante su {s}', ['Seduto', 'Sdraiato']),
     l('Paracadute', 'Metti il Paracadute su {s}', ['Piegato', 'Pronto']),

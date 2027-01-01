@@ -71,6 +71,7 @@ export class Nuvole {
     const gruppi = Math.round((livello === 'basso' ? 17 : livello === 'medio' ? 32 : 26) * tr.nubi.n), per = livello === 'basso' ? 1 : 4
     this.n = 0; this.u.uTinta.value = tr.nubi.tinta
     for (let g = 0; g < gruppi; g++) {
+      if (livello === 'alto') break                            // in alto le nuvole grandi sono volumetriche
       const R = 700 + caso() * 1300, tipo = caso() < 0.45 ? 0 : caso() < 0.5 ? 1 : 2
       let x = (caso() * 2 - 1) * LX; const z = ZI - caso() * (ZD + ZI), y = (caso() - 0.5) * 260
       if (Math.abs(x) < R + 500) x = Math.sign(x || 1) * (R + 500 + caso() * 900)

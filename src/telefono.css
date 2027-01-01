@@ -332,7 +332,7 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 
 /* blocco, buio, sugo */
 .pn-piano { transition: opacity .16s; }
-.pn-buio { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #020406; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.pn-buio { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #020406; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 6; }
 .bloccato .pn-buio { opacity: .55; }
 .pn-targa > span, .pn-nomi { transition: opacity .1s; }
 .buio .pn-buio { opacity: .86; }

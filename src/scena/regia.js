@@ -15,6 +15,9 @@ export const RIPRESE = {
   fianco: { d: 9, attacco: 0.1, f(t, d, S, p, m) { const q = t / d; V(p, -56, 5.5 - 3 * q, 9 - 12 * q); V(m, 0, 1, 1.5); return 37 } },
   passaggio: { d: 7, attacco: 0, f(t, d, S, p, m) { const q = t / d, z = -95 + 205 * q; V(p, -21, -5.5 + 3 * q, z); V(m, 0, 0.4, Math.max(-6, Math.min(10, z * 0.3))); return 46 - 10 * Math.abs(q * 2 - 1) } },
   sotto: { d: 7, attacco: 0.2, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -19, -9.5, -21 + 7 * q); V(m, 0, -0.5, 0); return 48 } },
+  avaria: { d: 9, attacco: 0.15, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -37 + 4 * q, 3.5 - 2 * q, -20 + 12 * q); V(m, 0.5, -0.2, 2.5); return 42 } },
+  // sala d'attesa: aereo in basso a destra, il resto dello schermo è del testo
+  vetrina: { d: 1e9, attacco: 0.1, fx: 0.40, fy: -0.44, f(t, d, S, p, m) { const a = -2.32 + Math.sin(t * 0.05) * 0.42; V(p, Math.sin(a) * 60, 6 + Math.sin(t * 0.037) * 5, Math.cos(a) * 60); V(m, 0, 0.8, 1); return 36 } },
   motore: { d: 6, attacco: 0.85, f(t, d, S, p, m) { const q = dolce(t / d); V(p, -15.5 + 1.5 * q, 0.6, -13.5 + 2 * q); V(m, -4.6, -1.5, -1.5); return 42 } },
   avanti: { d: 9, attacco: 0.3, f(t, d, S, p, m) { V(p, -7, 9.5, 46); V(m, -1, 1.5, -40); return 46 } },
   pista: { d: 14, attacco: 0.06, f(t, d, S, p, m) { const q = dolce(S.avvicina); V(p, -2.5 + 2 * q, 12.5 - 3.5 * q, 53 - 7 * q); V(m, 0, -2.5 + 1.0 * q, -70); return 40 } },
@@ -33,14 +36,14 @@ export class Regia {
   taglia(nome, subito) {
     if (this.fissa) nome = this.fissa
     if (this.nome === nome && !subito) return
-    this.nome = nome; this.t = 0
+    this.nome = nome; this.t = 0; this.cambia = true; this.stacco = true
   }
   scossa(k) { this.sc = Math.min(1.6, Math.max(this.sc, k)) }
   ok() { this.spinta = 1 }
   prossima() { this.i = (this.i + 1) % GIRO.length; this.taglia(GIRO[this.i], true) }
   aggiorna(dt, S, gruppo) {
     const r = RIPRESE[this.nome]; this.t += dt; this.rumore += dt
-    if (this.t > r.d && !this.fissa && !S.sequenza) this.prossima()
+    if (this.t > r.d && !this.fissa && !S.sequenza && !S.emergenza) this.prossima()
     const rr = RIPRESE[this.nome], f = rr.f(Math.min(this.t, rr.d), rr.d, S, this.p, this.m)
     this.qi.identity().slerp(gruppo.quaternion, rr.attacco)
     const resta = 0.55 + 0.45 * rr.attacco
@@ -59,6 +62,6 @@ export class Regia {
     const fov = f * (1 - this.spinta * 0.05) * (S.emergenza === 'turbolenza' ? 1.04 : 1)
     if (Math.abs(fov - c.fov) > 0.001 || this.cambia) { c.fov = fov; this.cambia = false; c.updateProjectionMatrix()
       // l'aereo si sposta a destra e in alto: a sinistra e in basso ci sono i pannelli del gioco
-      c.projectionMatrix.elements[8] -= this.fx; c.projectionMatrix.elements[9] -= this.fy; c.projectionMatrixInverse.copy(c.projectionMatrix).invert() }
+      c.projectionMatrix.elements[8] -= rr.fx === undefined ? this.fx : rr.fx; c.projectionMatrix.elements[9] -= rr.fy === undefined ? this.fy : rr.fy; c.projectionMatrixInverse.copy(c.projectionMatrix).invert() }
   }
 }

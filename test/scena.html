@@ -10,9 +10,9 @@ const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?+q.get(k):d
   const s=await VoloScena.creaScena({canvas:c,qualita:q.get('qualita')||'auto',base:'../assets/volo/',onLivello:l=>{window.livello=l},debug:{tratta:n('tratta',0),fermo:q.has('fermo'),foto:true,controlli:true,toni:q.get('toni')}})
   window.scena=s;const D=s.debug
   s.facce(['🤠','😎','🤓','🥸','😱','🤡','👵','🧔','👩‍🚀','🐔'].map((e,i)=>({e,stato:q.get('persi')&&i%4==3?'t':'a'})))
-  const st={fase:q.get('fase')||'volo',quota:n('quota',.7),danno:n('danno',0),motore:n('motore',1)==1,emergenza:q.get('emergenza'),allinea:n('allinea',0),avvicina:n('avvicina',0),rollio:n('rollio',0)}
+  const st={fase:q.get('fase')||'volo',quota:n('quota',.7),danno:n('danno',0),motore:n('motore',0)==1,emergenza:q.get('emergenza'),allinea:n('allinea',0),avvicina:n('avvicina',0),rollio:n('rollio',0)}
   D.L.q=st.quota;D.L.danno=st.danno;D.L.avv=st.avvicina;D.L.allinea=st.allinea
-  if(st.fase!='atterraggio')D.S.fase='volo'
+  D.S.fase='volo'
   for(let i=0;i<n('pezzi',0);i++)D.aereo.stacca(true)
   s.stato(st); if(q.get('seq'))D.inizia(q.get('seq'))
   if(q.get('cam')){D.regia.fissa=q.get('cam');D.regia.taglia(q.get('cam'),true)}

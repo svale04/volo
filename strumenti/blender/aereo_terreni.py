@@ -169,7 +169,7 @@ def campi():
 
 def citta():
     a = norm(fbm((N, N), (3, 3), 5, 131, .5)); fiume = np.abs(fbm((N, N), (2, 2), 4, 177, .5)); h = np.where(fiume < .03, .05, .1 + .9 * liscio(.03, .5, fiume) * a)
-    dens = liscio(-.20, .42, fbm((N, N), (3, 3), 4, 700, .55)) * liscio(.030, .05, fiume) * liscio(.8, .45, a)
+    dens = liscio(-.38, .30, fbm((N, N), (3, 3), 4, 700, .55)) * liscio(.030, .05, fiume) * liscio(.8, .45, a)
     r = np.random.default_rng(6); lum = np.zeros((N, N, 3), f32); arancio, caldo, freddo, rosso = [np.array(x, f32) for x in ([1, .50, .13], [1, .74, .40], [.78, .90, 1], [1, .12, .07])]
     # strade: isolati orientati dentro i quartieri
     idc, b, lx, ly = voronoi(N, 9, 55); an = r.uniform(0, 1.57, 81)[idc]; w = r.uniform(20, 34, 81)[idc]
@@ -178,12 +178,12 @@ def citta():
     for g, lungo in ((gu, v), (gv, u)):
         lamp = (np.abs((lungo / 5) % 1 - .5) < .22); forte = liscio(1.5, .4, g)
         lum += ((forte * (.10 + .75 * lamp)) * dens ** 1.3 * (h2(np.floor(u / w), np.floor(v / w / 1.6), 4) * .8 + .4))[..., None] * arancio * .55
-    arteria = liscio(2.6, .8, b * 2048); lum += (arteria * (.35 + .65 * dens) * liscio(.02, .035, fiume))[..., None] * caldo * .95
+    punti0 = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2))); arteria = liscio(2.0, .6, b * 2048); lum += (arteria * (.10 + .75 * dens + .5 * (punti0 > .8)) * liscio(.02, .035, fiume))[..., None] * arancio * .9
     _, b2, _, _ = voronoi(N, 3, 56); auto = liscio(4.5, 1.5, b2 * 2048); punti = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2)))
-    lum += (auto * (.35 + (punti > .6) * .8))[..., None] * np.where((((b2 * 2048) < 1.6))[..., None], freddo, rosso * .9 + .05)
+    lum += (auto * (.18 + (punti > .72) * .9))[..., None] * np.where((((b2 * 2048) < 2.2))[..., None], caldo, arancio * .8)
     # finestre e lampioni sparsi
     q = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2))); t = np.kron(r.random((N // 2, N // 2)), np.ones((2, 2)))
-    f = (q < dens ** 1.5 * .30) | (q < .0006); lum += f[..., None] * np.where((t < .55)[..., None], caldo, np.where((t < .9)[..., None], freddo, arancio)) * (.25 + .75 * r.random((N, N, 1)) ** 2)
+    f = (q < dens ** 1.4 * .38) | (q < .0006); lum += f[..., None] * np.where((t < .55)[..., None], caldo, np.where((t < .9)[..., None], freddo, arancio)) * (.25 + .75 * r.random((N, N, 1)) ** 2)
     alone = np.stack([sfoca(lum[..., i], 9) for i in range(3)], -1); al2 = np.stack([sfoca(lum[..., i], 34) for i in range(3)], -1)
     terra = np.array([.010, .013, .016], f32) * (1 + a)[..., None]
     c = terra + lum * .85 + alone * .28 + al2 * .30

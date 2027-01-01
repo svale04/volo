@@ -27,9 +27,11 @@ export class Particelle {
         void main(){
           vec3 C = cameraPosition - aPos.xyz; float dist = length(C); C /= max(dist, 0.01);
           vec3 R = normalize(cross(vec3(0.0, 1.0, 0.0), C)), S = cross(C, R); float an = aDat.z * 6.2832 + aDat.x * (aDat.z - 0.5) * 1.6;
-          if (aDat.y > 2.5) an = 0.0;
+          if (aDat.y > 0.5) an = 0.0;
           float c = cos(an), s = sin(an); vec3 R2 = R * c + S * s, S2 = S * c - R * s;
-          vec3 P = aPos.xyz + (R2 * position.x + S2 * position.y) * aPos.w;
+          vec2 al = vec2(1.0);
+          if (aDat.y > 0.5 && aDat.y < 1.5) { S2 = vec3(0.0, 0.0, 1.0); R2 = normalize(cross(S2, C)); al = vec2(1.0, 2.9); }   // lingua di fuoco stesa nel vento
+          vec3 P = aPos.xyz + (R2 * position.x * al.x + S2 * position.y * al.y) * aPos.w;
           vL = normalize(vec3(dot(uSole, R2), dot(uSole, S2), dot(uSole, C))); vUv = position.xy; vD = aDat; vC = aCol;
           vVic = aDat.y > 2.5 ? 1.0 : smoothstep(0.7, 2.2, dist / aPos.w);
           gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
@@ -46,10 +48,13 @@ export class Particelle {
           } else if (vD.y > 2.5) {                            // scintilla
             a = smoothstep(1.0, 0.0, r) * (1.0 - eta); col = mix(vec3(9.0, 2.2, 0.3), vec3(14.0, 9.0, 4.0), 1.0 - eta) * a * a * vD.w; a = 0.0;
           } else if (vD.y > 0.5 && vD.y < 1.5) {              // fuoco
-            vec2 q = vUv * 0.16 + vec2(vD.z * 7.0, vD.z * 3.0 - uTempo * 0.35);
-            float n = texture2D(uRumori, q).b * 0.6 + texture2D(uRumori, q * 2.7).b * 0.4;
-            float f = smoothstep(0.0, 0.5, (1.0 - r) * 1.15 - n * 0.75 * (0.5 + eta) + 0.10); f *= 1.0 - eta;
-            col = (vec3(1.0, 0.22, 0.025) * f + vec3(1.0, 0.55, 0.12) * f * f * 1.6 + vec3(0.8, 0.75, 0.5) * pow(f, 5.0)) * 11.0 * vD.w; a = f * 0.35;
+            float y = vUv.y * 0.5 + 0.5;                       // 0 = attacco, 1 = punta che si sfrangia
+            vec2 q = vec2(vUv.x * 0.085 + vD.z * 7.0, y * 0.16 - uTempo * 1.25 + vD.z * 3.0);
+            float n = texture2D(uRumori, q).b * 0.62 + texture2D(uRumori, q * vec2(2.6, 2.1)).b * 0.38, n2 = texture2D(uRumori, q * 0.5 + 0.4).b - 0.5;
+            float x = abs(vUv.x + n2 * 1.5 * y), largo = (0.30 + 0.45 * smoothstep(0.0, 0.25, y)) * (1.0 - 0.72 * y);
+            float f = smoothstep(largo, largo * 0.15, x) * smoothstep(0.0, 0.10, y) * smoothstep(1.0, 0.35, y);
+            f = smoothstep(0.18, 0.95, f * 1.35 - (1.0 - n) * (0.35 + 0.9 * y)); f *= smoothstep(0.0, 0.15, eta) * (1.0 - eta * eta);
+            col = (vec3(1.0, 0.16, 0.015) * f + vec3(1.0, 0.42, 0.06) * f * f * 1.8 + vec3(1.0, 0.85, 0.55) * pow(f, 4.0) * (1.6 - y)) * 9.0 * vD.w; a = f * 0.25;
           } else {
             vec3 k = seiLuci(vec2(vUv.x * 0.5 + 0.5, 0.46 - vUv.y * 0.42), 3.0, vL);
             float n = texture2D(uRumori, vUv * 0.13 + vD.z * 5.0).b;
@@ -114,13 +119,13 @@ export class Tempesta {
   constructor(U) {
     const n = 420, a = new Float32Array(n * 2 * 4)
     for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); for (let k = 0; k < 2; k++) a.set([x, y, z, k], (i * 2 + k) * 4) }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 4))
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setAttribute('aP', new THREE.BufferAttribute(a, 4))
     this.uP = { uVel: { value: new THREE.Vector3(0, -9, 60) }, uForza: { value: 0 } }
     this.pioggia = new THREE.LineSegments(g, new THREE.ShaderMaterial({
       uniforms: { uTempo: U.uTempo, uAmb: U.uAmb, uLampo: U.uLampo, uColSole: U.uColSole, ...this.uP }, transparent: true, depthWrite: false,
-      vertexShader: /* glsl */`uniform float uTempo; uniform vec3 uVel; varying float vA;
-        void main(){ vec3 B = vec3(46.0, 30.0, 70.0); vec3 p = mod(position.xyz * B + uVel * uTempo - cameraPosition, B) - B * 0.5 + cameraPosition;
-          p += normalize(uVel) * position.w * 2.3; vA = (1.0 - position.w) * smoothstep(1.5, 6.0, distance(p, cameraPosition)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+      vertexShader: /* glsl */`attribute vec4 aP; uniform float uTempo; uniform vec3 uVel; varying float vA;
+        void main(){ vec3 B = vec3(46.0, 30.0, 70.0); vec3 p = mod(aP.xyz * B + uVel * uTempo - cameraPosition, B) - B * 0.5 + cameraPosition;
+          p += normalize(uVel) * aP.w * 2.3; vA = (1.0 - aP.w) * smoothstep(1.5, 6.0, distance(p, cameraPosition)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: /* glsl */`uniform vec3 uAmb, uLampo, uColSole; uniform float uForza; varying float vA;
         void main(){ gl_FragColor = vec4(uAmb * 1.5 + uColSole * 0.25 + uLampo * 0.6, vA * 0.34 * uForza);
           #include <tonemapping_fragment>

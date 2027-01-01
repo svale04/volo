@@ -9,7 +9,15 @@ import { creaPannello } from './pannello.js';
 const $ = (s, r) => (r || document).querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const LS = { get(k, d) { try { return localStorage.getItem('vs104.' + k) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('vs104.' + k, v); } catch (e) {} } };
-const vibra = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+/* Android vibra; iPhone non lo permette alle pagine, ma un interruttore di sistema dà un colpetto vero quando scatta */
+let colpetto = null;
+const vibra = p => {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(p); return; }
+    if (!colpetto) { colpetto = document.createElement('label'); colpetto.setAttribute('aria-hidden', 'true'); colpetto.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden'; colpetto.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(colpetto); }
+    colpetto.click();
+  } catch (e) {}
+};
 const rid = n => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
 const FACCE = ['🤠', '🥸', '🤓', '😎', '🤡', '👽', '🤖', '👻', '🐷', '🐔', '🦁', '🐸', '🐙', '🦄', '👵', '👴', '🧔', '👩‍🦰', '🧑‍🚀', '🥶'];
 const codice = (location.hash || '').slice(1).toLowerCase();
@@ -57,7 +65,7 @@ function cabina() {
     <button class="lancio tasto" hidden><i></i><span></span></button></main><div class="foglio" hidden></div><div class="avviso" hidden></div>`;
   pan = creaPannello($('.pannello'), {
     onValore(i, v) { T.v = T.v.slice(); T.v[i] = v; manda(); },
-    onTocco(t) { suona(t); vibra(t === 'giu' ? 12 : t === 'scatto' ? 18 : t === 'tenuto' ? [30, 40, 30] : 6); },
+    onTocco(t, tipo) { suona(t, tipo); vibra(t === 'giu' ? (tipo === 'h' ? 22 : tipo === 'b' ? 14 : 5) : t === 'scatto' ? 20 : t === 'tacca' ? 7 : t === 'tenuto' ? [30, 40, 30] : 5); },
   });
   $('.spie').addEventListener('pointerdown', e => { const b = e.target.closest('[data-spia]'); if (!b || $('.spie').classList.contains('scariche')) return; suona('giu'); vibra(12); const i = +b.dataset.spia; T.sp = T.sp.slice(); T.sp[i]++; manda(); $('.spie').classList.add('scariche'); setTimeout(() => $('.spie').classList.remove('scariche'), 13500); });
   tieni($('.lancio'), 1100, () => { T.ju++; vibra([60, 40, 200]); suona('salto'); manda(); });
@@ -120,6 +128,12 @@ function suTutti() {
   if (k !== emK) { emK = k; if (e) { if (!em || em.k !== e.k) { em = { k: e.k, t: e.t, d: e.d, fa: e.fa, prog: 0, fermo: 0, pol: false, tap: 0, scosse0: 0, acc: 0, fatto: false }; suona('allarme'); vibra([200, 100, 200, 100, 200]); } em.ph = e.ph; em.ini = Date.now(); em.ms = e.ms; if (e.ph === 'on') { em.scosse0 = sens.scosse; sens.moto = 0; if (e.t === 'turbolenza') em.prog = 10; vibra(300); inviaEm(); } } else em = null; ordine(); }
 }
 function inviaEm() { const v = Math.max(0, Math.min(10, Math.floor(em.prog + 1e-6))); if (T.em[0] !== em.k || T.em[1] !== v) { T.em = [em.k, v]; manda(); } }
+/* la luce sui vetri e sul metallo segue l'inclinazione del telefono, come su un oggetto vero */
+let lx = 0, ly = 0;
+(function luce() {
+  if (T.dentro && pan && pan.luce && !document.hidden && sensoriVivi()) { const x = Math.max(-1, Math.min(1, sens.gamma / 30)), y = Math.max(-1, Math.min(1, (sens.beta - 45) / 35)); if (Math.abs(x - lx) + Math.abs(y - ly) > 0.01) { lx += (x - lx) * 0.2; ly += (y - ly) * 0.2; pan.luce(lx, ly); } }
+  setTimeout(() => requestAnimationFrame(luce), 20);
+})();
 /* dieci volte al secondo si guardano i sensori */
 setInterval(() => {
   if (!T.dentro) return;

@@ -88,6 +88,7 @@ export class Terra {
             alb = mix(alb, erba, vPista); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), vPista * 0.9));
             float ripido = smoothstep(0.35, 0.9, length(nh.rg - 0.5) * 3.0);      // pareti: strati di roccia, non strisce
             if (ripido > 0.01) { float st = texture2D(uRumori, vec2((vM.x + vM.y) / 700.0, (vP.y + uQuotaT) / 260.0)).b, s2 = texture2D(uRumori, vec2((vM.x - vM.y) / 2300.0, (vP.y + uQuotaT) / 900.0)).b; fine = mix(fine, st * 0.6 + s2 * 0.4, ripido * 0.85); N = normalize(N + vec3(st - 0.5, 0.0, s2 - 0.5) * ripido * 0.9); }
+            float vicino = smoothstep(5000.0, 600.0, dist); if (vicino > 0.0) fine += (texture2D(uRumori, vM / 170.0).b - 0.5) * vicino * 0.8 + (texture2D(uRumori, vM / 47.0).b - 0.5) * smoothstep(1500.0, 200.0, dist) * 0.7;
             alb *= (0.62 + 0.76 * fine) * (0.82 + 0.36 * largo);
             float nl = max(dot(N, uSole), 0.0);
             col = alb * (uColSole * nl * ombra * 0.3183 + uAmb * (0.55 + 0.45 * N.y) + uLampo * 0.3);
@@ -148,7 +149,23 @@ export class Terra {
         }`,
     })
     this.nubi = new THREE.Mesh(this.terra.geometry, this.matNubi); this.nubi.frustumCulled = false; this.nubi.renderOrder = 6; this.nubi.visible = false
-    this.gruppo.add(this.terra, this.nubi)
+    // catena di montagne all'orizzonte (le Alpi viste dalla pianura): un nastro con il profilo preso dalla mappa delle quote
+    const gc = new THREE.PlaneGeometry(1, 1, 420, 1); this.uC = { uAlpi: { value: unita(128, 128, 90) }, uQuotaT: this.u.uQuotaT }
+    this.cima = new THREE.Mesh(gc, new THREE.ShaderMaterial({
+      uniforms: { ...U, ...this.uC, uRumori: tex.rumori }, side: THREE.DoubleSide,
+      vertexShader: /* glsl */`uniform sampler2D uRumori; uniform float uQuotaT; varying vec3 vP; varying vec2 vU; varying float vH;
+        void main(){ float a = position.x * 2.5; vU = vec2(position.x * 3.0, uv.y); float r = textureLod(uRumori, vec2(position.x * 2.3, 0.21), 2.0).g * 0.55 + abs(textureLod(uRumori, vec2(position.x * 5.1, 0.63), 3.0).g - 0.5) * 1.1 + textureLod(uRumori, vec2(position.x * 3.7, 0.33), 1.0).b * 0.25;
+          vH = (700.0 + 4300.0 * r) * smoothstep(0.5, 0.36, abs(position.x)); float R = 52000.0; vP = vec3(sin(a) * R, -uQuotaT - 300.0 + uv.y * vH, -cos(a) * R); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
+      fragmentShader: GLSL_CIELO + /* glsl */`uniform sampler2D uRumori; varying vec3 vP; varying vec2 vU; varying float vH;
+        void main(){ vec3 V = normalize(vP - cameraPosition); float alt = vU.y * vH; vec2 q = vec2(vU.x * 5.0 + alt / 21000.0, alt / 9000.0); float a = texture2D(uRumori, q).b, b = texture2D(uRumori, q + vec2(0.006, 0.010)).b;
+          float luce = clamp(0.45 + (a - b) * 5.0, 0.0, 1.0), neve = smoothstep(1500.0, 2300.0, alt + (a - 0.5) * 1800.0);
+          vec3 c = mix(vec3(0.07, 0.075, 0.08), vec3(0.78, 0.80, 0.84), neve) * (uColSole * 0.26 * luce + uAmb * 0.9);
+          gl_FragColor = vec4(conAria(c, V, 34000.0 * (1.25 - 0.55 * smoothstep(0.0, 2600.0, alt))), 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    })); this.cima.frustumCulled = false; this.cima.renderOrder = 4; this.cima.visible = false
+    this.gruppo.add(this.terra, this.nubi, this.cima)
     this.livello(livello)
   }
   livello(nome) {
@@ -162,12 +179,12 @@ export class Terra {
     u.uTessera.value = tr.tessera; u.uRilievo.value = tr.rilievo; u.uMareQ.value = tr.livelloMare
     u.uMare.value.setRGB(tr.mare[0], tr.mare[1], tr.mare[2], THREE.LinearSRGBColorSpace); u.uNotte.value = tr.notte ? 1 : 0
     u.uOmbre.value = tr.notte ? 0 : tr.nubi.coperta * 1.15
-    this.nubi.visible = !!tr.mareNubi
+    this.nubi.visible = !!tr.mareNubi; this.uN.uForza.value = tr.densaNubi || 1; this.uN.uRilievo.value = tr.densaNubi ? 70 : 420
   }
   // quota = altezza dell'aereo sul mare o sul fondovalle
   aggiorna(quota, quotaNubi) { this.u.uQuotaT.value = quota; this.uN.uQuotaT.value = quotaNubi }
   distruggi() {
-    this.terra.geometry.dispose(); this.mat.dispose(); this.matNubi.dispose()
+    this.terra.geometry.dispose(); this.cima.geometry.dispose(); this.cima.material.dispose(); this.mat.dispose(); this.matNubi.dispose()
     this.u.uTerraC.value.dispose(); this.u.uTerraN.value.dispose()
   }
 }

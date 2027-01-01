@@ -101,20 +101,20 @@ export class Aereo {
           float ix = floor(vUv.x); vec2 q = vec2(fract(vUv.x), vUv.y); vec3 N = normalize(vN), V = normalize(vP - cameraPosition);
           // la faccia sta mezzo palmo dietro il vetro: si sposta con il punto di vista
           vec3 v = normalize(vV); vec2 par = vec2(v.z, -v.y) / max(abs(v.x), 0.25) * (vLoc.x < 0.0 ? vec2(1.0) : vec2(-1.0, 1.0)) * 0.22;
-          vec2 e = (q - 0.5) * 1.06 + 0.5 - par * 0.9;
-          float posto = ix - 6.0; vec3 dentro = uCabina * uAcceso * (0.10 + 0.20 * smoothstep(1.0, 0.1, q.y + par.y));
+          vec2 e = (q - 0.5) * vec2(0.94, 1.18) + 0.5 - par * 0.55;
+          float posto = ix - 6.0; vec3 dentro = uCabina * uAcceso * (0.07 + 0.20 * smoothstep(1.0, 0.1, q.y + par.y));
           float tenda = fract(sin(ix * 12.9898 + step(0.0, vLoc.x) * 4.1) * 43758.5453);
           if (posto >= 0.0 && posto < 10.0) {
             vec2 c = (vec2(mod(posto, 5.0), floor(posto / 5.0)) + clamp(e, 0.02, 0.98)) * vec2(0.2, 0.5);
             vec4 f = texture2D(uEmoji, c); vec3 fc = pow(f.rgb / max(f.a, 0.001), vec3(2.2));
             float m = step(0.02, e.x) * step(e.x, 0.98) * step(0.02, e.y) * step(e.y, 0.98);
-            dentro = mix(dentro, fc * (uAcceso * 1.05 + uColSole * 0.05 + uAmb * 0.25), f.a * m);
+            dentro = mix(dentro, fc * (uAcceso * 1.15 + uAmb * 0.15), f.a * m);
           } else if (q.y < tenda * 1.5 - 0.75) dentro = vec3(0.55, 0.53, 0.48) * (uAmb * 0.8 + uColSole * 0.12 + uAcceso * 0.05);
           float bordo = smoothstep(0.0, 0.10, q.x) * smoothstep(1.0, 0.90, q.x) * smoothstep(0.0, 0.08, q.y) * smoothstep(1.0, 0.92, q.y); dentro *= 0.35 + 0.65 * bordo;
           float F = 0.045 + 0.95 * pow(1.0 - max(-dot(N, V), 0.0), 5.0); vec3 R = reflect(V, N);
           vec3 rif = R.y > 0.0 ? cieloDir(R) : mix(cieloDir(vec3(R.x, 0.02, R.z)), uAmb * 0.25, smoothstep(0.0, -0.3, R.y));
           float sp = pow(max(dot(R, uSole), 0.0), 500.0);
-          gl_FragColor = vec4(mix(dentro, rif, min(F, 0.8)) + uColSole * sp * 2.0 * bordo, 1.0);` : /* glsl */`
+          gl_FragColor = vec4(mix(dentro, rif, min(F, posto >= 0.0 && posto < 10.0 ? 0.22 : 0.8)) + uColSole * sp * 2.0 * bordo * (posto >= 0.0 && posto < 10.0 ? 0.0 : 1.0), 1.0);` : /* glsl */`
         varying vec2 vUv; varying vec3 vP, vN, vV, vLoc; varying float vOmbra;
         void main(){ vec3 N = normalize(vN), V = normalize(vP - cameraPosition); float F = 0.05 + 0.95 * pow(1.0 - max(-dot(N, V), 0.0), 5.0); vec3 R = reflect(V, N);
           vec3 rif = R.y > 0.0 ? cieloDir(R) : uAmb * 0.25; float sp = pow(max(dot(R, uSole), 0.0), 700.0);
@@ -212,10 +212,10 @@ export class Aereo {
   }
   async svale(url) {
     const b = await fetch(url).then(r => { if (!r.ok) throw new Error('svale'); return r.blob() }), t = await daBlob(b, { srgb: true, ripeti: false })
-    const g = new THREE.PlaneGeometry(0.95, 0.95 * 734 / 564); for (let i = 0, u = g.attributes.uv; i < u.count; i++) u.setY(i, 1 - u.getY(i))
+    const g = new THREE.PlaneGeometry(0.80, 0.80 * 734 / 564); for (let i = 0, u = g.attributes.uv; i < u.count; i++) u.setY(i, 1 - u.getY(i))
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, toneMapped: false, depthWrite: true }))
     // accasciato di lato sul sedile di sinistra, rivolto al parabrezza
-    m.position.set(-0.52, 0.62, -13.62); m.rotation.set(0.12, Math.PI + 0.38, -0.5, 'YXZ'); m.renderOrder = 1
+    m.position.set(-0.50, 0.66, -14.02); m.rotation.set(0.10, Math.PI + 0.42, -0.34, 'YXZ'); m.renderOrder = 1
     this.capitano = m; this.gruppo.add(m)
   }
 
