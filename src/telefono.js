@@ -101,7 +101,7 @@ function avviso(t, ms) { const a = $('.avviso'); a.innerHTML = t; a.hidden = fal
 let esitoT = 0;
 const MEGAFONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l8 5V4L7 9H3z"/><path d="M18 8a5.5 5.5 0 0 1 0 8M20.5 5a9.5 9.5 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function ordine() {
-  const D = $('.display'), p = $('p', D), bar = $('.barra > i', D), o = T.mio && T.mio.o, fermo = !!(T.all && T.all.em && !T.all.em.fa), k = o ? o.k + '.' + o.n + (fermo ? 'f' : '') : '-' + (T.mio ? T.mio.st : '');
+  const D = $('.display'), p = $('p', D), bar = $('.barra > i', D), o = T.mio && T.mio.o, fermo = !!(T.all && (T.all.pz || (T.all.em && !T.all.em.fa))), k = o ? o.k + '.' + o.n + (fermo ? 'f' : '') : '-' + (T.mio ? T.mio.st : '');
   if (k === ordK) return;
   const ePrima = ordK.split('.')[0]; ordK = k; clearTimeout(T.urg); const voce = t => { $('.voce', D).innerHTML = t; };
   if (!o) {
@@ -118,7 +118,7 @@ function ordine() {
   bar.style.transition = 'none'; bar.style.transform = `scaleX(${Math.min(1, resta / o.d)})`;
   if (fermo) return;
   void bar.offsetWidth; bar.style.transition = `transform ${resta}ms linear`; bar.style.transform = 'scaleX(0)';
-  T.urg = setTimeout(() => D.classList.add('urgente'), Math.max(0, resta - 3000));
+  T.urg = setTimeout(() => { D.classList.add('urgente'); vibra([25, 60, 25]); }, Math.max(0, resta - 3000));
 }
 function adatta(p) { const box = p.parentNode; let s = 44; if (box.clientHeight > 260) s = 64; p.style.fontSize = s + 'px'; const vo = $('.voce', box), hh = () => p.scrollHeight > box.clientHeight - 14 - (vo ? vo.offsetHeight + 4 : 0) || p.scrollWidth > p.clientWidth + 1; while (s > 20 && hh()) { s -= 2; p.style.fontSize = s + 'px'; } }
 
@@ -138,7 +138,7 @@ let lx = 0, ly = 0;
 /* dieci volte al secondo si guardano i sensori */
 setInterval(() => {
   if (!T.dentro) return;
-  if (em && em.ph === 'on' && !em.fa) {
+  if (em && em.ph === 'on' && !em.fa && !(T.all && T.all.pz)) {
     const s = sensoriVivi() && !em.dito, E = em; E.ditoGiu = !!E.pol;
     if (E.t === 'turbolenza') { const eta = Date.now() - E.ini; if (eta > 900) { if (s) { if (sens.moto > 1.1) E.prog -= Math.min(1.4, sens.moto * 0.28); } else if (!E.pol) E.prog -= 0.45; E.prog = Math.max(0, E.prog); } }
     if (!E.fatto) {
@@ -174,6 +174,7 @@ function mostra() {
   pan.blocca(!gara || !!(em && !em.fa)); sotto(gara && m.st === 'a');
   $('.cabina').classList.toggle('torre', torre);
 
+  if (A.pz) { pan.blocca(true); sotto(false); return foglio('pausa', '<h2>Pausa</h2><p>Il volo è fermo. Si riparte dalla TV.</p>'); }
   if (em && gara && m.st !== 's' && m.st !== 'w') return emergenza();
   if (ph === 'lobby') return foglio('lobby' + A.md, `<div class="imbarco"><small>Passeggero</small><h2>${T.e} ${esc(T.n)}</h2><div class="dati"><span><small>Volo</small><b>SV104</b></span><span><small>Posto</small><b>${A.pl.findIndex(p => p[0] === id) + 1}${'ABCDEF'[A.pl.findIndex(p => p[0] === id) % 6]}</b></span><span><small>Imbarco</small><b>ORA</b></span></div><div class="barre"></div></div><p>Guarda la TV. Si parte quando siete tutti.</p><p class="piccolo">${sens.negato ? 'Movimento non concesso: nelle emergenze userai il dito.' : 'Togli il blocco rotazione e alza il volume.'}</p>`);
   if (ph === 'intro') {

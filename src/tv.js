@@ -29,7 +29,7 @@ const vecchio = salvato && salvato.v === 1 && Date.now() - salvato.quando < 3 * 
 const S = vecchio ? salvato.S : statoIniziale(Math.random() * 4294967296);
 const ripreso = vecchio && S.fase !== 'lobby' && S.fase !== 'fine';
 const M = creaMotore(S, suEvento);
-S.diff = opz.diff;
+S.diff = opz.diff; M.ferma(false);
 let sporco = true;
 function salva() { LS.set('stato', { v: 1, quando: Date.now(), S }); }
 
@@ -55,14 +55,16 @@ function pubblica() { if (!rete) return; rete.tutti(M.perTutti()); M.tutti().for
 /* ---------- scena ---------- */
 let scena = null, livello = '', inCarico = 0;
 async function montaScena() {
+  /* una TV che non regge il 3D se lo ricorda per la serata; scegliere la grafica a mano la fa riprovare */
+  const qual = opz.qual === 'auto' && Date.now() - (opz.lenta || 0) < 6 * 3600e3 ? 'niente' : opz.qual;
   const giro = ++inCarico; if (scena) { scena.distruggi(); scena = null; }
   const vecchioC = $('#cielo'), canvas = document.createElement('canvas'); canvas.id = 'cielo'; vecchioC.replaceWith(canvas);
   const pronta = s => { if (giro !== inCarico) { s.distruggi(); return; } scena = s; s.tratta(S.fase === 'lobby' ? 0 : S.tratta); facceSu = ''; aggiornaScena(); window.__scena = s; };
-  const onLivello = l => { if (giro !== inCarico) return; if (l === 'perso') { opz.qual = 'niente'; montaScena(); return; } livello = l; };
-  if (opz.qual !== 'niente') {
+  const onLivello = l => { if (giro !== inCarico) return; if (l === 'lento') { opz.lenta = Date.now(); salvaOpz(); montaScena(); return; } if (l === 'perso') { opz.qual = 'niente'; montaScena(); return; } livello = l; };
+  if (qual !== 'niente') {
     try {
       if (!window.VoloScena) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'app/scena.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
-      const s = await window.VoloScena.creaScena({ canvas, qualita: opz.qual, base: 'assets/volo/', onLivello });
+      const s = await window.VoloScena.creaScena({ canvas, qualita: qual, base: 'assets/volo/', onLivello });
       return pronta(s);
     } catch (e) { console.warn('Niente 3D, uso la scena semplice:', e && e.message); if (giro !== inCarico) return; }
   }
@@ -94,7 +96,9 @@ function suEvento(nome, d) {
   }
   if (nome === 'ok') { suona('ok'); ev('ok'); if (d.o.l < 2000) radio(`<b>Per un pelo!</b> ${di(d.chi)}: ${esc(testoOrdine(d.o.x, d.o.v))}`, 'bene', 1800); }
   if (nome === 'errore') { suona('errore'); ev('errore'); if (Date.now() - erroreT > 5000) { erroreT = Date.now(); radio(`${di(d.p)} ha toccato <b>${esc(COMANDI[d.x].k)}</b> senza motivo`, 'male', 1800); } }
-  if (nome === 'scaduto') { suona('pezzo'); ev('pezzo'); radio(`<b>${MANCATO[S.k % MANCATO.length]}:</b> ${esc(testoOrdine(d.o.x, d.o.v))}`, 'male'); }
+  if (nome === 'scaduto') { suona('pezzo'); ev('pezzo'); radio(`<b>${MANCATO[S.k % MANCATO.length]}:</b> ${esc(testoOrdine(d.o.x, d.o.v))}${d.di ? `<small>${d.di === d.p ? `${di(d.p)} ce l’aveva sotto il naso` : `Il tasto era di ${di(d.di)}`}</small>` : ''}`, 'male', 3400); }
+  if (nome === 'serie') { suona('sollievo'); ev('ok'); radio(`<b>${d} di fila!</b> L’aereo riprende quota`, 'bene', 2600); }
+  if (nome === 'bassa') { suona('allarme'); radio('<b>Quota bassa!</b> Ancora qualche errore e si precipita', 'male', 3600); }
   if (nome === 'emergenza') suona('allarme');
   if (nome === 'falso') { suona('pernacchia'); radio('<b>Falso allarme.</b> Qualcuno si diverte.', 'male', 3000); }
   if (nome === 'emFine') { if (d.f >= 0.95) { suona('sollievo'); ev('ok'); radio(`<b>Emergenza superata.</b> ${esc(EMERGENZA[d.em.t].ok)}.`, 'bene'); } else { suona('pezzo'); ev('pezzo'); radio(`Non collaborano: <b>${d.male.slice(0, 4).map(di).join(', ')}${d.male.length > 4 ? ' e altri' : ''}</b>`, 'male', 3600); } }
@@ -148,7 +152,7 @@ function intro() {
       ${S.modo === 'sabotatore' ? '<p class="novita"><small>Guarda il tuo telefono, da solo</small>Lì c’è scritto chi sei. Le 3 spie si accendono a tutti, ma funzionano solo al sabotatore.</p>' : ''}
       <p class="conta"></p></section>`;
   }
-  $('.conta').textContent = `Si parte tra ${tempo(DUR.intro - S.ft)}. Invio per partire subito.`;
+  $('.conta').textContent = `Si parte tra ${tempo(M.durIntro() - S.ft)}. Invio per partire subito, Esc per la pausa.`;
 }
 function hud() {
   if (cambiaVista('hud')) tv.innerHTML = `<section id="hud"><div class="velo"></div><div class="quota"><div class="ombra"><i></i></div><i class="ago"></i><i class="vetro"></i><div class="num"></div></div>
@@ -212,7 +216,7 @@ function fine() {
     <h2 class="titolo">${pick(G[F.esito])}</h2><p class="sommario">${G.sotto[F.esito]}</p>
     <div class="corpo"><figure><div><img src="assets/svale.webp" alt=""></div><figcaption>${pick(G.svale)}</figcaption></figure><div class="premi">
     ${F.premi.map(([k, id, n]) => P(id) ? `<div class="premio"><small>${PREMI[k].nome}</small><b>${P(id).e} ${esc(P(id).n)}</b><span>${PREMI[k].d(n)}</span></div>` : '').join('')}${esito}</div></div></div>
-    <div class="azioni"><button class="btn forte" id="ancora">Altro volo</button><button class="btn" id="cambia">Cambia modalità</button></div></section>`;
+    <div class="azioni"><button class="btn forte" id="ancora">Altro volo</button><button class="btn" id="cambia">Cambia modalità</button>${S.sera && S.sera.voli > 1 ? `<p class="sera">Stasera: ${S.sera.giu === 1 ? '1 atterraggio' : S.sera.giu + ' atterraggi'} su ${S.sera.voli} voli. Serie migliore: ${S.sera.serie} ordini.</p>` : ''}</div></section>`;
   /* titoli lunghi: si rimpicciolisce finché il foglio sta nello schermo */
   const f = $('.foglio'), t = $('.titolo'); for (let s = 8.4; s > 4 && f.scrollHeight > innerHeight * 0.84; s -= 0.3) t.style.fontSize = s + 'rem';
   setTimeout(() => { const b = $('#ancora'); if (b) b.focus(); }, 600);
@@ -225,32 +229,32 @@ function disegna() {
 
 /* ---------- impostazioni ---------- */
 function cassetto() {
-  chiudiCassetto(); const d = document.createElement('div'); d.className = 'cassetto';
+  const gia = $('.cassetto'); if (gia) gia.remove(); M.ferma(true); pubblica(); const d = document.createElement('div'); d.className = 'cassetto';
   const scelta = (nome, v, voci) => `<div class="voce"><span>${nome}</span>${voci.map(([k, t]) => `<button class="btn ${String(opz[v]) === String(k) ? 'su' : ''}" data-o="${v}" data-v="${k}">${t}</button>`).join('')}</div>`;
-  const inVolo = S.fase !== 'lobby';
-  d.innerHTML = `<div class="scheda"><h2>Impostazioni</h2>
+  const inVolo = S.fase !== 'lobby', inPausa = !!S.ferma;
+  d.innerHTML = `<div class="scheda"><h2>${inPausa ? 'Pausa' : 'Impostazioni'}</h2>
     ${scelta('Grafica', 'qual', [['auto', 'Automatica'], ['alto', 'Alta'], ['medio', 'Media'], ['basso', 'Bassa'], ['niente', 'Senza 3D']])}
     ${scelta('Difficoltà', 'diff', [['facile', 'Facile'], ['normale', 'Normale'], ['difficile', 'Difficile']])}
     ${scelta('Volume', 'vol', [[0, 'Muto'], [0.4, 'Basso'], [0.8, 'Normale'], [1.2, 'Forte']])}
     <div class="voce"><span>Bordi tagliati dalla TV</span><button class="btn" data-m="-1">Meno</button><output>${opz.marg}%</output><button class="btn" data-m="1">Più</button></div>
     ${scelta('Mostra i fotogrammi', 'fps', [[true, 'Sì'], [false, 'No']])}
-    <div class="voce"><span></span><button class="btn forte" data-x="ok">Chiudi</button>${inVolo ? '<button class="btn" data-x="stop">Interrompi il volo</button>' : '<button class="btn" data-x="qr">Nuovo QR</button>'}</div></div><div class="cornice"></div>`;
+    <div class="voce"><span></span><button class="btn forte" data-x="ok">${inPausa ? 'Riprendi' : 'Chiudi'}</button>${inVolo ? '<button class="btn" data-x="stop">Interrompi il volo</button>' : '<button class="btn" data-x="qr">Nuovo QR</button>'}</div></div><div class="cornice"></div>`;
   d.onclick = e => {
     const b = e.target.closest('button'); if (!b) { if (e.target === d) chiudiCassetto(); return; }
-    if (b.dataset.o) { const k = b.dataset.o, v = b.dataset.v; opz[k] = k === 'vol' ? +v : k === 'fps' ? v === 'true' : v; salvaOpz(); if (k === 'diff') S.diff = v; if (k === 'vol') { volume(+v); suona('ok'); } if (k === 'qual') { if (scena && v !== 'niente' && livello !== 'senza 3D') scena.qualita(v); else montaScena(); } rifuoco(k, v); }
+    if (b.dataset.o) { const k = b.dataset.o, v = b.dataset.v; opz[k] = k === 'vol' ? +v : k === 'fps' ? v === 'true' : v; salvaOpz(); if (k === 'diff') S.diff = v; if (k === 'vol') { volume(+v); suona('ok'); } if (k === 'qual') { opz.lenta = 0; salvaOpz(); if (scena && v !== 'niente' && livello !== 'senza 3D') scena.qualita(v); else montaScena(); } rifuoco(k, v); }
     if (b.dataset.m) { opz.marg = Math.max(0, Math.min(10, opz.marg + +b.dataset.m * 0.5)); salvaOpz(); misura(); $('output', d).textContent = opz.marg + '%'; }
     if (b.dataset.x === 'ok') chiudiCassetto();
     if (b.dataset.x === 'stop') { M.lobby(); chiudiCassetto(); }
     if (b.dataset.x === 'qr') { if (rete) rete.chiudi(); LS.set('codice', codiceNuovo()); LS.set('stato', null); setTimeout(() => location.reload(), 600); }
   };
   const rifuoco = (k, v) => { cassetto(); const b = document.querySelector(`[data-o="${k}"][data-v="${v}"]`); if (b) b.focus(); };
-  document.body.append(d); $('.btn.su', d).focus();
+  document.body.append(d); $(inPausa ? '[data-x=ok]' : '.btn.su', d).focus();
 }
-function chiudiCassetto() { const c = $('.cassetto'); if (c) { c.remove(); const b = $('#via') || $('#ancora'); if (b) b.focus(); } }
+function chiudiCassetto() { const c = $('.cassetto'); if (c) { c.remove(); M.ferma(false); pubblica(); const b = $('#via') || $('#ancora'); if (b) b.focus(); } }
 
 /* ---------- comandi della TV: mouse, frecce, invio ---------- */
 document.addEventListener('click', e => {
-  accendi(opz.vol); const b = e.target.closest('button'); if (!b) return;
+  accendi(opz.vol); const b = e.target.closest('button'); if (!b) { if (!$('.cassetto') && S.fase !== 'lobby' && S.fase !== 'fine') cassetto(); return; }
   if (b.dataset.modo) { opz.modo = b.dataset.modo; salvaOpz(); sporco = true; }
   if (b.id === 'via') { chiediSveglia(); M.inizia(opz.modo); pubblica(); }
   if (b.id === 'imp') cassetto();
@@ -260,7 +264,7 @@ document.addEventListener('click', e => {
 addEventListener('keydown', e => {
   const k = e.key, casss = $('.cassetto');
   if (k === 'Escape' || k === 'GoBack' || k === 'Backspace') { if (casss) chiudiCassetto(); else cassetto(); e.preventDefault(); return; }
-  if (k.toLowerCase() === 'g' && !casss) { opz.qual = opz.qual === 'niente' ? 'auto' : 'niente'; salvaOpz(); montaScena(); return; }
+  if (k.toLowerCase() === 'g' && !casss) { opz.qual = opz.qual === 'niente' ? 'auto' : 'niente'; opz.lenta = 0; salvaOpz(); montaScena(); return; }
   if (k === 'Enter' || k === ' ') { accendi(opz.vol); if (!casss && !(document.activeElement && document.activeElement.tagName === 'BUTTON') && (S.fase === 'intro' || S.fase === 'scalo' || S.fase === 'esito')) { M.avanti(); pubblica(); } return; }
   const verso = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], dir = verso; if (!dir) return; e.preventDefault();
   const tutti = Array.from((casss || tv).querySelectorAll('button')).filter(b => !b.disabled && b.offsetParent), a = document.activeElement;
